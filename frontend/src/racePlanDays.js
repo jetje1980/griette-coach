@@ -62,7 +62,7 @@ import { todayLocal, addDays, daysBetween, dayOfWeek, NL_DAYS, NL_DAYS_SHORT }
 import { loadWorkouts } from './workouts';
 import { provenStructure, stridesFor } from './raceplan';
 import { ankerTempo, ankerSessie, ankerTrend } from './tempoAnker';
-import { raceIndeling } from './raceDag';
+import { raceIndeling, werkdrempel } from './raceDag';
 import { sessionsAtLevel, sessionsUpTo, levelForBlock, PURPOSE_ID }
   from './data/sessionLibrary';
 import { cycleDayOf } from './bodyReview';
@@ -513,6 +513,39 @@ function kwaliteitsVorm({ basis, weekIndex, anker = null }) {
   };
 }
 
+// ── De scherptesessie van de laatste week ───────────────────────
+//
+// Kort, en met het tempo van de racedag erin. Niet om fitter te worden —
+// dat kan niet meer — maar om te weten hoe de eerste kilometer moet
+// voelen. Zie de toelichting bij taperScherpte.
+export const TAPER_IN_UIT_MIN = 8;
+function taperSessie({ plan, dagenTot }) {
+  const eerste = plan.km.find(k => !k.sprint);
+  const slot = [...plan.km].reverse().find(k => !k.sprint);
+  if (!eerste) return null;
+  // Dichter bij de race minder werk: drie blokken op vier dagen, twee op
+  // twee dagen. Het doel is herinneren, niet trainen.
+  const reps = dagenTot >= 4 ? 3 : 2;
+  const minuten = TAPER_IN_UIT_MIN * 2 + reps * 4 + 4;
+  return {
+    id: `taper_${reps}`,
+    purpose: PURPOSE_ID.TAPER,
+    runMin: 3,
+    walkMin: 1,
+    reps,
+    minutes: minuten,
+    duration: minuten,
+    continuous: false,
+    label: `${TAPER_IN_UIT_MIN} min inlopen · ${reps} × 3 min op ${eerste.pace}/km `
+      + `· 2 × 2 min op ${slot.pace}/km · ${TAPER_IN_UIT_MIN} min uitlopen`,
+    taperHoe: `Kijk naar je tempo, niet naar je hartslag — dit is een ijking, geen `
+      + `inspanningstest. ${eerste.pace}/km is wat je zaterdag in kilometer 1 wilt `
+      + 'voelen. Voelt het belachelijk traag? Precies goed: dat is het gevoel dat je '
+      + 'op de startlijn moet herkennen, want met adrenaline voelt te hard als rustig.',
+    gebouwd: true,
+  };
+}
+
 function vormVoor({ niveau, rol, fase, weekIndex = 0, anker = null }) {
   // Een dag die "sleutel" heet en een gewone easy-loop oplevert, is geen
   // sleutelsessie maar een stille terugval — precies waar de toelichting
@@ -840,6 +873,18 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
   // meetlat die per dag verschuift meet niets.
   const anker = ankerTempo({ currentDate, workouts });
 
+  // Waar haar drempel werkelijk ligt, uit wat zij volhield. Zie raceDag.js:
+  // de CPET zegt 156, maar zij liep 45 minuten op gemiddeld 157 en hield
+  // blokken van zeven minuten op 161-165. Het racevoorschrift hoort dat
+  // getal te gebruiken en niet vt2 min zes, anders staat er "gemiddeld
+  // rond 150" voor iemand die haar laatste twee races op 167 en 171 liep.
+  const drempelNu = werkdrempel({ currentDate, workouts });
+
+  // De indeling van de racedag, hier al berekend: de taperloopjes hebben
+  // het openingstempo nodig om er iets mee te kunnen oefenen.
+  const raceDagPlan = raceIndeling({ currentDate, workouts, afstandKm: raceKm || 5,
+    doelSec: raceSec || null });
+
   const plafond = runDayCeiling();
   const laatsteGelopen = workouts
     .filter(w => w?.date && w.date <= currentDate
@@ -902,6 +947,41 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
       rol = 'kort';
       note = 'Kort en rustig, met vier versnellingen. Scherpte houden, niets opbouwen.';
     }
+    // En een rustdag in de laatste week vóór de race wordt een kort
+    // loopje, tenzij het de dag vóór de race is. Benen die vier dagen
+    // niets doen zijn niet fris maar traag; wat de taper verlaagt is
+    // volume, niet frequentie.
+    // Maar nooit tegen een loopdag aan. De hele om-de-dag-cadans bestaat
+    // om te voorkomen dat er twee loopdagen naast elkaar komen te liggen —
+    // en dat is precies wat de poort daarna blokkeert. Een taperloopje
+    // dat die regel breekt levert geen frisse benen op maar een dag die
+    // alsnog niet doorgaat.
+    const vorigeWasLoop = dagen.length
+      && (dagen[dagen.length - 1].kind === DAG.RUN
+        || dagen[dagen.length - 1].kind === DAG.RUN_KRACHT);
+    const morgenBron = ruilen.get(addDays(datum, 1)) || addDays(datum, 1);
+    const morgenKind = patroonVoor(morgenBron)?.kind;
+    const volgendeWordtLoop = morgenKind === DAG.RUN || morgenKind === DAG.RUN_KRACHT;
+    if (inTaper && !isRace && kind === DAG.RUST && daysBetween(datum, race) >= 2
+      && !vorigeWasLoop && !volgendeWordtLoop) {
+      kind = DAG.RUN;
+      rol = 'kort';
+      note = 'Kort loopje om de benen wakker te houden. In de laatste week kost '
+        + 'stilzitten meer dan het oplevert.';
+    }
+    // ── Wat een taperloop moet doen ──────────────────────────
+    //
+    // Niet volume. De sjabloonsessie gaf hier "10 min lopen / 1,5 min
+    // wandelen × 3" — vierendertig minuten, vier dagen voor een race, en
+    // zonder één meter op racetempo.
+    //
+    // Wat er wél moet gebeuren is je benen laten voelen hoe snel je
+    // zaterdag start. Zij wil op 7:50 openen en haar instinct zegt 6:50;
+    // zonder referentie wint het instinct, want met startadrenaline voelt
+    // te hard als rustig aan. Dus: kort inlopen, een paar blokken op het
+    // tempo van de eerste kilometer en een paar op dat van het slot.
+    const taperScherpte = inTaper && !isRace && kind === DAG.RUN
+      && daysBetween(datum, race) >= 2;
     // In de luteale week geen sleutelsessie.
     if (inLuteaal && rol === 'sleutel') {
       rol = 'easy';
@@ -933,7 +1013,25 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
     // blokkade opheft. Ook een dag die toch al geen loopdag was: dan is er
     // niets te schrappen, maar de vraag "mag ik vandaag lopen" verdient
     // hier hetzelfde antwoord als op Vandaag.
-    const opSlot = !loopVrij && vrijVanaf && datum < vrijVanaf;
+    // ── De volumerem hoort een racerweek niet dicht te zetten ──
+    //
+    // Vier dagen voor Ameland stond het plan op rust, rust, kracht, rust.
+    // De poort blokkeerde op "46 min in zeven dagen tegen een basis van
+    // 28" — de volumerem, die groei moet voorkomen.
+    //
+    // In een taper is dat de regel tegen zijn eigen bedoeling in. Het
+    // volume dáált daar met opzet, en een scherpteloopje van twintig
+    // minuten verlaagt het weektotaal in plaats van het te verhogen. Vier
+    // dagen niets doen vóór een race maakt benen niet fris maar dood.
+    //
+    // De uitzondering is smal met opzet: alléén als élke blokkade over
+    // volume gaat. Een slecht verdragen sessie, een PEM-signaal of een
+    // ontbrekende herstelcheck blijft de poort dichthouden, taper of niet.
+    const alleenVolume = !loopVrij
+      && (poort?.blockers?.length ?? 0) > 0
+      && poort.blockers.every(b => /min gelopen in de laatste zeven dagen/.test(b));
+    const taperVrij = fase === FASE.TAPER.id && alleenVolume;
+    const opSlot = !loopVrij && !taperVrij && vrijVanaf && datum < vrijVanaf;
     if (opSlot && (kind === DAG.RUN || kind === DAG.RUN_KRACHT)) {
       kind = poort?.action === 'STRENGTH_TODAY' ? DAG.KRACHT : DAG.RUST;
       rol = null;
@@ -963,8 +1061,12 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
     }
 
     const niveau = niveauVoorWeek({ basis: basisNiveau, weekIndex, fase });
-    const vorm = (kind === DAG.RUN || kind === DAG.RUN_KRACHT)
-      ? vormVoor({ niveau, rol, fase, weekIndex, anker }) : null;
+    const scherpteVorm = taperScherpte && raceDagPlan?.known
+      ? taperSessie({ plan: raceDagPlan, dagenTot: daysBetween(datum, race) })
+      : null;
+    const vorm = scherpteVorm
+      || ((kind === DAG.RUN || kind === DAG.RUN_KRACHT)
+        ? vormVoor({ niveau, rol, fase, weekIndex, anker }) : null);
 
     // ── De racedag is ook een loopdag ─────────────────────────
     //
@@ -1033,8 +1135,9 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
         : null;
     const voorschrift = (kind === DAG.RUN || kind === DAG.RUN_KRACHT) && !isRace
       ? hrPrescription({ purpose: loopDoel, logs, currentDate }) : null;
+    const raceHrNu = drempelNu.known ? drempelNu.hr : verwachting?.raceHr;
     const hartslag = isRace && raceVorm
-      ? `Start onder 140, gemiddeld rond ${verwachting.raceHr}`
+      ? `Start rond ${raceHrNu - 8}, loop op naar ${raceHrNu + 4}, slot vrij`
       : (kind === DAG.RUN || kind === DAG.RUN_KRACHT)
         ? (vanPlanner?.hrZone ?? voorschrift?.line)
         : null;
@@ -1053,7 +1156,7 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
     // horloge zet, niet VT1. Uit het voorschrift zelf, als getal — want de
     // zin begint sinds kort met het alarm en niet met het richtgebied, en
     // wie er een getal uit vist leest altijd het eerste.
-    const doelHr = isRace && raceVorm ? verwachting.raceHr
+    const doelHr = isRace && raceVorm ? raceHrNu
       : voorschrift?.alarm ?? (hartslag ? hrUitVoorschrift(hartslag) : null);
     // En geen sessionTarget voor de race: dat rekent een easy-doeltempo
     // uit, terwijl het tempo van deze dag de raceverwachting zelf is.
@@ -1120,6 +1223,7 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
             : (vorm.reps ?? null),
         fromPlanner: !!vanPlanner || !!isVrijdag,
         waitingForGate: !!isVrijdag,
+        taperHoe: vorm?.taperHoe || null,
         templateDescription: vorm ? omschrijf(vorm) : null,
         // De progressie die bij deze dag hoort: doeltempo bij de
         // voorgeschreven hartslag, en wat de vorige vergelijkbare sessie
@@ -1195,7 +1299,7 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
     // De indeling van de racedag zelf: waar zit ze per kilometer, en hoe
     // lang houdt ze het vol als ze er voluit overheen gaat. Uit haar eigen
     // metingen, niet uit de CPET — zie raceDag.js.
-    raceDag: raceIndeling({ currentDate, workouts, afstandKm: raceKm || 5 }),
+    raceDag: raceDagPlan,
     // Het vaste tempo waarop haar hartslag gevolgd wordt, en of die zakt.
     anker,
     ankerTrend: ankerTrend({ currentDate, workouts, anker }),

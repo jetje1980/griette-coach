@@ -40,6 +40,7 @@
 import { todayLocal, daysBetween } from './datetime';
 import { loadWorkouts, fmtPace } from './workouts';
 import { loadHrModel } from './hrModel';
+import { PARCOURS_BRON, PARCOURS_STUKKEN, terreinRegels } from './data/amelandParcours';
 
 // Een blok telt pas mee voor de drempel als het lang genoeg duurde om
 // iets over volhouden te zeggen. Zeven minuten: korter en je meet een
@@ -208,7 +209,7 @@ function laatsteTijdrit({ currentDate, workouts, venster, minKm }) {
 
 // ── De indeling ─────────────────────────────────────────────────
 export function raceIndeling({ currentDate = todayLocal(), workouts = null,
-  afstandKm = 5, venster = 45 } = {}) {
+  afstandKm = 5, venster = 45, doelSec = null } = {}) {
   const drempel = werkdrempel({ currentDate, workouts, venster });
   const reserve = sprintReserve({ currentDate, workouts, venster, drempel });
   const tijdrit = laatsteTijdrit({ currentDate, workouts, venster,
@@ -278,10 +279,79 @@ export function raceIndeling({ currentDate = todayLocal(), workouts = null,
     });
   }
 
+  // ── Een doeltijd die zij zelf stelt ─────────────────────────
+  //
+  // Zij houdt vast aan 6:35/km. Dat is sneller dan wat haar laatste
+  // tijdrit voorspelt, en het hoort niet weggemoffeld te worden: het is
+  // haar race. Maar het hoort ook niet stilletjes het plan te worden,
+  // want dan staat er een schema dat niet op haar metingen rust.
+  //
+  // Dus staan ze naast elkaar: wat haar tijdrit voorspelt, en wat haar
+  // doel per kilometer vraagt — met erbij hoe vaak zij dat tempo dit
+  // seizoen aantoonbaar heeft gelopen. Dat laatste is het eerlijke
+  // antwoord op "kan het": niet ja of nee, maar hoe ver het ligt van wat
+  // er in de meting staat.
+  let doel = null;
+  if (Number.isFinite(doelSec) && doelSec > 0) {
+    const alle = blokken({ currentDate, workouts, venster });
+    const doelTempo = doelSec / 60 / afstandKm;
+    // ── Niet de drempelgrens gebruiken om een doel te toetsen ──
+    //
+    // DREMPEL_MIN_SEC is 400 seconden, want een drempel lees je niet uit
+    // een blok van vijf minuten. Maar voor de vraag "heb je dit tempo al
+    // eens vastgehouden" is die grens verkeerd: haar snelste kilometer
+    // van het seizoen — 6:35 — duurde 395 seconden en viel er precies
+    // buiten. De kaart zei toen dat haar snelste 7:13 was, en liet
+    // daarmee juist het bewijs weg waar haar doel op rust.
+    const DOEL_MIN_SEC = 300;
+    const bruikbaar = alle.filter(b => b.sec >= DOEL_MIN_SEC);
+    const gehaald = bruikbaar
+      .filter(b => b.paceMin <= doelTempo)
+      .sort((a, b) => a.paceMin - b.paceMin);
+    const snelste = bruikbaar.length
+      ? bruikbaar.reduce((a, b) => (b.paceMin < a.paceMin ? b : a), bruikbaar[0])
+      : null;
+    doel = {
+      sec: doelSec,
+      tijd: fmtTijd(doelSec),
+      paceMin: +doelTempo.toFixed(2),
+      pace: fmtPace(doelTempo),
+      // Hoe vaak hield zij dit tempo al een blok lang vast?
+      blokken: gehaald.length,
+      langste: gehaald.length
+        ? { meter: Math.round(gehaald[0].meter), sec: Math.round(gehaald[0].sec),
+          hr: gehaald[0].hr, date: gehaald[0].date } : null,
+      snelsteBlok: snelste ? { paceMin: +snelste.paceMin.toFixed(2),
+        pace: fmtPace(snelste.paceMin), hr: snelste.hr, date: snelste.date,
+        meter: Math.round(snelste.meter) } : null,
+      verschilMetTijdrit: +(doelTempo - tempoNu).toFixed(2),
+      regel: gehaald.length === 0
+        ? `${fmtPace(doelTempo)}/km is sneller dan elk blok van zeven minuten of `
+          + `langer dat je dit seizoen hebt gelopen. Je snelste is `
+          + `${snelste ? fmtPace(snelste.paceMin) : '—'}/km bij hartslag `
+          + `${snelste?.hr ?? '—'}. Het kan, maar dan loop je zaterdag iets wat nog `
+          + 'nergens in je metingen staat — en dat weet je dan.'
+        : `Je hield ${fmtPace(doelTempo)}/km dit seizoen al ${gehaald.length} keer een `
+          + `blok lang vast, het snelste ${Math.round(gehaald[0].meter)} meter op `
+          + `${fmtPace(gehaald[0].paceMin)}/km bij hartslag ${gehaald[0].hr} op `
+          + `${gehaald[0].date.slice(8)}-${gehaald[0].date.slice(5, 7)}. Vijf kilometer `
+          + 'achter elkaar is een andere vraag, maar het tempo zelf is geen gok.',
+    };
+  }
+
+  // Wat elke ondergrond bij haar doet, uit haar eigen Adventurerun.
+  const terrein = {
+    bron: PARCOURS_BRON,
+    stukken: PARCOURS_STUKKEN,
+    regels: terreinRegels(),
+  };
+
   return {
     known: true,
     drempel,
     reserve,
+    doel,
+    terrein,
     tijdrit: {
       date: tijdrit.date,
       km: Number(tijdrit.distance),

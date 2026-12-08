@@ -183,6 +183,12 @@ function DagKaart({ dag, log, onSave, openDefault, buren, onRuil }) {
               {dag.run.strides ? ` + ${dag.run.strides.label} erachter` : ''}
               {/* Hoe hard en op welke hartslag — hetzelfde voorschrift als
                   op de dagkaart, niet een tweede berekening. */}
+              {dag.run.taperHoe && (
+                <div data-taper-hoe style={{ marginTop: 3, fontSize: 10.5,
+                  color: 'var(--sub)', lineHeight: 1.45 }}>
+                  {dag.run.taperHoe}
+                </div>
+              )}
               {dag.run.strides?.how && (
                 <div data-versnelling-hoe style={{ marginTop: 3, fontSize: 10.5,
                   color: 'var(--sub)', lineHeight: 1.45 }}>
@@ -756,6 +762,59 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
                 </tbody>
               </table>
             </div>
+
+            {/* Haar eigen doeltijd ernaast, met wat de meting ervan vindt.
+                Niet wegmoffelen en niet stilzwijgend overnemen. */}
+            {plan.raceDag.doel && (
+              <div style={{ marginTop: 10, paddingTop: 8,
+                borderTop: '1px solid var(--border)' }} data-racedoel={plan.raceDag.doel.pace}>
+                <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700,
+                  textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 3 }}>
+                  Jouw doel: {plan.raceDag.doel.tijd} · {plan.raceDag.doel.pace}/km
+                </div>
+                <div style={{ fontSize: 11.5, lineHeight: 1.5 }}>
+                  {plan.raceDag.doel.regel}
+                </div>
+              </div>
+            )}
+
+            {/* Het parcours, gemeten door haarzelf. Per ondergrond, want
+                welke stukken in de 5 km liggen weten we niet. */}
+            {plan.raceDag.terrein && (
+              <div style={{ marginTop: 10, paddingTop: 8,
+                borderTop: '1px solid var(--border)' }} data-terrein>
+                <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700,
+                  textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>
+                  Het parcours, uit je eigen race van 2023
+                </div>
+                {plan.raceDag.terrein.stukken.map(st => (
+                  <div key={st.id} data-parcoursstuk={st.id}
+                    style={{ padding: '5px 0', borderTop: '1px solid var(--border)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between',
+                      alignItems: 'baseline', gap: 8, fontVariantNumeric: 'tabular-nums' }}>
+                      <span style={{ fontSize: 11.5, fontWeight: 700 }}>{st.naam}</span>
+                      <span style={{ fontSize: 10.5, color: 'var(--sub)',
+                        whiteSpace: 'nowrap' }}>
+                        {fmtPace(st.paceMin)}/km · hr {st.hr}
+                        {st.klimM ? ` · +${st.klimM} m` : ''}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.45,
+                      marginTop: 1 }}>{st.wat}</div>
+                  </div>
+                ))}
+                <div style={{ fontSize: 9.5, color: 'var(--ghost)', lineHeight: 1.45,
+                  marginTop: 6 }}>
+                  Gemeten op {plan.raceDag.terrein.bron.datum.slice(8)}-
+                  {plan.raceDag.terrein.bron.datum.slice(5, 7)}-
+                  {plan.raceDag.terrein.bron.datum.slice(0, 4)} tijdens je{' '}
+                  {plan.raceDag.terrein.bron.race}, gemiddeld{' '}
+                  {fmtPace(plan.raceDag.terrein.bron.gemiddeld.paceMin)}/km op hartslag{' '}
+                  {plan.raceDag.terrein.bron.gemiddeld.hr}.{' '}
+                  {plan.raceDag.terrein.bron.waarschuwing}
+                </div>
+              </div>
+            )}
 
             <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.5,
               marginTop: 8, paddingTop: 6, borderTop: '1px solid var(--border)' }}>
