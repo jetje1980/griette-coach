@@ -331,7 +331,7 @@ export function raceIndeling({ currentDate = todayLocal(), workouts = null,
           + `${snelste ? fmtPace(snelste.paceMin) : '—'}/km bij hartslag `
           + `${snelste?.hr ?? '—'}. Het kan, maar dan loop je zaterdag iets wat nog `
           + 'nergens in je metingen staat — en dat weet je dan.'
-        : `Je hield ${fmtPace(doelTempo)}/km dit seizoen al ${gehaald.length} keer een `
+        : `Dit tempo of sneller liep je dit seizoen al ${gehaald.length} keer een `
           + `blok lang vast, het snelste ${Math.round(gehaald[0].meter)} meter op `
           + `${fmtPace(gehaald[0].paceMin)}/km bij hartslag ${gehaald[0].hr} op `
           + `${gehaald[0].date.slice(8)}-${gehaald[0].date.slice(5, 7)}. Vijf kilometer `

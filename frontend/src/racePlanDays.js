@@ -1064,6 +1064,11 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
     const scherpteVorm = taperScherpte && raceDagPlan?.known
       ? taperSessie({ plan: raceDagPlan, dagenTot: daysBetween(datum, race) })
       : null;
+    if (scherpteVorm) {
+      rol = 'kort';
+      note = 'IJking op racetempo. Niet om fitter te worden — dat kan niet meer — '
+        + 'maar om te weten hoe de eerste kilometer zaterdag moet voelen.';
+    }
     const vorm = scherpteVorm
       || ((kind === DAG.RUN || kind === DAG.RUN_KRACHT)
         ? vormVoor({ niveau, rol, fase, weekIndex, anker }) : null);
@@ -1126,8 +1131,13 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
     // Op de racedag komen tempo en hartslag uit de raceverwachting en
     // niet uit het easy-voorschrift: dat laatste geeft haar rustige
     // richtgebied van 132, en een wedstrijd loop je niet op je easy-band.
-    const tempo = isRace && raceVorm
-      ? verwachting.mid.pace
+    // Op een ijkingsdag staan de tempo's in de sessie zelf. Een los
+    // easy-tempo erbij maakt er vier getallen van op één kaart — 8:50 en
+    // 8:10 uit de blokken, 9:56 uit het easy-voorschrift en 9:22 uit het
+    // sessiedoel — en dan weet niemand meer waarop hij moet lopen.
+    const tempo = scherpteVorm ? null
+      : isRace && raceVorm
+        ? verwachting.mid.pace
       : (kind === DAG.RUN || kind === DAG.RUN_KRACHT)
         ? (vanPlanner?.targetPace
           ?? prescribedPace({ purpose: loopDoel, goal: raceDoel, easy, logs, currentDate }).paceMin
@@ -1161,7 +1171,7 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
     // En geen sessionTarget voor de race: dat rekent een easy-doeltempo
     // uit, terwijl het tempo van deze dag de raceverwachting zelf is.
     // Twee tempo's op één dag is precies wat hier niet moet staan.
-    const doel = (!isRace && hartslag && doelHr)
+    const doel = (!isRace && !scherpteVorm && hartslag && doelHr)
       ? sessionTarget({ date: datum, hr: doelHr, currentDate, workouts })
       : null;
 
@@ -1244,9 +1254,10 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
         //
         // Nu komt het hele voorwerp mee uit stridesFor: dezelfde bron als
         // de dagkaart, met aantal, duur, herstel en de uitleg erbij.
-        strides: (vanPlanner || isVrijdag)
-          ? (vandaagSessie.run.strides || null)
-          : ((rol === 'easy' || rol === 'kort')
+        strides: scherpteVorm ? null
+          : (vanPlanner || isVrijdag)
+            ? (vandaagSessie.run.strides || null)
+            : ((rol === 'easy' || rol === 'kort')
             ? stridesFor({ purpose: loopDoel, mayBuild: !opSlot })
             : null),
         timeOnFeet: tijdOpBenen,
