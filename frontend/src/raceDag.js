@@ -306,18 +306,94 @@ export const BAND_SPLIT = 0.08;  // negatieve split: +0.08 begin, −0.08 slot
 // en terug over verhard. De kilometerindeling hieronder is mijn aanname —
 // het exacte 5 km parcours staat niet online — maar de kosten per soort
 // zijn haar eigen gemeten kosten.
+// ── Hartslag per kilometer, uit haar eigen races ────────────────
+//
+// Zij vroeg dit expliciet: reken de verwachte hartslag per kilometer uit
+// op basis van de afgelopen maanden én eerdere geschiedenis. Dat zijn
+// twee verschillende bronnen die elk iets anders weten, en ze horen niet
+// op één hoop.
+//
+//   De afgelopen maanden zeggen op welk níveau ze nu zit. Haar blokken
+//   op 6:30 tot 7:00 liepen op hartslag 161 tot 165.
+//
+//   Haar eerdere races zeggen hoe de hartslag binnen een race verlóópt.
+//   Dat patroon is stabiel en het zit niet in haar trainingen, want een
+//   training begint niet met startadrenaline en eindigt niet op een
+//   finish. Op dit parcours, in 2023: 156 bij de start, oplopend tot 176
+//   in de laatste kilometer, gemiddeld 167.
+//
+// Eén ding klopte niet aan de eerste versie. Die nam het trainingsniveau
+// (163) als racegemiddelde. Maar zij loopt een wedstrijd hárder dan een
+// training op hetzelfde tempo — haar 5 km van augustus 2024 ging op 176,
+// en haar werkdrempel is nu 158. Een 5 km loop je boven je drempel; dat
+// is wat de afstand is. Dus komt het racegemiddelde uit het midden van
+// wat die drie bronnen zeggen, en niet uit de trainingen alleen.
+export const WEDSTRIJD_BOVEN_DREMPEL = 8;
+
+export function raceGemiddelde({ trainingHr = null, drempelHr = null } = {}) {
+  const bronnen = [];
+  if (Number.isFinite(trainingHr)) {
+    bronnen.push({ id: 'blokken', hr: trainingHr,
+      wat: `je eigen blokken op dit tempo (${trainingHr})` });
+  }
+  if (Number.isFinite(drempelHr)) {
+    bronnen.push({ id: 'drempel', hr: drempelHr + WEDSTRIJD_BOVEN_DREMPEL,
+      wat: `je werkdrempel van ${drempelHr} plus ${WEDSTRIJD_BOVEN_DREMPEL} — zo ver `
+        + 'boven je drempel loop je een 5 km' });
+  }
+  if (PARCOURS_BRON?.gemiddeld?.hr) {
+    bronnen.push({ id: 'parcours', hr: PARCOURS_BRON.gemiddeld.hr,
+      wat: `je eigen race op dit parcours in 2023 (${PARCOURS_BRON.gemiddeld.hr} gemiddeld)` });
+  }
+  if (!bronnen.length) return { known: false };
+  const hrs = bronnen.map(b => b.hr).sort((a, b) => a - b);
+  const midden = hrs.length % 2
+    ? hrs[(hrs.length - 1) / 2]
+    : Math.round((hrs[hrs.length / 2 - 1] + hrs[hrs.length / 2]) / 2);
+  return { known: true, hr: midden, laag: hrs[0], hoog: hrs[hrs.length - 1], bronnen };
+}
+
+// Het verloop binnen de race, als verhouding tot het racegemiddelde,
+// uit haar eigen stukken van 2023. Niet verzonnen en niet geleend.
+export function raceVerloop(stukken = PARCOURS_STUKKEN, bron = PARCOURS_BRON) {
+  const gem = bron?.gemiddeld?.hr;
+  if (!gem) return [];
+  return stukken.map(st => ({ id: st.id, naam: st.naam, soort: st.soort,
+    hr: st.hr, deel: +(st.hr / gem).toFixed(4) }));
+}
+
+// Elke kilometer wijst naar het stuk van haar race van 2023 waar hij op
+// lijkt. Dat is wat de hartslag per kilometer mogelijk maakt: niet een
+// curve die ik verzin, maar wat haar hartslag op dát soort grond op dít
+// parcours werkelijk deed.
+//
+// Ik wilde hier eerst het strand uit halen, omdat de GPX die zij stuurde
+// op zijn noordelijkste punt nog ruim onder het strand bleef. Zij zegt
+// dat de route wél over het strand gaat, en zij loopt deze wedstrijd
+// sinds 2016. Dat is geen meningsverschil maar een meting tegen een
+// reconstructie: dat bestand is door een ander model uit een plaatje
+// nagetekend, zonder hoogte en met geschatte posities, en het klopt dus
+// aantoonbaar niet. Het strand blijft.
 export const BAND_PROFIEL = [
-  { soort: 'verhard', wat: 'Verhard eruit. Dit is je goedkoopste kilometer: hier won je in 2023 je tijd, op je laagste hartslag van de hele race. Rustig aanvoelen betekent hier niet langzaam.' },
-  { soort: 'strand', wat: 'Strand. Korter afzetten, hogere pasfrequentie, niet harder duwen. Zand kostte jou in 2023 geen tijd — dat is bij jou echt zo, en bij bijna niemand anders.' },
-  { soort: 'strand', wat: 'Strand of duinvoet. Zelfde gevoel vasthouden. Als de hartslag hier oploopt zonder dat het tempo zakt, is dat het zand en niet jij.' },
-  { soort: 'klim', wat: 'Het duin. Hier gaat het doel bewust omhoog: korte passen, hoge frequentie, en laat het tempo los. Bovenaan niet uitblazen maar direct weer aanlopen.' },
-  { soort: 'verhard', wat: 'Terug over verhard. Nu mag alles eruit. Je slot was in 2023 je op één na snelste kilometer op je hoogste hartslag — dat kun je.' },
+  { soort: 'verhard', stuk: 'start', wat: 'Verhard eruit. Dit is je goedkoopste kilometer: hier won je in 2023 je tijd, op je laagste hartslag van de hele race. Rustig aanvoelen betekent hier niet langzaam.' },
+  { soort: 'strand', stuk: 'strand1', wat: 'Strand. Korter afzetten, hogere pasfrequentie, niet harder duwen. Zand kostte jou in 2023 geen tijd — dat is bij jou echt zo, en bij bijna niemand anders.' },
+  { soort: 'strand', stuk: 'strand2', wat: 'Strand of duinvoet. Zelfde gevoel vasthouden. Als de hartslag hier oploopt zonder dat het tempo zakt, is dat het zand en niet jij.' },
+  { soort: 'klim', stuk: 'bosheuvel', wat: 'Het duin. Hier gaat het doel bewust omhoog: korte passen, hoge frequentie, en laat het tempo los. Bovenaan niet uitblazen maar direct weer aanlopen.' },
+  { soort: 'verhard', stuk: 'slot', wat: 'Terug over verhard. Nu mag alles eruit. Je slot was in 2023 je op één na snelste kilometer op je hoogste hartslag — dat kun je.' },
 ];
 
 export function bandIndeling({ currentDate = todayLocal(), workouts = null,
   afstandKm = 5, venster = 45, van = 6.5, tot = 7.0 } = {}) {
   const midden = (van + tot) / 2;
   const hr = hrInBand({ currentDate, workouts, venster, van, tot });
+  const drempel = werkdrempel({ currentDate, workouts, venster });
+  // Het racegemiddelde uit drie bronnen, en het verloop binnen de race
+  // uit haar eigen stukken van 2023. Zie raceGemiddelde en raceVerloop.
+  const gemRace = raceGemiddelde({
+    trainingHr: hr.known ? hr.gemiddeld : null,
+    drempelHr: drempel.known ? drempel.hr : null,
+  });
+  const verloop = new Map(raceVerloop().map(v => [v.id, v]));
   const regels = terreinRegels();
   const kosten = new Map(regels.map(r => [r.soort, r.tempoVerschil]));
 
@@ -347,13 +423,28 @@ export function bandIndeling({ currentDate = todayLocal(), workouts = null,
     // het plafond op haar gemeten waarde en loopt het op naar het dak,
     // en de laatste kilometer heeft geen plafond.
     const laatste = i === n - 1;
-    const deel = (!hr.known || laatste) ? null
-      : Math.round(hr.gemiddeld
-        + (hr.eind - hr.gemiddeld) * (n <= 2 ? 1 : i / (n - 2)));
+    // ── De hartslag per kilometer ─────────────────────────────
+    //
+    // Hier stond een rechte lijn van haar trainingsgemiddelde naar het
+    // dak. Dat was al beter dan de regressie die ik weggooide, maar het
+    // is nog steeds een vorm die ik kies en niet een vorm die zij liep.
+    // Zij vroeg om de verwachte hartslag per kilometer uit haar historie,
+    // en die historie heeft die vorm gewoon: op dit parcours in 2023 ging
+    // ze van 156 op de verharde start naar 176 in het slot, met het
+    // strand ertussen op 164 en 165, lager dan het duin.
+    //
+    // Niveau uit nu, vorm uit toen. De laatste kilometer blijft vrij:
+    // daar is een plafond zinloos.
+    const stukVerloop = verloop.get(p.stuk);
+    const deel = laatste || !gemRace.known || !stukVerloop ? null
+      : Math.round(gemRace.hr * stukVerloop.deel);
     return {
       nr: i + 1, soort: p.soort, wat: p.wat,
       paceMin: +tempo.toFixed(2), pace: fmtPace(tempo),
       hrTot: deel, laatste,
+      // Waar dit getal vandaan komt, zodat de kaart het kan laten zien.
+      hrBron: stukVerloop ? { naam: stukVerloop.naam, hr: stukVerloop.hr,
+        deel: stukVerloop.deel } : null,
     };
   });
 
@@ -362,9 +453,20 @@ export function bandIndeling({ currentDate = todayLocal(), workouts = null,
     known: true,
     band: { van: fmtPace(van), tot: fmtPace(tot), midden: fmtPace(midden) },
     km,
+    gemRace,
+    // Eén zin met de hartslag erin, uit de kilometers zelf — zodat de kop
+    // nooit iets anders kan zeggen dan de tabel eronder.
+    hrZin: gemRace.known
+      ? `Hartslag rond ${km[0]?.hrTot} bij de start, ${km.filter(k => k.hrTot).slice(-1)[0]?.hrTot} `
+        + 'op het zwaarste stuk, laatste kilometer vrij'
+        + (verloop.get('slot') ? ` (reken op zo'n ${Math.round(gemRace.hr * verloop.get('slot').deel)})` : '')
+      : null,
+    verwachtEind: gemRace.known && verloop.get('slot')
+      ? Math.round(gemRace.hr * verloop.get('slot').deel) : null,
     totaalSec: Math.round(totaal * 60),
     totaal: fmtTijd(totaal * 60),
     tempoGem: fmtPace(totaal / n),
+    tempoGemMin: +(totaal / n).toFixed(3),
     inBand: totaal / n >= van - 0.01 && totaal / n <= tot + 0.01,
     hr,
   };
@@ -411,9 +513,7 @@ export function raceIndeling({ currentDate = todayLocal(), workouts = null,
         opDrempel: opDrempelB,
         dak: reserve.known ? reserve.grens : opDrempelB + BOVEN_DREMPEL,
         km: alleenBand.km,
-        kop: `${alleenBand.totaal} op ${alleenBand.tempoGem}/km. Hartslag tot `
-          + `${alleenBand.hr.gemiddeld} in kilometer 1, oplopend naar `
-          + `${alleenBand.hr.eind}, laatste kilometer vrij.`,
+        kop: `${alleenBand.totaal} op ${alleenBand.tempoGem}/km. ${alleenBand.hrZin}.`,
       };
     }
     return {
@@ -583,8 +683,7 @@ export function raceIndeling({ currentDate = todayLocal(), workouts = null,
     dak,
     km: band?.known ? band.km : km,
     kop: band?.known
-      ? `${band.totaal} op ${band.tempoGem}/km. Hartslag tot ${band.hr.gemiddeld} in `
-        + `kilometer 1, oplopend naar ${band.hr.eind}, laatste kilometer vrij.`
+      ? `${band.totaal} op ${band.tempoGem}/km. ${band.hrZin}.`
       : `Zit tot de laatste kilometer op ${opDrempel - 4}–${opDrempel}, laat hem daarna `
         + `oplopen, en geef boven ${dak} alles in de laatste `
         + `${reserve.known ? Math.round(sprintKm * 1000) : 300} meter.`,

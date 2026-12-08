@@ -1256,7 +1256,18 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
     // easy-tempo erbij maakt er vier getallen van op één kaart — 8:50 en
     // 8:10 uit de blokken, 9:56 uit het easy-voorschrift en 9:22 uit het
     // sessiedoel — en dan weet niemand meer waarop hij moet lopen.
+    // ── Eén tempo en één hartslag voor de racedag ─────────────
+    //
+    // De tabel "doel tegen uitkomst" liet op de racerij 8:45/km bij
+    // hartslag 147 zien, terwijl de racekaart twee blokken hoger 6:45 bij
+    // 163 voorschreef. Allebei uit dit bestand, allebei een ander
+    // antwoord op dezelfde vraag. Het tempo kwam uit de verwachting
+    // (teruggerekend vanaf haar laatste tijdrit) en de hartslag uit het
+    // easy-model. Geen van beide hoort de race te beschrijven zodra zij
+    // zelf een band heeft gekozen.
     const tempo = scherpteVorm ? null
+      : isRace && raceDagPlan?.band?.known
+        ? raceDagPlan.band.tempoGemMin
       : isRace && raceVorm
         ? verwachting.mid.pace
       : (kind === DAG.RUN || kind === DAG.RUN_KRACHT || kind === DAG.LOSMAKEN)
@@ -1277,8 +1288,10 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
     //
     // Het losmaakje heeft juist géén hartslagopdracht, en dat hoort er ook
     // te staan in plaats van een leeg vak: anders vult zij zelf iets in.
-    const hartslag = isRace && raceVorm
-      ? `Start rond ${raceHrNu - 8}, loop op naar ${raceHrNu + 4}, slot vrij`
+    const hartslag = isRace && raceDagPlan?.band?.known
+      ? raceDagPlan.band.hrZin
+      : isRace && raceVorm
+        ? `Start rond ${raceHrNu - 8}, loop op naar ${raceHrNu + 4}, slot vrij`
       : kind === DAG.LOSMAKEN
         ? 'Hartslag doet vandaag niet mee'
         : vorm?.doelHrEigen
@@ -1302,8 +1315,10 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
     // horloge zet, niet VT1. Uit het voorschrift zelf, als getal — want de
     // zin begint sinds kort met het alarm en niet met het richtgebied, en
     // wie er een getal uit vist leest altijd het eerste.
-    const doelHr = isRace && raceVorm ? raceHrNu
-      : voorschrift?.alarm ?? (hartslag ? hrUitVoorschrift(hartslag) : null);
+    const doelHr = isRace && raceDagPlan?.band?.known
+      ? raceDagPlan.band.gemRace.hr
+      : isRace && raceVorm ? raceHrNu
+        : voorschrift?.alarm ?? (hartslag ? hrUitVoorschrift(hartslag) : null);
     // En geen sessionTarget voor de race: dat rekent een easy-doeltempo
     // uit, terwijl het tempo van deze dag de raceverwachting zelf is.
     // Twee tempo's op één dag is precies wat hier niet moet staan.

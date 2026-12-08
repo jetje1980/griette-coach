@@ -141,14 +141,30 @@ ok('met de blokken waarop hij rust', blokken.length >= 1, JSON.stringify(blokken
 const hrs = rijen.map(r => r.cellen[3]).filter(Boolean);
 ok('de hartslagkolom eindigt vrij', hrs[hrs.length - 1] === 'vrij', JSON.stringify(hrs));
 const getallen = hrs.filter(h => /^\d+$/.test(h)).map(Number);
-ok('de getallen lopen alleen omhoog',
-  getallen.length > 1 && getallen.every((h, i) => i === 0 || h >= getallen[i - 1]),
+// ── De vórm, niet een stijgende lijn ──────────────────────────
+//
+// Deze test eiste eerst dat de getallen alleen omhoog liepen, en dat de
+// eerste niet onder 158 lag. Dat hoorde bij een eerder model, waarin de
+// hartslag van haar trainingsgemiddelde naar een dak liep — een vorm die
+// ik koos. Nu komt de vorm uit haar eigen race op dit parcours in 2023,
+// en die is niet stijgend: op het strand zat ze lager dan op het duin
+// (165 en 164 tegen 171), en haar verharde start was haar laagste van de
+// hele race op 156. Een stijgende lijn eisen zou precies die informatie
+// weggooien.
+//
+// En 158 als ondergrens was een redenering over haar tráiningsblokken.
+// Op deze kilometer heeft ze een echte racemeting: 156, bij een sneller
+// tempo dan nu gepland staat. Die meting wint van die redenering.
+//
+// Wat wél vast moet liggen is de vorm: start het laagst, het zware stuk
+// het hoogst, en alles in een gebied dat bij een 5 km past.
+ok('de start is de laagste hartslag van de race',
+  getallen.length > 2 && getallen[0] === Math.min(...getallen),
   JSON.stringify(getallen));
-// Haar gemeten hartslag op dit tempo is 161 tot 165. Een plafond dat
-// daaronder begint is geen doel maar een onhaalbare opdracht, en dan gaat
-// ze inhouden op de kilometer waar ze juist tijd moet pakken.
-ok('en beginnen niet onder haar gemeten hartslag op dit tempo',
-  getallen[0] >= 158, String(getallen[0]));
+ok('en het zwaarste stuk de hoogste',
+  getallen[getallen.length - 1] === Math.max(...getallen), JSON.stringify(getallen));
+ok('alle getallen liggen in een gebied dat bij een 5 km past',
+  getallen.every(h => h >= 145 && h <= 185), JSON.stringify(getallen));
 
 S('3 · De laatste dagen, en de massage van donderdag');
 

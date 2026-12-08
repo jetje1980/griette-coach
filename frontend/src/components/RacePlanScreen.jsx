@@ -737,7 +737,7 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
               {(plan.raceDag.band?.known
                 ? [['doeltijd', plan.raceDag.band.totaal],
                   ['tempo', `${plan.raceDag.band.tempoGem}/km`],
-                  ['hartslag', `${plan.raceDag.band.hr.gemiddeld}–${plan.raceDag.band.hr.eind}`],
+                  ['hartslag', `${plan.raceDag.band.gemRace.hr} gem`],
                   // Zonder recente tijdrit is er niets om naast te zetten,
                   // en dan hoort er geen leeg vak te staan.
                   ...(plan.raceDag.verwacht
@@ -788,7 +788,8 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
                       <td style={{ textAlign: 'right', padding: '5px 5px 5px 0',
                         fontWeight: 700 }}>{k.pace}</td>
                       <td style={{ textAlign: 'right', padding: '5px 5px 5px 0',
-                        color: k.hrTot ? 'var(--sub)' : 'var(--clay)' }}>
+                        color: k.hrTot ? 'var(--sub)' : 'var(--clay)' }}
+                      title={k.hrBron ? `${k.hrBron.naam} 2023: hartslag ${k.hrBron.hr}` : ''}>
                         {k.hrTot ?? 'vrij'}
                       </td>
                       <td style={{ padding: '5px 0 5px 8px', fontSize: 10.5,
@@ -812,6 +813,25 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
                   Hartslag op dit tempo
                 </div>
                 <div style={{ fontSize: 11, lineHeight: 1.5, marginTop: 3,
+                  color: 'var(--sub)' }}>
+                  Je racegemiddelde komt uit op{' '}
+                  <strong>{plan.raceDag.band.gemRace.hr}</strong>, het midden van drie
+                  bronnen die elk iets anders weten:
+                </div>
+                <ul style={{ fontSize: 10.5, lineHeight: 1.5, margin: '4px 0 0',
+                  paddingLeft: 16, color: 'var(--sub)' }} data-hrbronnen>
+                  {plan.raceDag.band.gemRace.bronnen.map(b => (
+                    <li key={b.id}>{b.wat}</li>
+                  ))}
+                </ul>
+                <div style={{ fontSize: 10.5, lineHeight: 1.5, marginTop: 5,
+                  color: 'var(--sub)' }}>
+                  Het verloop per kilometer is niet door mij gekozen maar het verloop
+                  dat je zélf liep op dit parcours in 2023: laag op de verharde start,
+                  gelijk op het strand, hoger in het duin, hoogst in het slot. Die vorm
+                  is geschaald naar je niveau van nu.
+                </div>
+                <div style={{ fontSize: 11, lineHeight: 1.5, marginTop: 5,
                   color: 'var(--sub)' }}>
                   {plan.raceDag.band.hr.uitleg}
                 </div>

@@ -403,9 +403,13 @@ S('12 · Tempo en hartslag staan erbij');
     `${metHr.length} van ${loopdagen.length}`);
   ok('het tempo staat als min:sec per kilometer',
     /^\d+:\d\d\/km$/.test(loopdagen[1].run.pace), loopdagen[1].run.pace);
-  ok('en is niet het onuitvoerbare doeltempo van 7:00',
-    loopdagen.every(d => d.run.paceMin > 7.5),
-    JSON.stringify([...new Set(loopdagen.map(d => d.run.pace))]));
+  // De racedag hoort hier niet bij: die heeft sinds kort haar eigen tempo
+  // uit de band die zij koos (6:45), en dat hóórt sneller te zijn dan een
+  // trainingstempo. De regel gaat erover dat een gewone trainingsdag niet
+  // stilletjes het racetempo voorgeschreven krijgt.
+  ok('en geen trainingsdag krijgt het racetempo voorgeschreven',
+    loopdagen.filter(d => !d.run.isRace).every(d => d.run.paceMin > 7.5),
+    JSON.stringify([...new Set(loopdagen.filter(d => !d.run.isRace).map(d => d.run.pace))]));
   ok('de hartslagregel geeft één getal om op te sturen',
     /Zet je alarm op \d{3}/.test(loopdagen[1].run.hr)
     || /\d+–\d+ bpm/.test(loopdagen[1].run.hr), loopdagen[1].run.hr);

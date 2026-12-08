@@ -470,7 +470,16 @@ S('12 · En hij werkt zich bij als er een training bijkomt');
   const plan = racePlan({ currentDate: TODAY, logs, raceDate: '2026-12-12',
     raceKm: 5, raceSec: 2100 });
   const voor = volledigeTabel({ currentDate: TODAY, logs, dagen: plan.days });
-  const doelVoor = voor.rows.filter(r => r.status === 'gepland').slice(-1)[0].doelTempo;
+  // De laatste tráiningsdag, niet de racedag. Het doeltempo van de race
+  // komt sinds kort uit de tempoband die zij zelf koos en beweegt dus
+  // niet mee met haar trainingen — dat is de bedoeling, en het maakte
+  // deze controle stil kapot toen de racerij hier binnenviel.
+  // En niet de ijkings- of losmaakdag: die hebben met opzet geen
+  // doeltempo. Gezocht wordt de laatste geplande dag die er wél een heeft.
+  const trainingsrij = (t) => t.rows
+    .filter(r => r.status === 'gepland' && !r.isRace && r.doelTempo != null)
+    .slice(-1)[0];
+  const doelVoor = trainingsrij(voor).doelTempo;
 
   // Twee duidelijk betere sessies erbij.
   const beter = [...W, run(addDays(TODAY, -3), 0.80, 140), run(addDays(TODAY, -1), 0.82, 140)];
@@ -478,7 +487,7 @@ S('12 · En hij werkt zich bij als er een training bijkomt');
   const plan2 = racePlan({ currentDate: TODAY, logs: logs2, raceDate: '2026-12-12',
     raceKm: 5, raceSec: 2100 });
   const na = volledigeTabel({ currentDate: TODAY, logs: logs2, dagen: plan2.days });
-  const doelNa = na.rows.filter(r => r.status === 'gepland').slice(-1)[0].doelTempo;
+  const doelNa = trainingsrij(na).doelTempo;
 
   console.log(`      doeltempo laatste trainingsdag: ${doelVoor} → ${doelNa}`);
   ok('betere sessies maken het doeltempo sneller', doelNa < doelVoor,
