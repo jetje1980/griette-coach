@@ -127,7 +127,14 @@ export function werkdrempel({ currentDate = todayLocal(), workouts = null,
       ? `Je hield ${lang.length} blokken van zeven minuten of langer vol op mediaan `
         + `hartslag ${hr} — boven je VT2 van ${m.vt2Hr} uit de inspanningstest. Een `
         + 'drempel die je zo vaak en zo lang voorbijloopt, is je drempel niet meer. '
-        + `Voor zaterdag rekenen we met ${hr}.`
+        // Hier stond "voor zaterdag rekenen we met 158", en dat sprak de
+        // racekaart erboven tegen, die 163 tot 171 voorschrijft. Allebei
+        // kloppen ze: een 5 km loop je bóven je drempel, dat is wat de
+        // afstand is. Maar twee getallen zonder uitleg naast elkaar leest
+        // als een fout, en dan weet zij op de startlijn niet welk getal.
+        + `${hr} is wat je uren kunt volhouden. Een 5 km loop je daar `
+        + 'bewust boven — dat is geen vergissing maar het verschil tussen een '
+        + 'duurloop en een wedstrijd. Zie de indeling hierboven voor zaterdag.'
       : `Over ${lang.length} lange blokken komt je drempel uit op ${hr}, in lijn met de `
         + `${m.vt2Hr} uit je inspanningstest.`,
   };
@@ -196,6 +203,75 @@ export function sprintReserve({ currentDate = todayLocal(), workouts = null,
   };
 }
 
+// ── Hoe haar hartslag door een race loopt ───────────────────────
+//
+// Zij vroeg: op welke hartslag kom ik uit als ik 6:30 tot 7:00 loop?
+//
+// De voor de hand liggende manier is een regressie van hartslag op tempo
+// over al haar blokken. Die heb ik gemaakt en weggegooid: de spreiding
+// rond de lijn is tien slagen, en hij voorspelt maar vijf slagen verschil
+// tussen 7:30 en 6:15 per kilometer. Dat kan niet. De oorzaak is dat haar
+// sessies op heel verschillend terrein liggen — zacht zand, duin, vlakke
+// dijk — waardoor tempo en hartslag over sessies heen loskoppelen.
+//
+// Wat wél werkt is de vórm van haar races, want daar zijn terrein en
+// inspanning binnen één inspanning vergelijkbaar. Twee keer op dit
+// parcours en één keer op een vlakke test ziet dat er hetzelfde uit: ze
+// begint rond 92% van haar racegemiddelde en eindigt rond 105%.
+//
+//   Adventurerun halve 2023 : start 155 · gemiddeld 167 · slot 176
+//   Adventurerun 10 km 2024 : start 161 · gemiddeld 171 · slot 176
+//   5 km test 2024          : start 160 · gemiddeld 176 · slot 184
+//
+// Dat verloop is stabiel. Wat per jaar verschilt is het níveau, en dat
+// anker komt uit haar eigen recente blok op het doeltempo.
+// Alleen de drift naar het einde. Er stond hier ook een startfactor van
+// 0,92, uit dezelfde races. Die klopt als voorspelling — zij begint een
+// race lager dan haar gemiddelde — maar ik gebruik hem niet meer, omdat
+// de kaart voorschrijft wat mag en niet voorspelt wat gebeurt. Een
+// ongebruikt getal dat een claim bevat die ik bewust niet volg, wordt
+// later alsnog ergens ingeplugd. Dus weg.
+export const HR_VERLOOP = { eind: 1.05 };
+export const BAND_MARGE = 0.4;   // minuten per km rond de doelband
+export const BAND_MIN_SEC = 300; // een blok telt mee vanaf vijf minuten
+
+export function hrInBand({ currentDate = todayLocal(), workouts = null,
+  venster = 45, van, tot } = {}) {
+  if (!Number.isFinite(van) || !Number.isFinite(tot)) return { known: false };
+  const onder = Math.min(van, tot) - BAND_MARGE;
+  const boven = Math.max(van, tot) + BAND_MARGE;
+
+  const inBand = blokken({ currentDate, workouts, venster })
+    .filter(b => b.sec >= BAND_MIN_SEC && b.paceMin >= onder && b.paceMin <= boven)
+    .sort((a, b) => a.paceMin - b.paceMin);
+
+  if (!inBand.length) return { known: false, why: 'Geen blok in deze tempoband.' };
+
+  // Bewust geen lijn door tempo en hartslag heen. Binnen deze band is de
+  // spreiding in hartslag groter dan het tempoverschil kan verklaren, en
+  // dat verschil is terrein: zacht zand kost slagen die niets met tempo
+  // te maken hebben. Dus: wat kostte dit tempo haar in het echt, van
+  // laag tot hoog, en wat was het midden.
+  const hrs = inBand.map(b => b.hr).sort((a, b) => a - b);
+  const midden = hrs.length % 2
+    ? hrs[(hrs.length - 1) / 2]
+    : Math.round((hrs[hrs.length / 2 - 1] + hrs[hrs.length / 2]) / 2);
+
+  return {
+    known: true,
+    gemiddeld: midden,
+    laag: hrs[0],
+    hoog: hrs[hrs.length - 1],
+    eind: Math.round(midden * HR_VERLOOP.eind),
+    metingen: inBand.map(b => ({ date: b.date, pace: fmtPace(b.paceMin), hr: b.hr,
+      meter: Math.round(b.meter) })),
+    uitleg: `${inBand.length} ${inBand.length === 1 ? 'blok' : 'blokken'} van je `
+      + `tussen ${fmtPace(onder)} en ${fmtPace(boven)}/km: hartslag ${hrs[0]} tot `
+      + `${hrs[hrs.length - 1]}, midden ${midden}. Het verschil daarbinnen is `
+      + 'terrein, niet tempo.',
+  };
+}
+
 // ── De laatste tijdrit als vertrekpunt ──────────────────────────
 function laatsteTijdrit({ currentDate, workouts, venster, minKm }) {
   const kandidaten = (workouts || loadWorkouts())
@@ -208,14 +284,138 @@ function laatsteTijdrit({ currentDate, workouts, venster, minKm }) {
 }
 
 // ── De indeling ─────────────────────────────────────────────────
+// ── Een race indelen op een tempoband ───────────────────────────
+//
+// Zij vroeg het andersom dan de kaart het tot nu toe deed. De kaart
+// rekende vooruit vanaf haar laatste tijdrit: 43:11, drie procent eraf,
+// klaar. Zij zegt: ik wil op 6:30 tot 7:00 uitkomen, deel de race zo in.
+//
+// Dat is een ander soort vraag, en een betere. Een tijdrit op zwaar
+// terrein voorspelt haar plafond van die dag, niet haar vermogen. Als
+// zij een band kiest, is de vraag niet meer "wat wordt het" maar "hoe
+// verdeel ik het", en dat is wel te berekenen — uit het terrein.
+//
+// De verdeling komt niet uit een gelijkmatig schema maar uit haar eigen
+// race op dit parcours in 2023. Daar bleek, tegen de algemene regel in,
+// dat zand haar geen tijd kost en de klim wel. Dus staat op de klim een
+// langzamer doel dan op het strand, en op verhard het snelste.
+export const BAND_SPLIT = 0.08;  // negatieve split: +0.08 begin, −0.08 slot
+
+// Een 5 km Adventure Run loopt over dezelfde ondergronden als haar halve,
+// in dezelfde volgorde: eruit over verhard, dan het strand, dan het duin,
+// en terug over verhard. De kilometerindeling hieronder is mijn aanname —
+// het exacte 5 km parcours staat niet online — maar de kosten per soort
+// zijn haar eigen gemeten kosten.
+export const BAND_PROFIEL = [
+  { soort: 'verhard', wat: 'Verhard eruit. Dit is je goedkoopste kilometer: hier won je in 2023 je tijd, op je laagste hartslag van de hele race. Rustig aanvoelen betekent hier niet langzaam.' },
+  { soort: 'strand', wat: 'Strand. Korter afzetten, hogere pasfrequentie, niet harder duwen. Zand kostte jou in 2023 geen tijd — dat is bij jou echt zo, en bij bijna niemand anders.' },
+  { soort: 'strand', wat: 'Strand of duinvoet. Zelfde gevoel vasthouden. Als de hartslag hier oploopt zonder dat het tempo zakt, is dat het zand en niet jij.' },
+  { soort: 'klim', wat: 'Het duin. Hier gaat het doel bewust omhoog: korte passen, hoge frequentie, en laat het tempo los. Bovenaan niet uitblazen maar direct weer aanlopen.' },
+  { soort: 'verhard', wat: 'Terug over verhard. Nu mag alles eruit. Je slot was in 2023 je op één na snelste kilometer op je hoogste hartslag — dat kun je.' },
+];
+
+export function bandIndeling({ currentDate = todayLocal(), workouts = null,
+  afstandKm = 5, venster = 45, van = 6.5, tot = 7.0 } = {}) {
+  const midden = (van + tot) / 2;
+  const hr = hrInBand({ currentDate, workouts, venster, van, tot });
+  const regels = terreinRegels();
+  const kosten = new Map(regels.map(r => [r.soort, r.tempoVerschil]));
+
+  const profiel = BAND_PROFIEL.slice(0, Math.round(afstandKm));
+  const ruwe = profiel.map(p => kosten.get(p.soort) ?? 0);
+  // De kosten optellen bij het middentempo zou de race langzamer of
+  // sneller maken dan de band. Dus eerst centreren: het gemiddelde eruit,
+  // zodat alleen de vórm overblijft en het totaal op de band uitkomt.
+  const gem = ruwe.reduce((a, b) => a + b, 0) / ruwe.length;
+  const n = profiel.length;
+
+  const km = profiel.map((p, i) => {
+    const split = n === 1 ? 0 : BAND_SPLIT - (2 * BAND_SPLIT * i / (n - 1));
+    const tempo = midden + (ruwe[i] - gem) + split;
+    // ── Geen opbouwende hartslag maar een oplopend plafond ──
+    //
+    // De eerste opzet liet de hartslag van 150 naar 171 lopen, met 0,92
+    // van het gemiddelde als start. Die verhouding komt uit haar races
+    // en is op zichzelf juist, maar hij is hier verkeerd gebruikt: hij
+    // voorspelt wat haar hartslag dóet, en de kaart moet zeggen wat ze
+    // mag. Zij loopt dit tempo gemeten op 161 tot 165. Dan is 150 op de
+    // eerste kilometer geen doel maar een onhaalbare opdracht, en ze zou
+    // gaan lopen inhouden waar ze juist tijd moet pakken.
+    //
+    // Ze zei het zelf ook: bij een wedstrijd zit haar hartslag in het
+    // begin hoger door spanning, en daar is niets mis mee. Dus begint
+    // het plafond op haar gemeten waarde en loopt het op naar het dak,
+    // en de laatste kilometer heeft geen plafond.
+    const laatste = i === n - 1;
+    const deel = (!hr.known || laatste) ? null
+      : Math.round(hr.gemiddeld
+        + (hr.eind - hr.gemiddeld) * (n <= 2 ? 1 : i / (n - 2)));
+    return {
+      nr: i + 1, soort: p.soort, wat: p.wat,
+      paceMin: +tempo.toFixed(2), pace: fmtPace(tempo),
+      hrTot: deel, laatste,
+    };
+  });
+
+  const totaal = km.reduce((a, k) => a + k.paceMin, 0);
+  return {
+    known: true,
+    band: { van: fmtPace(van), tot: fmtPace(tot), midden: fmtPace(midden) },
+    km,
+    totaalSec: Math.round(totaal * 60),
+    totaal: fmtTijd(totaal * 60),
+    tempoGem: fmtPace(totaal / n),
+    inBand: totaal / n >= van - 0.01 && totaal / n <= tot + 0.01,
+    hr,
+  };
+}
+
 export function raceIndeling({ currentDate = todayLocal(), workouts = null,
-  afstandKm = 5, venster = 45, doelSec = null } = {}) {
+  afstandKm = 5, venster = 45, doelSec = null, doelBand = null } = {}) {
   const drempel = werkdrempel({ currentDate, workouts, venster });
   const reserve = sprintReserve({ currentDate, workouts, venster, drempel });
   const tijdrit = laatsteTijdrit({ currentDate, workouts, venster,
     minKm: afstandKm * 0.9 });
 
+  // Het parcours hangt niet aan de tijdrit, dus hoort het erboven te
+  // staan. Het stond eronder, en toen had de kaart-zonder-tijdrit het nog
+  // niet — dezelfde fout als een paar uur eerder vandaag: iets kopiëren
+  // in plaats van het naar de plek te verplaatsen waar het hoort.
+  const terrein = {
+    bron: PARCOURS_BRON,
+    stukken: PARCOURS_STUKKEN,
+    regels: terreinRegels(),
+  };
+
+  // ── Zonder tijdrit, maar met een band ─────────────────────────
+  //
+  // Dit blokkeerde de hele kaart als er geen inspanning van bijna de
+  // raceafstand lag. Die eis was juist zolang de kaart vooruitrekende
+  // vanaf een tijdrit: zonder meting is zo'n voorspelling niets waard.
+  //
+  // Maar een band is geen voorspelling. Zij zegt: ik wil op 6:30 tot 7:00
+  // uitkomen — en dan is de vraag alleen nog hoe ze dat over het terrein
+  // verdeelt, en wat haar hartslag op dat tempo was. Voor beide is een
+  // tijdrit niet nodig; blokken van vijf minuten op dat tempo zijn genoeg.
+  // De eis stond er dus voor het verkeerde geval en hield de kaart leeg.
   if (!tijdrit) {
+    const alleenBand = doelBand
+      ? bandIndeling({ currentDate, workouts, afstandKm, venster,
+        van: doelBand.van, tot: doelBand.tot })
+      : null;
+    if (alleenBand?.known) {
+      const opDrempelB = drempel.known ? drempel.hr : drempel.vt2;
+      return {
+        known: true, drempel, reserve, doel: null, terrein,
+        band: alleenBand, tijdritKm: [], tijdrit: null, verwacht: null,
+        opDrempel: opDrempelB,
+        dak: reserve.known ? reserve.grens : opDrempelB + BOVEN_DREMPEL,
+        km: alleenBand.km,
+        kop: `${alleenBand.totaal} op ${alleenBand.tempoGem}/km. Hartslag tot `
+          + `${alleenBand.hr.gemiddeld} in kilometer 1, oplopend naar `
+          + `${alleenBand.hr.eind}, laatste kilometer vrij.`,
+      };
+    }
     return {
       known: false, drempel, reserve,
       why: `Nog geen inspanning van ${afstandKm} km of bijna om op te bouwen. Zonder `
@@ -340,11 +540,21 @@ export function raceIndeling({ currentDate = todayLocal(), workouts = null,
   }
 
   // Wat elke ondergrond bij haar doet, uit haar eigen Adventurerun.
-  const terrein = {
-    bron: PARCOURS_BRON,
-    stukken: PARCOURS_STUKKEN,
-    regels: terreinRegels(),
-  };
+  // ── De band is de baas, als zij er een kiest ──────────────────
+  //
+  // Hierboven staat wat haar laatste tijdrit voorspelt. Dat blijft
+  // staan, want het is de meting. Maar zij vroeg om een indeling die op
+  // 6:30 tot 7:00 uitkomt, en dán is de tijdrit het verkeerde vertrekpunt:
+  // die liep over zwaar terrein en voorspelde haar plafond van die dag.
+  //
+  // Dus als er een band is, komen de kilometers daaruit — en daarmee ook
+  // de ijkingssessie van de taperweek, die haar racetempo uit dít plan
+  // leest. Zonder deze stap stond daar 8:50/km voor iemand die 6:45 gaat
+  // lopen, en oefende ze precies het verkeerde gevoel.
+  const band = doelBand
+    ? bandIndeling({ currentDate, workouts, afstandKm, venster,
+      van: doelBand.van, tot: doelBand.tot })
+    : null;
 
   return {
     known: true,
@@ -352,6 +562,10 @@ export function raceIndeling({ currentDate = todayLocal(), workouts = null,
     reserve,
     doel,
     terrein,
+    band,
+    // De tijdritprojectie blijft bewaard, zodat de kaart kan laten zien
+    // wat de meting zegt naast wat zij kiest.
+    tijdritKm: km,
     tijdrit: {
       date: tijdrit.date,
       km: Number(tijdrit.distance),
@@ -367,10 +581,12 @@ export function raceIndeling({ currentDate = todayLocal(), workouts = null,
     },
     opDrempel,
     dak,
-    km,
-    // Eén zin die het hele plan draagt.
-    kop: `Zit tot de laatste kilometer op ${opDrempel - 4}–${opDrempel}, laat hem daarna `
-      + `oplopen, en geef boven ${dak} alles in de laatste `
-      + `${reserve.known ? Math.round(sprintKm * 1000) : 300} meter.`,
+    km: band?.known ? band.km : km,
+    kop: band?.known
+      ? `${band.totaal} op ${band.tempoGem}/km. Hartslag tot ${band.hr.gemiddeld} in `
+        + `kilometer 1, oplopend naar ${band.hr.eind}, laatste kilometer vrij.`
+      : `Zit tot de laatste kilometer op ${opDrempel - 4}–${opDrempel}, laat hem daarna `
+        + `oplopen, en geef boven ${dak} alles in de laatste `
+        + `${reserve.known ? Math.round(sprintKm * 1000) : 300} meter.`,
   };
 }

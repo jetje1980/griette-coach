@@ -180,7 +180,13 @@ S('3 · Het schema biedt de verdeling aan waarop zij wordt afgerekend');
   // De rustige dagen sturen op het alarm en niet op het plafond. Dat het
   // alarm boven VT1 ligt is geen versoepeling maar een erkenning: een doel
   // dat nooit gehaald wordt, is geen doel.
-  const rustig = loopdagen.filter(d => d.role !== 'sleutel');
+  // Niet elke niet-sleuteldag is een rustige dag. In de taperweek staan
+  // twee dagen die bewust géén easy-voorschrift hebben: de ijking op
+  // racetempo (hartslag mag naar het raceplafond) en het losmaakje (geen
+  // hartslagopdracht). Die hier meerekenen maakte van een juiste regel
+  // een mislukte test.
+  const rustig = loopdagen.filter(d => d.role !== 'sleutel'
+    && d.run.purpose !== 'TAPER');
   ok('de rustige dagen sturen op een alarm onder het plafond',
     rustig.every(d => /Zet je alarm op \d{3}/.test(d.run.hr || '')),
     JSON.stringify(rustig[0]?.run.hr));

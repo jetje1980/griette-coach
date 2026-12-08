@@ -162,9 +162,24 @@ S('3 · De taper telt terug vanaf de racedatum');
   ok('en er staan taperdagen', taper.length >= 5, String(taper.length));
   ok('zonder sleutelsessie', taper.every(d => d.role !== 'sleutel'),
     JSON.stringify(taper.map(d => d.role)));
+  // ── De dag vóór de race ───────────────────────────────────────
+  //
+  // Deze test eiste eerst volledige rust. Dat is veranderd, bewust: te
+  // winnen valt er niets meer, maar wel te verliezen. Een dag stilzitten
+  // laat de benen stijf aanvoelen op de startlijn, en zij vroeg om frisse
+  // benen. Er staat nu een losmaakje van twaalf minuten — geen training,
+  // geen tempo, geen hartslagdoel, en het telt niet in het weekplafond.
+  //
+  // Wat wél bewaakt moet blijven is dat er geen trainingsdag van wordt.
   const dagVoor = p.days.find(d => d.daysToRace === 1);
-  ok('de dag vóór de race is rust', dagVoor.kind === DAG.RUST,
+  ok('de dag vóór de race is een losmaakje en geen training',
+    dagVoor.kind === DAG.LOSMAKEN && dagVoor.run?.losmaken === true,
     `${dagVoor.date} ${dagVoor.kind}`);
+  ok('en dat losmaakje is korter dan een kwartier', dagVoor.run.minutes <= 15,
+    String(dagVoor.run?.minutes));
+  ok('zonder tempo- of hartslagdoel om naar te sturen',
+    !dagVoor.run.pace && !dagVoor.run.targetHr, 
+    `${dagVoor.run.pace} / ${dagVoor.run.targetHr}`);
 
   // Een race een week later schuift alles mee: geen vaste weeknummers.
   const later = racePlan({ currentDate: TODAY, logs, raceDate: addDays(RACE, 7) });
@@ -374,7 +389,10 @@ S('12 · Tempo en hartslag staan erbij');
   const logs = haarData();
   const p = racePlan({ currentDate: TODAY, logs, raceDate: RACE,
     raceKm: 5, raceSec: 2100 });
-  const loopdagen = p.days.filter(d => d.run);
+  // De taperdagen hebben met opzet geen easy-tempo: de ijking stuurt op
+  // racetempo en het losmaakje stuurt op niets. Die hier meetellen maakte
+  // van "elke loopdag heeft een tempo" een onhaalbare eis.
+  const loopdagen = p.days.filter(d => d.run && d.run.purpose !== 'TAPER');
   const metTempo = loopdagen.filter(d => d.run.pace);
   const metHr = loopdagen.filter(d => d.run.hr);
   console.log(`      ${metTempo.length}/${loopdagen.length} met tempo, ${metHr.length} met hartslag`);

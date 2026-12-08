@@ -87,7 +87,12 @@ const planMet = (plafond, schoon) => {
   return { logs, plan: racePlan({ currentDate: TODAY, logs, raceDate: RACE,
     raceKm: 5, raceSec: 2100 }) };
 };
-const loopdata = (plan) => plan.days.filter(d => d.run && !d.run.isRace).map(d => d.date);
+// Trainingsloopdagen. Het losmaakje van de dag vóór de race telt niet
+// mee: dat is twaalf minuten zonder tempo- of hartslagdoel, geen
+// trainingsprikkel, en het hoort dus ook niet in het weekplafond. Zonder
+// deze uitzondering liep "plafond drie" op naar 3,25 per week.
+const loopdata = (plan) => plan.days
+  .filter(d => d.run && !d.run.isRace && !d.run.losmaken).map(d => d.date);
 
 S('1 · De rekensom waar de uitleg op rust');
 {

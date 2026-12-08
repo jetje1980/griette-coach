@@ -63,6 +63,7 @@ import { loadWorkouts } from './workouts';
 import { provenStructure, stridesFor } from './raceplan';
 import { ankerTempo, ankerSessie, ankerTrend } from './tempoAnker';
 import { raceIndeling, werkdrempel } from './raceDag';
+import { loadAgenda, agendaHoe } from './agenda';
 import { sessionsAtLevel, sessionsUpTo, levelForBlock, PURPOSE_ID }
   from './data/sessionLibrary';
 import { cycleDayOf } from './bodyReview';
@@ -165,6 +166,16 @@ export const FASE = {
 export const DAG = {
   RUN: 'run',
   RUN_KRACHT: 'run_kracht',
+  // ── Losmaken is geen loopdag ──────────────────────────────────
+  //
+  // Het losmaakje van de dag vóór de race is lopen, maar het is geen
+  // trainingsdag: twaalf minuten, geen tempo, geen hartslagdoel, geen
+  // belasting. Ik had het eerst als gewone RUN ingepland, en toen ging
+  // het meteen mis op vijf plekken tegelijk — het weekplafond liep van
+  // drie naar 3,25, er stonden twee loopdagen op rij, en de controle "elke
+  // loopdag heeft een tempo" sloeg aan op een dag waar tempo juist niet
+  // meedoet. Al die regels hadden gelijk; de dagsoort was verkeerd.
+  LOSMAKEN: 'losmaken',
   KRACHT: 'kracht',
   WANDEL: 'wandel',
   RUST: 'rust',
@@ -538,10 +549,24 @@ function taperSessie({ plan, dagenTot }) {
     continuous: false,
     label: `${TAPER_IN_UIT_MIN} min inlopen · ${reps} × 3 min op ${eerste.pace}/km `
       + `· 2 × 2 min op ${slot.pace}/km · ${TAPER_IN_UIT_MIN} min uitlopen`,
+    // ── De uitleg moet bij het tempo passen ───────────────────
+    //
+    // Hier stond: voelt het belachelijk traag? Precies goed. Dat was
+    // geschreven toen in dit vak 8:50/km verscheen, uit de projectie van
+    // haar laatste tijdrit. Nu de tempoband de bron is staat er 6:37, en
+    // dat voelt niet traag — dat is bijna haar snelste kilometer van het
+    // seizoen. Dezelfde tekst zou haar dan vertellen dat ze iets fout
+    // doet terwijl het precies klopt.
     taperHoe: `Kijk naar je tempo, niet naar je hartslag — dit is een ijking, geen `
       + `inspanningstest. ${eerste.pace}/km is wat je zaterdag in kilometer 1 wilt `
-      + 'voelen. Voelt het belachelijk traag? Precies goed: dat is het gevoel dat je '
-      + 'op de startlijn moet herkennen, want met adrenaline voelt te hard als rustig.',
+      + 'voelen: stevig werk, maar je kunt nog in korte stukjes praten. Het mag niet '
+      + 'als afzien voelen. Doet het dat wel, dan is dat de nuttigste informatie van '
+      + 'deze week — dan start je zaterdag rustiger en pak je je tijd na het strand.'
+      + (eerste.hrTot
+        ? ` Je hartslag mag hier naar ${eerste.hrTot}; hoger is niet verkeerd, het `
+          + 'zegt alleen dat dit tempo zaterdag te vroeg begint.'
+        : ''),
+    doelHrEigen: eerste.hrTot || null,
     gebouwd: true,
   };
 }
@@ -622,6 +647,32 @@ const KRACHT_A = {
   waarom: 'Je kuit en achillespees zijn de grootste veer in je pas. Dit is de '
     + 'snelste weg naar hetzelfde tempo bij een lagere hartslag.',
 };
+// ── Kracht in de laatste dagen voor een race ────────────────────
+//
+// Dit miste. Op woensdag, drie dagen voor Ameland, stond "Benen zwaar —
+// goblet squat zwaarder dan vorige keer". Dat is de goede training in de
+// opbouw en de verkeerde nu: zware beenkracht geeft 24 tot 72 uur spier-
+// schade, en dat venster loopt precies tot zaterdag. Ze zou met trage
+// benen aan de start staan en niet weten waarom.
+//
+// De oefeningen gaan er niet uit — de beweging zelf houdt de pas scherp —
+// maar het gewicht en het volume wel. Geen extra belasting, weinig
+// herhalingen, en bewust stoppen voordat het ergens trekt.
+export const KRACHT_TAPER = {
+  naam: 'Benen wakker maken',
+  oefeningen: [
+    'Squat zonder gewicht — 2 × 8, rustig omlaag, vlot omhoog',
+    'Uitstap naar voren — 2 × 6 per been, zonder gewicht',
+    'Kuitheffen staand — 2 × 10, op je eigen gewicht',
+    'Heupbrug — 2 × 10',
+  ],
+  waarom: 'Dit is geen krachttraining meer maar een wake-up. Zwaar tillen deze week '
+    + 'kost je zaterdag benen: spierschade van zware squats duurt één tot drie dagen '
+    + 'en dat loopt tot de race. Je wint er nu niets meer mee, je kunt er wel iets '
+    + 'mee verliezen. Voelt het te makkelijk? Dat is de bedoeling.',
+  licht: true,
+};
+
 const KRACHT_B = {
   naam: 'Romp en achterkant',
   oefeningen: [
@@ -656,7 +707,8 @@ function dagdoelen({ kind, rol, fase, drift, dagVoorSleutel, brandstof }) {
   const tekort = gekozen === GEWICHT.AFVALLEN
     || (!gekozen && drift?.known
       && (drift.direction === 'omhoog' || drift.direction === 'sterk_omhoog'));
-  if (kind === DAG.RUN || kind === DAG.RUN_KRACHT || kind === DAG.RACE) {
+  if (kind === DAG.RUN || kind === DAG.RUN_KRACHT || kind === DAG.RACE
+    || kind === DAG.LOSMAKEN) {
     doelen.push({
       id: 'eten',
       label: 'Eten',
@@ -746,7 +798,8 @@ const NA_LOOP = ['training_rpe', 'training_legs', 'training_could_more', 'carbs_
 
 function invoerVoor({ kind, gelopen, dagNaLoop }) {
   const velden = [...DAGELIJKS];
-  if (kind === DAG.RUN || kind === DAG.RUN_KRACHT || kind === DAG.RACE || gelopen) {
+  if (kind === DAG.RUN || kind === DAG.RUN_KRACHT || kind === DAG.RACE
+    || kind === DAG.LOSMAKEN || gelopen) {
     velden.push(...NA_LOOP);
   }
   if (dagNaLoop) velden.push('recovery_check', 'headache_severity');
@@ -758,13 +811,15 @@ function invoerVoor({ kind, gelopen, dagNaLoop }) {
 // ── Het plan ────────────────────────────────────────────────────
 export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = null,
   raceName = 'Ameland Adventure Run', taperDays = 6,
-  raceKm = null, raceSec = null, raceTerrain = null } = {}) {
+  raceKm = null, raceSec = null, raceTerrain = null,
+  raceBand = { van: 6.5, tot: 7.0 } } = {}) {
   const race = raceDate || null;
   if (!race || race < currentDate) {
     return { known: false, why: 'Geen racedatum in de toekomst om naartoe te werken.' };
   }
 
   const workouts = loadWorkouts();
+  const agenda = loadAgenda();
   const gelopenOp = new Set(workouts.filter(w => w?.date).map(w => w.date));
   const proven = provenStructure({ logs, currentDate });
 
@@ -882,8 +937,12 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
 
   // De indeling van de racedag, hier al berekend: de taperloopjes hebben
   // het openingstempo nodig om er iets mee te kunnen oefenen.
+  // De band waarin zij wil uitkomen. Zij vroeg er expliciet om: deel de
+  // race in dat ik op 6:30 tot 7:00 uitkom. Dat is geen schatting van de
+  // app maar haar keuze, dus staat hij hier als instelling en niet als
+  // uitkomst van een berekening.
   const raceDagPlan = raceIndeling({ currentDate, workouts, afstandKm: raceKm || 5,
-    doelSec: raceSec || null });
+    doelSec: raceSec || null, doelBand: raceBand });
 
   const plafond = runDayCeiling();
   const laatsteGelopen = workouts
@@ -940,7 +999,24 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
     const patroon = patroonVoor(bronDatum);
     let kind = isRace ? DAG.RACE : patroon.kind;
     let rol = isRace ? 'race' : patroon.rol;
-    let note = isRace ? 'Ameland. Eerste kilometer onder 140, duinen stevig wandelen.' : patroon.note;
+    // ── De racenotitie uit het raceplan, niet uit een vaste tekst ──
+    //
+    // Hier stond: "Eerste kilometer onder 140, duinen stevig wandelen."
+    // Dat was waar toen zij net weer begon te lopen. Het is nu onjuist in
+    // beide helften: ze loopt kilometer 1 op hartslag 163, en ze wandelt
+    // de duinen niet — haar eigen parcoursdata laat zien dat ze daar
+    // doorloopt op 6:46. Een vaste tekst naast een rekenend plan loopt
+    // altijd uit elkaar; daarom leest deze nu uit het plan zelf.
+    let note = isRace
+      ? (raceDagPlan?.known ? `${raceName}. ${raceDagPlan.kop}` : `${raceName}.`)
+      : patroon.note;
+
+    // Een krachtdag in de taper draagt een lichte sessie; de notitie moet
+    // dat zeggen, anders leest ze "zwaar en kort" bij oefeningen zonder
+    // gewicht en denkt ze dat er iets mis is.
+    if (inTaper && (kind === DAG.KRACHT || kind === DAG.RUN_KRACHT)) {
+      note = 'Kracht zonder gewicht. Benen wakker maken, niets opbouwen.';
+    }
 
     // In de taper verdwijnt de sleutelsessie en wordt de lange loop kort.
     if (inTaper && kind === DAG.RUN) {
@@ -987,10 +1063,23 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
       rol = 'easy';
       note = 'Rustig in plaats van een sleutelsessie: deze week ligt je hartslag hoger.';
     }
-    // De dag vóór de race is rust, wat het patroon ook zegt.
+    // ── De dag vóór de race ───────────────────────────────────
+    //
+    // Hier stond rust, wat het patroon ook zei, met de notitie "vandaag
+    // valt er niets meer te winnen". Het eerste deel is waar; het tweede
+    // niet helemaal. Te winnen valt er niets, maar wel te verliezen: een
+    // dag volledig stilzitten laat de benen stijf aanvoelen op de
+    // startlijn, en zij vroeg juist om frisse, snelle benen.
+    //
+    // Dit is dan ook geen training en telt niet mee in het weekplafond —
+    // tien minuten losjes met drie korte versnellingen. Dat deze regel
+    // hier staat en niet twintig regels hoger is het hele punt: ik had er
+    // eerst een tweede regel bóven deze gezet, en toen overschreef deze
+    // hem meteen weer. Eén dag, één plek die beslist.
     if (!isRace && daysBetween(datum, race) === 1) {
-      kind = DAG.RUST; rol = null;
-      note = 'Rust. Morgen is het zover; vandaag valt er niets meer te winnen.';
+      kind = DAG.LOSMAKEN; rol = 'losmaken';
+      note = 'Losmaken, geen training. Tien minuten rustig met drie keer vijftien '
+        + 'seconden versnellen. Daarmee voelen je benen morgen wakker in plaats van stijf.';
     }
 
     // ── Vandaag en de poort: de planner wint van de sjabloon ──
@@ -1031,7 +1120,14 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
       && (poort?.blockers?.length ?? 0) > 0
       && poort.blockers.every(b => /min gelopen in de laatste zeven dagen/.test(b));
     const taperVrij = fase === FASE.TAPER.id && alleenVolume;
-    const opSlot = !loopVrij && !taperVrij && vrijVanaf && datum < vrijVanaf;
+    // Het losmaakje van de dag vóór de race gaat nooit op slot. De poort
+    // bewaakt trainingsbelasting, en twaalf minuten met drie korte
+    // versnellingen is geen belasting. Zonder deze uitzondering kreeg
+    // vrijdag de poorttekst mee — "de sessie die klaarstaat zodra de poort
+    // opengaat" — op de dag dat er geen poort meer te wachten is.
+    const losmaakDag = kind === DAG.LOSMAKEN;
+    const opSlot = !loopVrij && !taperVrij && !losmaakDag
+      && vrijVanaf && datum < vrijVanaf;
     if (opSlot && (kind === DAG.RUN || kind === DAG.RUN_KRACHT)) {
       kind = poort?.action === 'STRENGTH_TODAY' ? DAG.KRACHT : DAG.RUST;
       rol = null;
@@ -1051,7 +1147,12 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
     // loopdag bíj komen die het weekpatroon niet heeft, precies wat het
     // ruilen van dagen ook niet mag doen. De poort zegt wannéér het weer
     // mag; het patroon zegt op welke dag er gelopen wordt.
-    const isVrijdag = !loopVrij && !wachtGeplaatst && !isRace
+    // Niet op het losmaakje van de dag voor de race. Dat is de eerste
+    // loopdag na de poortdatum, dus hij werd ervoor uitgekozen — maar een
+    // wachtende sessie van een half uur hoort niet op de dag vóór een
+    // wedstrijd, en zeker niet met de tekst dat hij "klaarstaat zodra de
+    // poort opengaat" terwijl er de volgende dag gestart wordt.
+    const isVrijdag = !loopVrij && !wachtGeplaatst && !isRace && kind !== DAG.LOSMAKEN
       && !!vandaagSessie?.run && vrijVanaf && datum >= vrijVanaf
       && (kind === DAG.RUN || kind === DAG.RUN_KRACHT);
     if (isVrijdag) {
@@ -1061,10 +1162,30 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
     }
 
     const niveau = niveauVoorWeek({ basis: basisNiveau, weekIndex, fase });
-    const scherpteVorm = taperScherpte && raceDagPlan?.known
+    // Het losmaakje van de dag voor de race heeft zijn eigen vorm: tien
+    // minuten en drie versnellingen. Door de sjabloonmolen zou hier een
+    // sessie van een half uur uitkomen, en dat is geen losmaken.
+    const losVorm = (kind === DAG.LOSMAKEN) ? {
+      id: 'losmaken',
+      purpose: PURPOSE_ID.TAPER,
+      minutes: 12,
+      duration: 12,
+      continuous: true,
+      label: '10 min rustig · 3 × 15 sec versnellen · 2 min uitlopen',
+      taperHoe: 'Dit is geen training. Tempo doet niet mee, hartslag doet niet mee. '
+        + 'De drie versnellingen zijn kort en vlot, niet voluit — je rent ze op gevoel '
+        + 'en je stopt lang voordat het zwaar wordt. Daarna ben je klaar voor morgen.',
+      gebouwd: true,
+    } : null;
+
+    const scherpteVorm = losVorm || (taperScherpte && raceDagPlan?.known
       ? taperSessie({ plan: raceDagPlan, dagenTot: daysBetween(datum, race) })
-      : null;
-    if (scherpteVorm) {
+      : null);
+    // Twee soorten taperloop, twee notities. Zonder dit onderscheid kreeg
+    // het losmaakje van vrijdag de ijkingstekst mee, en stond er op de dag
+    // vóór de race "ijking op racetempo" bij een sessie van tien minuten
+    // zonder tempo. Derde keer dat één regel twee dagen beantwoordde.
+    if (scherpteVorm && !losVorm) {
       rol = 'kort';
       note = 'IJking op racetempo. Niet om fitter te worden — dat kan niet meer — '
         + 'maar om te weten hoe de eerste kilometer zaterdag moet voelen.';
@@ -1138,7 +1259,7 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
     const tempo = scherpteVorm ? null
       : isRace && raceVorm
         ? verwachting.mid.pace
-      : (kind === DAG.RUN || kind === DAG.RUN_KRACHT)
+      : (kind === DAG.RUN || kind === DAG.RUN_KRACHT || kind === DAG.LOSMAKEN)
         ? (vanPlanner?.targetPace
           ?? prescribedPace({ purpose: loopDoel, goal: raceDoel, easy, logs, currentDate }).paceMin
           ?? tempoMin)
@@ -1146,11 +1267,26 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
     const voorschrift = (kind === DAG.RUN || kind === DAG.RUN_KRACHT) && !isRace
       ? hrPrescription({ purpose: loopDoel, logs, currentDate }) : null;
     const raceHrNu = drempelNu.known ? drempelNu.hr : verwachting?.raceHr;
+    // ── Eén hartslagopdracht per dag ──────────────────────────
+    //
+    // Hier ging het bijna mis. Ik liet het doelgetal op de ijkingsdag naar
+    // 163 gaan (het easy-alarm van 140 is onzin bij een sessie op
+    // racetempo), maar de regel eróver bleef "zet je alarm op 140". Twee
+    // getallen voor één opdracht, en dat is precies de fout die hier al
+    // zo vaak de oorzaak was. De zone-test ving het.
+    //
+    // Het losmaakje heeft juist géén hartslagopdracht, en dat hoort er ook
+    // te staan in plaats van een leeg vak: anders vult zij zelf iets in.
     const hartslag = isRace && raceVorm
       ? `Start rond ${raceHrNu - 8}, loop op naar ${raceHrNu + 4}, slot vrij`
-      : (kind === DAG.RUN || kind === DAG.RUN_KRACHT)
-        ? (vanPlanner?.hrZone ?? voorschrift?.line)
-        : null;
+      : kind === DAG.LOSMAKEN
+        ? 'Hartslag doet vandaag niet mee'
+        : vorm?.doelHrEigen
+          ? `Hartslag mag naar ${vorm.doelHrEigen} · hoger zegt dat zaterdag `
+            + 'te vroeg begint'
+          : (kind === DAG.RUN || kind === DAG.RUN_KRACHT)
+            ? (vanPlanner?.hrZone ?? voorschrift?.line)
+            : null;
 
     // ── Wat zou deze sessie moeten opleveren? ─────────────────
     //
@@ -1184,6 +1320,12 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
       phase: fase,
       phaseLabel: (Object.values(FASE).find(f => f.id === fase) || FASE.RITME).label,
       kind, role: rol, note,
+      // Afspraken van die dag, en wat ze voor de training betekenen. Zij
+      // meldde een massage op donderdag om 13:00; dat hoort niet in de
+      // code maar in haar gegevens, en daar leest dit het.
+      agenda: agendaHoe({ datum, dagenTotRace: daysBetween(datum, race), lijst: agenda,
+        heeftLoop: kind === DAG.RUN || kind === DAG.RUN_KRACHT || kind === DAG.RACE
+        || kind === DAG.LOSMAKEN }),
       // Deze dag staat op slot door de poort, niet door het weekpatroon.
       // Zonder dat onderscheid is op het scherm niet te zien of een
       // rustdag een keuze is of een blokkade.
@@ -1224,7 +1366,13 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
         // zin moet vissen, krijgt op de racedag 140 uit "start onder 140,
         // gemiddeld rond 150" — het eerste getal in plaats van het
         // bedoelde. Eén plek bepaalt dit, en dat is hier.
-        targetHr: doelHr,
+        // Op een ijkingsdag is het easy-alarm (140) het verkeerde getal:
+        // die sessie loopt op racetempo en dus boven dat alarm. Dan staat
+        // er een doel dat de sessie zelf tegenspreekt.
+        // Op een losmaakdag geen getal: de regel erboven zegt dat hartslag
+        // vandaag niet meedoet, en dan hoort hier niets te staan waar zij
+        // alsnog op gaat sturen.
+        targetHr: kind === DAG.LOSMAKEN ? null : (vorm?.doelHrEigen || doelHr),
         // Het aantal herhalingen bij een intervalsessie. Zonder dit staat
         // er in een blokkolom "2 min" voor een sessie van zes keer twee —
         // het getal klopt per blok en bedriegt over de sessie.
@@ -1234,6 +1382,9 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
         fromPlanner: !!vanPlanner || !!isVrijdag,
         waitingForGate: !!isVrijdag,
         taperHoe: vorm?.taperHoe || null,
+        // Lopen, maar geen trainingsdag: twaalf minuten zonder tempo- of
+        // hartslagdoel. Wie loopdagen telt, moet deze kunnen overslaan.
+        losmaken: kind === DAG.LOSMAKEN,
         templateDescription: vorm ? omschrijf(vorm) : null,
         // De progressie die bij deze dag hoort: doeltempo bij de
         // voorgeschreven hartslag, en wat de vorige vergelijkbare sessie
@@ -1268,7 +1419,8 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
           : null,
       } : null,
       strength: (kind === DAG.KRACHT || kind === DAG.RUN_KRACHT)
-        ? (wd === 3 ? KRACHT_A : KRACHT_B) : null,
+        ? (fase === FASE.TAPER.id ? KRACHT_TAPER : (wd === 3 ? KRACHT_A : KRACHT_B))
+        : null,
       challengeDay: challengeDayNumber(datum),
       cycleDay: cycleDayOf(datum, { asOf: currentDate }),
       lateLuteal: inLuteaal,

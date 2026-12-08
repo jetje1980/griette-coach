@@ -41,6 +41,7 @@ const SOORT = {
   [DAG.RUN_KRACHT]: 'Hardlopen + kracht',
   [DAG.KRACHT]: 'Kracht',
   [DAG.WANDEL]: 'Wandelen',
+  [DAG.LOSMAKEN]: 'Losmaken',
   [DAG.RUST]: 'Rust',
   [DAG.RACE]: 'RACE',
 };
@@ -133,7 +134,12 @@ function DagKaart({ dag, log, onSave, openDefault, buren, onRuil }) {
             {dag.dayShort} {dag.date.slice(8)}-{dag.date.slice(5, 7)}
           </div>
           <div style={{ fontSize: 9.5, color: 'var(--ghost)' }}>
-            {dag.daysToRace === 0 ? 'vandaag race' : `nog ${dag.daysToRace}`}
+            {/* daysToRace is nul op de racerij zélf, ook als die nog vier
+                dagen weg is. Er stond dus "vandaag race" op zaterdag
+                terwijl het dinsdag was. */}
+            {dag.daysToRace === 0
+              ? (dag.isToday ? 'vandaag race' : 'racedag')
+              : `nog ${dag.daysToRace}`}
           </div>
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
@@ -145,6 +151,17 @@ function DagKaart({ dag, log, onSave, openDefault, buren, onRuil }) {
           <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.45 }}>
             {dag.note}
           </div>
+          {/* ── Afspraken van die dag ─────────────────────────────
+              Zij meldde een massage op donderdag om 13:00. Zonder dit
+              staat er een plan dat haar dag niet kent, en dan loopt ze
+              ná de massage met losse benen een ijking die niets meet. */}
+          {dag.agenda && (
+            <div style={{ fontSize: 10.5, lineHeight: 1.45, marginTop: 4,
+              color: 'var(--clay)' }} data-agenda={dag.date}>
+              <strong>{dag.agenda.kop}</strong>
+              {dag.agenda.hoe ? <span style={{ color: 'var(--sub)' }}> {dag.agenda.hoe}</span> : null}
+            </div>
+          )}
         </div>
         <div style={{ textAlign: 'right' }}>
           {dag.isToday && (
@@ -714,11 +731,22 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
             </div>
 
             <div style={{ display: 'flex', gap: 14, marginTop: 8, flexWrap: 'wrap' }}>
-              {[['verwacht', plan.raceDag.verwacht.reeel],
-                ['tempo', `${plan.raceDag.verwacht.reeelTempo}/km`],
-                ['drempel', plan.raceDag.opDrempel],
-                ['reserve', plan.raceDag.reserve.known
-                  ? `${plan.raceDag.reserve.meters} m` : '—']].map(([l, v]) => (
+              {/* Als zij een tempoband koos, is dát het plan — dan hoort de
+                  projectie van de laatste tijdrit hier niet bovenaan te
+                  staan, want die zei 41:52 en spreekt de kop tegen. */}
+              {(plan.raceDag.band?.known
+                ? [['doeltijd', plan.raceDag.band.totaal],
+                  ['tempo', `${plan.raceDag.band.tempoGem}/km`],
+                  ['hartslag', `${plan.raceDag.band.hr.gemiddeld}–${plan.raceDag.band.hr.eind}`],
+                  // Zonder recente tijdrit is er niets om naast te zetten,
+                  // en dan hoort er geen leeg vak te staan.
+                  ...(plan.raceDag.verwacht
+                    ? [['tijdrit zei', plan.raceDag.verwacht.reeel]] : [])]
+                : [['verwacht', plan.raceDag.verwacht.reeel],
+                  ['tempo', `${plan.raceDag.verwacht.reeelTempo}/km`],
+                  ['drempel', plan.raceDag.opDrempel],
+                  ['reserve', plan.raceDag.reserve.known
+                    ? `${plan.raceDag.reserve.meters} m` : '—']]).map(([l, v]) => (
                   <div key={l}>
                     <div style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 700,
                       textTransform: 'uppercase', letterSpacing: '0.4px' }}>{l}</div>
@@ -734,8 +762,8 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
                 <thead>
                   <tr style={{ color: 'var(--ghost)', fontSize: 9.5, fontWeight: 700,
                     textTransform: 'uppercase', letterSpacing: '0.4px' }}>
-                    {['vanaf', 'tempo', 'hr tot', ''].map((k, i) => (
-                      <th key={k + i} style={{ textAlign: i === 0 ? 'left' : i === 3 ? 'left' : 'right',
+                    {['vanaf', 'grond', 'tempo', 'hr tot', ''].map((k, i) => (
+                      <th key={k + i} style={{ textAlign: i <= 1 || i === 4 ? 'left' : 'right',
                         padding: '0 5px 5px 0', whiteSpace: 'nowrap',
                         borderBottom: '1px solid var(--border)' }}>{k}</th>
                     ))}
@@ -747,8 +775,16 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
                       style={{ borderBottom: '1px solid var(--border)' }}>
                       <td style={{ padding: '5px 5px 5px 0', whiteSpace: 'nowrap',
                         fontWeight: k.sprint ? 800 : 400 }}>
-                        {k.sprint ? `${Math.round(k.km * 1000)} m` : `km ${k.vanaf}`}
+                        {k.sprint ? `${Math.round(k.km * 1000)} m`
+                          : k.vanaf != null ? `km ${k.vanaf}` : `km ${k.nr}`}
                       </td>
+                      {/* Welke ondergrond: het verschil tussen 7:01 en 6:27
+                          is het terrein en niet haar inspanning, en zonder
+                          dit label leest de kolom als wisselvallig. */}
+                      <td style={{ padding: '5px 5px 5px 0', fontSize: 9.5,
+                        color: 'var(--ghost)', textTransform: 'uppercase',
+                        letterSpacing: '0.3px', whiteSpace: 'nowrap' }}
+                      data-racesoort={k.soort || ''}>{k.soort || ''}</td>
                       <td style={{ textAlign: 'right', padding: '5px 5px 5px 0',
                         fontWeight: 700 }}>{k.pace}</td>
                       <td style={{ textAlign: 'right', padding: '5px 5px 5px 0',
@@ -763,18 +799,76 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
               </table>
             </div>
 
+            {/* ── Waar de hartslagschatting op rust ──────────────────
+                Zij vroeg: op welke hartslag kom ik op 6:30 tot 7:00 uit?
+                Het antwoord is een schatting, en dan hoort eronder te
+                staan waarop. Dit zijn haar eigen blokken; niemand anders
+                kan zeggen wat zand haar kost. */}
+            {plan.raceDag.band?.known && plan.raceDag.band.hr.known && (
+              <div style={{ marginTop: 10, paddingTop: 8,
+                borderTop: '1px solid var(--border)' }} data-raceband>
+                <div style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 700,
+                  textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+                  Hartslag op dit tempo
+                </div>
+                <div style={{ fontSize: 11, lineHeight: 1.5, marginTop: 3,
+                  color: 'var(--sub)' }}>
+                  {plan.raceDag.band.hr.uitleg}
+                </div>
+                <div style={{ display: 'flex', gap: 10, marginTop: 6, flexWrap: 'wrap' }}>
+                  {plan.raceDag.band.hr.metingen.map(m => (
+                    <div key={m.date + m.pace} style={{ fontSize: 10,
+                      color: 'var(--sub)', background: 'var(--wash)',
+                      padding: '3px 7px', borderRadius: 4 }} data-raceblok={m.pace}>
+                      {m.date.slice(8)}-{m.date.slice(5, 7)} · {m.pace}/km · hr {m.hr}
+                    </div>
+                  ))}
+                </div>
+                <div style={{ fontSize: 10.5, lineHeight: 1.5, marginTop: 6,
+                  color: 'var(--ghost)' }}>
+                  Je liep de halve hier in 2023 op hartslag 167 gemiddeld en de 10 km in
+                  2024 op 171. Dat is dus bekend terrein voor je, niet nieuw.
+                  Wat je dit seizoen nog niet hebt gedaan is boven de 165 blijven zitten:
+                  je langste blok daar is drie en een halve minuut. Dat is het echte
+                  vraagteken van zaterdag — niet het tempo.
+                </div>
+              </div>
+            )}
+
             {/* Haar eigen doeltijd ernaast, met wat de meting ervan vindt.
                 Niet wegmoffelen en niet stilzwijgend overnemen. */}
-            {plan.raceDag.doel && (
+            {/* Ook zonder recente tijdrit hoort de band hier te staan: zij
+                koos hem zelf en hij heeft die meting niet nodig. */}
+            {(plan.raceDag.doel || plan.raceDag.band?.known) && (
               <div style={{ marginTop: 10, paddingTop: 8,
-                borderTop: '1px solid var(--border)' }} data-racedoel={plan.raceDag.doel.pace}>
+                borderTop: '1px solid var(--border)' }}
+              data-racedoel={plan.raceDag.doel?.pace || plan.raceDag.band?.band.midden}>
+                {/* ── Eén doel, niet twee ───────────────────────────
+                    Hier stond "Jouw doel: 35:00 · 7:00/km" onder een kop
+                    die 33:44 zei. Dat leest als twee doelen die ruziën,
+                    terwijl 35:00 gewoon de langzame rand van haar eigen
+                    band is: 7:00/km is de onderkant, 6:30 de bovenkant.
+                    Dus staat de band er nu als band. */}
                 <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700,
                   textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 3 }}>
-                  Jouw doel: {plan.raceDag.doel.tijd} · {plan.raceDag.doel.pace}/km
+                  {plan.raceDag.band?.known
+                    ? `Jouw band: ${plan.raceDag.band.band.van}–${plan.raceDag.band.band.tot}/km`
+                    : `Jouw doel: ${plan.raceDag.doel.tijd} · ${plan.raceDag.doel.pace}/km`}
                 </div>
-                <div style={{ fontSize: 11.5, lineHeight: 1.5 }}>
-                  {plan.raceDag.doel.regel}
-                </div>
+                {plan.raceDag.band?.known && (
+                  <div style={{ fontSize: 11.5, lineHeight: 1.5, marginBottom: 4 }}>
+                    {`Dat is ${plan.raceDag.band.totaal} als je in het midden uitkomt`}
+                    {plan.raceDag.doel
+                      ? `, en ${plan.raceDag.doel.tijd} op de langzame rand. Allebei `
+                        + 'binnen je doel.'
+                      : '. De snelle rand van je band is 32:30.'}
+                  </div>
+                )}
+                {plan.raceDag.doel && (
+                  <div style={{ fontSize: 11.5, lineHeight: 1.5 }}>
+                    {plan.raceDag.doel.regel}
+                  </div>
+                )}
               </div>
             )}
 
@@ -826,14 +920,28 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
                 {plan.raceDag.reserve.uitleg}
               </div>
             )}
+            {/* De herkomstregel. Zonder recente tijdrit staat de kaart
+                alleen op haar blokken, en dan hoort hier niet te staan
+                dat er een tijdrit onder ligt. */}
             <div style={{ fontSize: 9.5, color: 'var(--ghost)', lineHeight: 1.45,
               marginTop: 6 }}>
-              Gebouwd op je eigen metingen van de laatste weken, met je 5 km van{' '}
-              {plan.raceDag.tijdrit.date.slice(8)}-{plan.raceDag.tijdrit.date.slice(5, 7)} als
-              vertrekpunt ({plan.raceDag.tijdrit.km} km in{' '}
-              {Math.round(plan.raceDag.tijdrit.min)} min op hartslag {plan.raceDag.tijdrit.hr}).
-              Zonder taper zou dat {plan.raceDag.verwacht.basis} zijn; met alles mee{' '}
-              {plan.raceDag.verwacht.beste}.
+              {plan.raceDag.tijdrit && plan.raceDag.verwacht ? (
+                <>
+                  Gebouwd op je eigen metingen van de laatste weken, met je 5 km van{' '}
+                  {plan.raceDag.tijdrit.date.slice(8)}-{plan.raceDag.tijdrit.date.slice(5, 7)}
+                  {' '}als vertrekpunt ({plan.raceDag.tijdrit.km} km in{' '}
+                  {Math.round(plan.raceDag.tijdrit.min)} min op hartslag{' '}
+                  {plan.raceDag.tijdrit.hr}). Zonder taper zou dat{' '}
+                  {plan.raceDag.verwacht.basis} zijn; met alles mee{' '}
+                  {plan.raceDag.verwacht.beste}.
+                </>
+              ) : (
+                <>
+                  Gebouwd op je eigen blokken van de laatste weken. Er ligt geen recente
+                  inspanning van bijna vijf kilometer onder, dus hier staat geen
+                  voorspelde eindtijd — alleen hoe je de band die je koos verdeelt.
+                </>
+              )}
             </div>
           </div>
         </>
