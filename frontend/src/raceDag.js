@@ -330,6 +330,34 @@ export const BAND_SPLIT = 0.08;  // negatieve split: +0.08 begin, −0.08 slot
 // wat die drie bronnen zeggen, en niet uit de trainingen alleen.
 export const WEDSTRIJD_BOVEN_DREMPEL = 8;
 
+// ── Hoeveel tijd bracht ze boven een hartslag door? ─────────────
+//
+// Dit stond als vaste zin in het scherm: "je langste blok boven de 165
+// is drie en een halve minuut". Dat was onjuist — 3,4 minuten is haar
+// langste blok boven 170; boven 165 is het 7,9 minuten. Ik had het getal
+// met de hand overgeschreven uit een analyse en daarbij de grens
+// verwisseld, en het stond vervolgens als feit op haar scherm, waar het
+// haar zwakker voorstelde dan ze is.
+//
+// Een getal dat over haar gaat hoort nergens met de hand ingetikt te
+// staan. Dus wordt het hier uitgerekend, uit dezelfde blokken als de
+// rest van de kaart.
+export function tijdBoven({ currentDate = todayLocal(), workouts = null,
+  venster = 120, grenzen = [160, 165, 170, 175] } = {}) {
+  const alle = blokken({ currentDate, workouts, venster });
+  if (!alle.length) return { known: false };
+  const uit = grenzen.map(grens => {
+    const erboven = alle.filter(b => b.hr >= grens);
+    return {
+      grens,
+      totaalSec: Math.round(erboven.reduce((a, b) => a + b.sec, 0)),
+      langsteSec: erboven.length ? Math.round(Math.max(...erboven.map(b => b.sec))) : 0,
+      blokken: erboven.length,
+    };
+  });
+  return { known: true, venster, grenzen: uit, sessies: new Set(alle.map(b => b.date)).size };
+}
+
 export function raceGemiddelde({ trainingHr = null, drempelHr = null } = {}) {
   const bronnen = [];
   if (Number.isFinite(trainingHr)) {
@@ -394,6 +422,7 @@ export function bandIndeling({ currentDate = todayLocal(), workouts = null,
     drempelHr: drempel.known ? drempel.hr : null,
   });
   const verloop = new Map(raceVerloop().map(v => [v.id, v]));
+  const boven = tijdBoven({ currentDate, workouts });
   const regels = terreinRegels();
   const kosten = new Map(regels.map(r => [r.soort, r.tempoVerschil]));
 
@@ -454,6 +483,7 @@ export function bandIndeling({ currentDate = todayLocal(), workouts = null,
     band: { van: fmtPace(van), tot: fmtPace(tot), midden: fmtPace(midden) },
     km,
     gemRace,
+    boven,
     // Eén zin met de hartslag erin, uit de kilometers zelf — zodat de kop
     // nooit iets anders kan zeggen dan de tabel eronder.
     hrZin: gemRace.known

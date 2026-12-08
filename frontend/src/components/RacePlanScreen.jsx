@@ -844,13 +844,53 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
                     </div>
                   ))}
                 </div>
-                <div style={{ fontSize: 10.5, lineHeight: 1.5, marginTop: 6,
-                  color: 'var(--ghost)' }}>
+              </div>
+            )}
+
+            {/* ── Hoe bekend is dit hartslaggebied voor haar? ────────
+                Hier stond met de hand ingetikt dat haar langste blok
+                boven 165 drieënhalve minuut was. Dat getal hoorde bij 170
+                en stelde haar zwakker voor dan ze is. Nu gerekend. */}
+            {plan.raceDag.band?.known && plan.raceDag.band.boven?.known && (
+              <div style={{ marginTop: 10, paddingTop: 8,
+                borderTop: '1px solid var(--border)' }} data-bovengrens>
+                <div style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 700,
+                  textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+                  Hoe bekend is dit gebied voor je
+                </div>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11,
+                  marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>
+                  <tbody>
+                    {plan.raceDag.band.boven.grenzen.map(g => (
+                      <tr key={g.grens} data-boven={g.grens}>
+                        <td style={{ padding: '2px 8px 2px 0', color: 'var(--sub)' }}>
+                          boven {g.grens}
+                        </td>
+                        <td style={{ padding: '2px 8px 2px 0', textAlign: 'right',
+                          fontWeight: 700 }}>
+                          {Math.round(g.totaalSec / 60)} min
+                        </td>
+                        <td style={{ padding: '2px 0', textAlign: 'right',
+                          color: 'var(--sub)' }}>
+                          langste {(g.langsteSec / 60).toFixed(1).replace('.', ',')} min
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <div style={{ fontSize: 10.5, lineHeight: 1.5, marginTop: 5,
+                  color: 'var(--sub)' }}>
                   Je liep de halve hier in 2023 op hartslag 167 gemiddeld en de 10 km in
-                  2024 op 171. Dat is dus bekend terrein voor je, niet nieuw.
-                  Wat je dit seizoen nog niet hebt gedaan is boven de 165 blijven zitten:
-                  je langste blok daar is drie en een halve minuut. Dat is het echte
-                  vraagteken van zaterdag — niet het tempo.
+                  2024 op 171, en je 5 km van augustus 2024 op 176. Je hart kan dit
+                  gebied aan — je tikte op 29-11 nog 190 aan. De vraag is hoe lang je er
+                  kunt blijven, en dat lees je hierboven af. Dát is het vraagteken van
+                  zaterdag, niet het tempo.
+                </div>
+                <div style={{ fontSize: 9.5, lineHeight: 1.45, marginTop: 4,
+                  color: 'var(--ghost)' }}>
+                  Gerekend over {plan.raceDag.band.boven.sessies} sessies met blokdata in
+                  de laatste {plan.raceDag.band.boven.venster} dagen. Staan er meer
+                  trainingen in je Strava dan in de app, dan wordt dit nauwkeuriger.
                 </div>
               </div>
             )}
