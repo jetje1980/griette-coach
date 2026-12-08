@@ -693,6 +693,93 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
           Het doel per rij is gereconstrueerd met de gegevens van de dag
           ervóór. Rekenen met de gegevens van vandaag zou haar prestatie
           afmeten aan een lat die achteraf is verlegd. */}
+      {/* ── De racedag zelf ───────────────────────────────────
+          Zij vroeg hoe ze de race moet indelen, welke hartslag ze kan
+          vasthouden zonder te verzuren, en hoe lang ze het volhoudt als
+          ze er op het eind overheen gaat. Alle drie te beantwoorden uit
+          haar eigen metingen van de laatste weken; zie raceDag.js. */}
+      {plan.raceDag?.known && (
+        <>
+          <div className="os-section-label">Zaterdag indelen</div>
+          <div className="os-card" style={{ marginBottom: 12,
+            borderLeft: '3px solid var(--clay)' }} data-racedag={plan.raceDag.opDrempel}>
+            <div style={{ fontSize: 12, lineHeight: 1.55, fontWeight: 600 }}>
+              {plan.raceDag.kop}
+            </div>
+
+            <div style={{ display: 'flex', gap: 14, marginTop: 8, flexWrap: 'wrap' }}>
+              {[['verwacht', plan.raceDag.verwacht.reeel],
+                ['tempo', `${plan.raceDag.verwacht.reeelTempo}/km`],
+                ['drempel', plan.raceDag.opDrempel],
+                ['reserve', plan.raceDag.reserve.known
+                  ? `${plan.raceDag.reserve.meters} m` : '—']].map(([l, v]) => (
+                  <div key={l}>
+                    <div style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 700,
+                      textTransform: 'uppercase', letterSpacing: '0.4px' }}>{l}</div>
+                    <div style={{ fontSize: 15, fontWeight: 800,
+                      fontFamily: 'var(--font-serif)' }}>{v}</div>
+                  </div>
+                ))}
+            </div>
+
+            <div style={{ overflowX: 'auto', margin: '10px -2px 0' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11,
+                fontVariantNumeric: 'tabular-nums' }}>
+                <thead>
+                  <tr style={{ color: 'var(--ghost)', fontSize: 9.5, fontWeight: 700,
+                    textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+                    {['vanaf', 'tempo', 'hr tot', ''].map((k, i) => (
+                      <th key={k + i} style={{ textAlign: i === 0 ? 'left' : i === 3 ? 'left' : 'right',
+                        padding: '0 5px 5px 0', whiteSpace: 'nowrap',
+                        borderBottom: '1px solid var(--border)' }}>{k}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {plan.raceDag.km.map(k => (
+                    <tr key={k.nr} data-racekm={k.nr}
+                      style={{ borderBottom: '1px solid var(--border)' }}>
+                      <td style={{ padding: '5px 5px 5px 0', whiteSpace: 'nowrap',
+                        fontWeight: k.sprint ? 800 : 400 }}>
+                        {k.sprint ? `${Math.round(k.km * 1000)} m` : `km ${k.vanaf}`}
+                      </td>
+                      <td style={{ textAlign: 'right', padding: '5px 5px 5px 0',
+                        fontWeight: 700 }}>{k.pace}</td>
+                      <td style={{ textAlign: 'right', padding: '5px 5px 5px 0',
+                        color: k.hrTot ? 'var(--sub)' : 'var(--clay)' }}>
+                        {k.hrTot ?? 'vrij'}
+                      </td>
+                      <td style={{ padding: '5px 0 5px 8px', fontSize: 10.5,
+                        color: 'var(--sub)', lineHeight: 1.4 }}>{k.wat}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.5,
+              marginTop: 8, paddingTop: 6, borderTop: '1px solid var(--border)' }}>
+              {plan.raceDag.drempel.uitleg}
+            </div>
+            {plan.raceDag.reserve.known && (
+              <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.5,
+                marginTop: 5 }} data-reserve={plan.raceDag.reserve.meters}>
+                {plan.raceDag.reserve.uitleg}
+              </div>
+            )}
+            <div style={{ fontSize: 9.5, color: 'var(--ghost)', lineHeight: 1.45,
+              marginTop: 6 }}>
+              Gebouwd op je eigen metingen van de laatste weken, met je 5 km van{' '}
+              {plan.raceDag.tijdrit.date.slice(8)}-{plan.raceDag.tijdrit.date.slice(5, 7)} als
+              vertrekpunt ({plan.raceDag.tijdrit.km} km in{' '}
+              {Math.round(plan.raceDag.tijdrit.min)} min op hartslag {plan.raceDag.tijdrit.hr}).
+              Zonder taper zou dat {plan.raceDag.verwacht.basis} zijn; met alles mee{' '}
+              {plan.raceDag.verwacht.beste}.
+            </div>
+          </div>
+        </>
+      )}
+
       {/* ── Waarom staat de volgende loop daar ────────────────
           Zij vroeg: "waarom staat er nu zondag pas weer een trainingsrun
           klaar in plaats van vrijdag? Volgens mij kom je zo niet aan de 4

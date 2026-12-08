@@ -62,6 +62,7 @@ import { todayLocal, addDays, daysBetween, dayOfWeek, NL_DAYS, NL_DAYS_SHORT }
 import { loadWorkouts } from './workouts';
 import { provenStructure, stridesFor } from './raceplan';
 import { ankerTempo, ankerSessie, ankerTrend } from './tempoAnker';
+import { raceIndeling } from './raceDag';
 import { sessionsAtLevel, sessionsUpTo, levelForBlock, PURPOSE_ID }
   from './data/sessionLibrary';
 import { cycleDayOf } from './bodyReview';
@@ -1191,6 +1192,10 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
     weight: gewicht,
     fuel: brandstof,
     expectation: verwachting,
+    // De indeling van de racedag zelf: waar zit ze per kilometer, en hoe
+    // lang houdt ze het vol als ze er voluit overheen gaat. Uit haar eigen
+    // metingen, niet uit de CPET — zie raceDag.js.
+    raceDag: raceIndeling({ currentDate, workouts, afstandKm: raceKm || 5 }),
     // Het vaste tempo waarop haar hartslag gevolgd wordt, en of die zakt.
     anker,
     ankerTrend: ankerTrend({ currentDate, workouts, anker }),
