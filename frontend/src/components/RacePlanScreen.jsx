@@ -847,6 +847,67 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
               </div>
             )}
 
+            {/* ── De cyclus op de racedag ───────────────────────────
+                Zij vroeg: hoe loop ik zaterdag qua cyclus, op basis van
+                eerdere data. De app kende haar cyclusdag al, maar had
+                nooit gemeten wat een fase haar kost. */}
+            {plan.raceCyclus?.known && (
+              <div style={{ marginTop: 10, paddingTop: 8,
+                borderTop: '1px solid var(--border)' }}
+              data-cyclus={plan.raceCyclus.dag}>
+                <div style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 700,
+                  textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+                  Je cyclus op de racedag
+                </div>
+                <div style={{ fontSize: 11.5, lineHeight: 1.5, marginTop: 3 }}
+                  data-cyclusoordeel>
+                  {plan.raceCyclus.oordeel}
+                </div>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11,
+                  marginTop: 6, fontVariantNumeric: 'tabular-nums' }}>
+                  <thead>
+                    <tr style={{ color: 'var(--ghost)', fontSize: 9,
+                      textTransform: 'uppercase', letterSpacing: '0.3px' }}>
+                      <th style={{ textAlign: 'left', padding: '0 6px 3px 0',
+                        borderBottom: '1px solid var(--border)' }}>fase</th>
+                      <th style={{ textAlign: 'right', padding: '0 6px 3px 0',
+                        borderBottom: '1px solid var(--border)' }}>sessies</th>
+                      <th style={{ textAlign: 'right', padding: '0 0 3px',
+                        borderBottom: '1px solid var(--border)' }}>kosten</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {plan.raceCyclus.fasen.map(f => {
+                      const nu = f.fase === plan.raceCyclus.fase;
+                      return (
+                        <tr key={f.fase} data-cyclusfase={f.fase}
+                          style={{ fontWeight: nu ? 800 : 400,
+                            color: f.genoeg ? 'inherit' : 'var(--ghost)' }}>
+                          <td style={{ padding: '3px 6px 3px 0' }}>
+                            {f.fase}{nu ? ' ←' : ''}
+                          </td>
+                          <td style={{ textAlign: 'right', padding: '3px 6px 3px 0' }}>
+                            {f.sessies}
+                          </td>
+                          <td style={{ textAlign: 'right', padding: '3px 0' }}>
+                            {f.versusBeste === 0 ? 'maatstaf'
+                              : `${f.versusBeste > 0 ? '+' : '−'}`
+                                + `${String(Math.abs(f.versusBeste)).replace('.', ',')}%`}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+                <div style={{ fontSize: 9.5, lineHeight: 1.45, marginTop: 4,
+                  color: 'var(--ghost)' }}>
+                  Kosten is hartslag per eenheid snelheid: hoeveel slagen een fase je
+                  vraagt voor hetzelfde tempo. Grijze regels hebben te weinig sessies om
+                  op te rekenen. Over {plan.raceCyclus.cycli} cycli.
+                </div>
+              </div>
+            )}
+
             {/* ── Hoe bekend is dit hartslaggebied voor haar? ────────
                 Hier stond met de hand ingetikt dat haar langste blok
                 boven 165 drieënhalve minuut was. Dat getal hoorde bij 170

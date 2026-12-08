@@ -64,6 +64,7 @@ import { provenStructure, stridesFor } from './raceplan';
 import { ankerTempo, ankerSessie, ankerTrend } from './tempoAnker';
 import { raceIndeling, werkdrempel } from './raceDag';
 import { loadAgenda, agendaHoe } from './agenda';
+import { faseOpDag } from './cyclusEconomie';
 import { sessionsAtLevel, sessionsUpTo, levelForBlock, PURPOSE_ID }
   from './data/sessionLibrary';
 import { cycleDayOf } from './bodyReview';
@@ -1478,6 +1479,11 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
     // lang houdt ze het vol als ze er voluit overheen gaat. Uit haar eigen
     // metingen, niet uit de CPET — zie raceDag.js.
     raceDag: raceDagPlan,
+    // Wat haar cyclus op de racedag kost, uit haar eigen blokken. Zij
+    // vroeg hierom; de app wist wel wélke fase het was maar nooit wat
+    // die fase haar in hartslag kost. Zie cyclusEconomie.js.
+    raceCyclus: faseOpDag({ datum: race, currentDate, workouts,
+      gemHr: raceDagPlan?.band?.known ? raceDagPlan.band.gemRace.hr : null }),
     // Het vaste tempo waarop haar hartslag gevolgd wordt, en of die zakt.
     anker,
     ankerTrend: ankerTrend({ currentDate, workouts, anker }),

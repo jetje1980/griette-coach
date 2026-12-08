@@ -74,7 +74,7 @@ const fmtTijd = (sec) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60))
 // `laatste` markeert het slotblok van een sessie. Dat veld bestaat voor de
 // sprintreserve: haar vraag gaat over wat ze volhoudt áán het eind, als ze
 // al moe is, en dat is iets anders dan een snel blok halverwege.
-function blokken({ currentDate, workouts, venster }) {
+export function blokken({ currentDate, workouts, venster }) {
   const uit = [];
   for (const w of (workouts || loadWorkouts())) {
     if (!w?.date || w.date > currentDate) continue;
