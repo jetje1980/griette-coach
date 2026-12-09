@@ -6,7 +6,7 @@ import BackfillPanel from './BackfillPanel';
 import { todayLocal, formatNLLong } from '../datetime';
 import { saveGoal } from '../goals';
 import { sessieTabel, volledigeTabel, bijsturing } from '../sessieVergelijking';
-import { fmtPace } from '../workouts';
+import { fmtPace, loadWorkouts } from '../workouts';
 
 // Het dagplan naar Ameland.
 //
@@ -369,6 +369,17 @@ function DagKaart({ dag, log, onSave, openDefault, buren, onRuil }) {
 export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), saveField,
   onWijzigTraining }) {
   const [alles, setAlles] = useState(false);
+  // ── De onderbouwing staat klaar, maar niet in de weg ──────────
+  //
+  // Zij vroeg om een schone Ameland-tab: te veel analyses en doelen. Dat
+  // klopte — de tab was 20.000 tekens en noemde tien verschillende
+  // racetijden. Het meeste is weg, maar drie blokken wilde ze expliciet:
+  // waar de hartslagschatting op rust, haar cyclus op de racedag, en hoe
+  // bekend dat hartslaggebied voor haar is.
+  //
+  // Die horen er dus te zijn, maar niet bovenop. Dichtgeklapt, met één
+  // tik open. Zaterdag heeft ze de kaart nodig, niet de onderbouwing.
+  const [onderbouwing, setOnderbouwing] = useState(false);
   const [tick, setTick] = useState(0);
 
   const race = useMemo(() => {
@@ -384,6 +395,24 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
     raceSec: race?.targetTimeSec ?? null,
     raceTerrain: race?.terrain ?? null,
   }), [currentDate, logs, race, tick]);
+
+  // ── De laatste gelopen trainingen, om te kunnen corrigeren ────
+  //
+  // Niet uit plan.days: dat loopt van vandaag tot de race en bevat dus
+  // geen enkele dag uit het verleden. De oude tabel haalde het verleden
+  // uit volledigeTabel, die gelopen trainingen en geplande dagen samen
+  // nam. Nu rechtstreeks uit de trainingen zelf — dat is sowieso de
+  // bron, en één schakel minder.
+  const gelopenRecent = useMemo(() => {
+    const vandaag = currentDate;
+    return loadWorkouts()
+      .filter(w => w?.date && w.date <= vandaag
+        && (w.activityType === 'run' || w.activityType == null))
+      .map(w => w.date)
+      .filter((d, i, a) => a.indexOf(d) === i)
+      .sort()
+      .slice(-8);
+  }, [currentDate, logs]);
 
   // Doel tegen uitkomst, per training — en wat er daarna moet veranderen.
   // De tabel wordt één keer berekend en daarna doorgegeven aan de
@@ -524,198 +553,9 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
         </>
       )}
 
-      {/* ── Wat een trainer verwacht ──────────────────────── */}
-      {plan.expectation?.known && (
-        <>
-          <div className="os-section-label">Wat is er haalbaar</div>
-          <div className="os-card" style={{ marginBottom: 12,
-            borderLeft: '3px solid var(--sage)' }} data-verwachting>
-            <div style={{ fontSize: 13.5, fontWeight: 800, lineHeight: 1.45 }}>
-              {plan.expectation.line}
-            </div>
-            <div style={{ fontSize: 11.5, color: 'var(--sub)', lineHeight: 1.55,
-              marginTop: 4 }}>
-              {plan.expectation.nowLine} {plan.expectation.gainLine}
-            </div>
-            <div style={{ display: 'flex', gap: 10, marginTop: 7, flexWrap: 'wrap' }}>
-              {[['voorzichtig', plan.expectation.low], ['verwacht', plan.expectation.mid],
-                ['als alles meezit', plan.expectation.high]].map(([label, s2]) => (
-                <div key={label} data-scenario={label}>
-                  <div style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 700,
-                    textTransform: 'uppercase', letterSpacing: '0.4px' }}>{label}</div>
-                  <div style={{ fontSize: 15, fontWeight: 800,
-                    fontFamily: 'var(--font-serif)' }}>
-                    {plan.expectation.fmt.time(s2.time)}
-                  </div>
-                  <div style={{ fontSize: 10, color: 'var(--sub)' }}>
-                    {plan.expectation.fmt.pace(s2.pace)}/km
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.5, marginTop: 7,
-              paddingTop: 6, borderTop: '1px solid var(--border)' }}>
-              <strong>Hoe gerekend:</strong> {plan.expectation.method}
-            </div>
-            <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.5, marginTop: 3 }}>
-              <strong>In twee fasen:</strong> {plan.expectation.phases}
-            </div>
-            <div style={{ fontSize: 10.5, color: 'var(--gold)', lineHeight: 1.5, marginTop: 3 }}>
-              {plan.expectation.conditions}
-            </div>
-            <div style={{ fontSize: 10, color: 'var(--ghost)', lineHeight: 1.45, marginTop: 4 }}>
-              Op vlakke weg zou dit {plan.expectation.fmt.time(plan.expectation.mid.flatTime)}{' '}
-              zijn ({plan.expectation.fmt.pace(plan.expectation.mid.flatPace)}/km) — het
-              verschil is de ondergrond, niet je vorm.
-            </div>
-          </div>
-        </>
-      )}
 
-      {/* ── De ijksessie ───────────────────────────────────
-          Eén schone meting in plaats van zes weken schatten. Staat
-          boven de doelkaart, want de uitslag hiervan verandert die
-          kaart. */}
-      {plan.calibration && plan.calibration.status !== 'geen' && (
-        <>
-          <div className="os-section-label">IJksessie</div>
-          <div className="os-card" style={{ marginBottom: 12,
-            borderLeft: '3px solid var(--sage)' }}
-            data-ijk={plan.calibration.status}>
-            <div style={{ fontSize: 12.5, fontWeight: 800, lineHeight: 1.4 }}>
-              {plan.calibration.status === 'gedaan'
-                ? `Gemeten op ${formatNLLong(plan.calibration.date)}`
-                : `${plan.calibration.voorschrift.titel}`}
-            </div>
 
-            {plan.calibration.status === 'gedaan' ? (
-              <>
-                <div style={{ fontSize: 11.5, lineHeight: 1.55, marginTop: 4 }}>
-                  {plan.calibration.uitslag.why}
-                </div>
-                <div style={{ display: 'flex', gap: 14, marginTop: 8, flexWrap: 'wrap' }}>
-                  {[['efficiëntie', plan.calibration.uitslag.ef],
-                    ['hartslag', plan.calibration.uitslag.hr],
-                    ['minuten', plan.calibration.uitslag.minuten]].map(([l, v]) => (
-                    <div key={l}>
-                      <div style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 700,
-                        textTransform: 'uppercase', letterSpacing: '0.4px' }}>{l}</div>
-                      <div style={{ fontSize: 15, fontWeight: 800,
-                        fontFamily: 'var(--font-serif)' }}>{v}</div>
-                    </div>
-                  ))}
-                </div>
-                {plan.calibration.uitslag.meetWaarschuwing && (
-                  <div style={{ fontSize: 11, color: 'var(--gold)', lineHeight: 1.5,
-                    marginTop: 6, fontWeight: 600 }} data-ijk-meetfout>
-                    {plan.calibration.uitslag.meetWaarschuwing}
-                  </div>
-                )}
-                {plan.calibration.tegenDoel && (
-                  <div style={{ fontSize: 11.5, color: 'var(--sage)', lineHeight: 1.55,
-                    marginTop: 7, paddingTop: 6, borderTop: '1px solid var(--border)',
-                    fontWeight: 600 }}>
-                    {plan.calibration.tegenDoel.line}
-                  </div>
-                )}
-              </>
-            ) : (
-              <>
-                <div style={{ fontSize: 11.5, lineHeight: 1.55, marginTop: 4 }}>
-                  <strong>{formatNLLong(plan.calibration.date)}</strong> — {plan.calibration.why}
-                </div>
-                <ol style={{ margin: '7px 0 0', paddingLeft: 16, fontSize: 11.5,
-                  lineHeight: 1.55 }}>
-                  {plan.calibration.voorschrift.stappen.map((s, i) => (
-                    <li key={i} style={{ marginBottom: 2 }}>{s}</li>
-                  ))}
-                </ol>
-                <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.5,
-                  marginTop: 7, paddingTop: 6, borderTop: '1px solid var(--border)' }}>
-                  {plan.calibration.voorschrift.eisen.map((e, i) => (
-                    <div key={i}>· {e}</div>
-                  ))}
-                </div>
-                {plan.calibration.conditional && (
-                  <div style={{ fontSize: 11, color: 'var(--gold)', lineHeight: 1.5,
-                    marginTop: 6, fontWeight: 600 }} data-ijk-voorwaarde>
-                    {plan.calibration.condition}
-                  </div>
-                )}
-                <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.5,
-                  marginTop: 5 }}>
-                  {plan.calibration.voorschrift.waarom}
-                </div>
-              </>
-            )}
-          </div>
-        </>
-      )}
 
-      {/* ── Je wenstijd: wat hij vraagt en wanneer hij er is ──
-          Zij vroeg het schema zo aan te passen dat 35:00 haalbaar wordt.
-          Dat kan niet, en doen alsof zou erger zijn. Dus staat hier het
-          rekenwerk, met de datum erbij — een doel met een datum is iets
-          om naartoe te werken, een doel zonder datum is een wens. */}
-      {plan.goalPath?.known && plan.goalPath.required && !plan.goalPath.race?.reachable && (
-        <>
-          <div className="os-section-label">Je doel van {plan.goalPath.target.tijd}</div>
-          <div className="os-card" style={{ marginBottom: 12,
-            borderLeft: '3px solid var(--sage)' }} data-doelpad={plan.goalPath.required}>
-            <div style={{ fontSize: 12, lineHeight: 1.55 }}>{plan.goalPath.line}</div>
-            <div style={{ display: 'flex', gap: 14, marginTop: 8, flexWrap: 'wrap' }}>
-              {[['je staat op', plan.goalPath.current],
-                ['je beste', plan.goalPath.best],
-                ['nodig', plan.goalPath.required]].map(([l, v]) => (
-                <div key={l}>
-                  <div style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 700,
-                    textTransform: 'uppercase', letterSpacing: '0.4px' }}>{l}</div>
-                  <div style={{ fontSize: 15, fontWeight: 800,
-                    fontFamily: 'var(--font-serif)' }}>{v}</div>
-                </div>
-              ))}
-            </div>
-            <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.5, marginTop: 7,
-              paddingTop: 6, borderTop: '1px solid var(--border)' }}>
-              Op {formatNLLong(plan.goalPath.race?.date)} zit er{' '}
-              <strong>{plan.goalPath.fmt.time(plan.goalPath.race?.time)}</strong> in. Het doel
-              zelf is niet onmogelijk — de datum is te vroeg. Dit is geen reden om hem te
-              verlagen; het is een reden om hem een datum te geven.
-            </div>
-            {plan.goalPath.levers.length > 0 && (
-              <div style={{ marginTop: 8, paddingTop: 6, borderTop: '1px solid var(--border)' }}>
-                <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700,
-                  textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>
-                  Wat de datum werkelijk verzet
-                </div>
-                {plan.goalPath.levers.map(k => (
-                  <div key={k.id} data-doelknop={k.id} style={{ marginBottom: 6 }}>
-                    <div style={{ fontSize: 11.5, fontWeight: 700, lineHeight: 1.4 }}>
-                      {k.label} — <span style={{ color: 'var(--sage)' }}>
-                        {plan.goalPath.fmt.maand(k.datum)}</span>
-                    </div>
-                    <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.45 }}>
-                      {k.effect}. {k.waarom}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </>
-      )}
-
-      {/* ── Doel tegen uitkomst, per training ─────────────────
-          Zij vroeg om "een tabel per training met doel hartslag en tempo
-          en wat mijn hartslag en tempo was in die training". Dat bestond
-          nergens: het plan loopt van vandaag vooruit, dus gelopen
-          trainingen stonden er niet in, en het voorschrift van een
-          voorbije dag werd niet bewaard. Zonder deze tabel is niet te
-          zien of een plan werkt — alleen of het bestaat.
-
-          Het doel per rij is gereconstrueerd met de gegevens van de dag
-          ervóór. Rekenen met de gegevens van vandaag zou haar prestatie
-          afmeten aan een lat die achteraf is verlegd. */}
       {/* ── De racedag zelf ───────────────────────────────────
           Zij vroeg hoe ze de race moet indelen, welke hartslag ze kan
           vasthouden zonder te verzuren, en hoe lang ze het volhoudt als
@@ -738,10 +578,11 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
                 ? [['doeltijd', plan.raceDag.band.totaal],
                   ['tempo', `${plan.raceDag.band.tempoGem}/km`],
                   ['hartslag', `${plan.raceDag.band.gemRace.hr} gem`],
-                  // Zonder recente tijdrit is er niets om naast te zetten,
-                  // en dan hoort er geen leeg vak te staan.
-                  ...(plan.raceDag.verwacht
-                    ? [['tijdrit zei', plan.raceDag.verwacht.reeel]] : [])]
+                  // Hier stond "tijdrit zei 41:52" naast een kop die 33:44
+                  // zegt. Twee tijden voor één race, en zij vroeg vandaag
+                  // letterlijk om minder van dit. De projectie is nog wel
+                  // te zien onderaan, bij waar het plan op rust.
+                  ]
                 : [['verwacht', plan.raceDag.verwacht.reeel],
                   ['tempo', `${plan.raceDag.verwacht.reeelTempo}/km`],
                   ['drempel', plan.raceDag.opDrempel],
@@ -799,6 +640,16 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
                 </tbody>
               </table>
             </div>
+
+            {/* De onderbouwing: klaar, maar dichtgeklapt. */}
+            <button type="button" onClick={() => setOnderbouwing(v => !v)}
+              data-onderbouwing={onderbouwing ? 'open' : 'dicht'}
+              style={{ marginTop: 10, background: 'none', border: 'none', padding: 0,
+                color: 'var(--sage)', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}>
+              {onderbouwing ? '▾ waar dit op rust' : '▸ waar dit op rust'}
+            </button>
+
+            {onderbouwing && (<>
 
             {/* ── Waar de hartslagschatting op rust ──────────────────
                 Zij vroeg: op welke hartslag kom ik op 6:30 tot 7:00 uit?
@@ -958,6 +809,8 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
 
             {/* Haar eigen doeltijd ernaast, met wat de meting ervan vindt.
                 Niet wegmoffelen en niet stilzwijgend overnemen. */}
+            </>)}
+
             {/* Ook zonder recente tijdrit hoort de band hier te staan: zij
                 koos hem zelf en hij heeft die meting niet nodig. */}
             {(plan.raceDag.doel || plan.raceDag.band?.known) && (
@@ -1052,9 +905,7 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
                   {plan.raceDag.tijdrit.date.slice(8)}-{plan.raceDag.tijdrit.date.slice(5, 7)}
                   {' '}als vertrekpunt ({plan.raceDag.tijdrit.km} km in{' '}
                   {Math.round(plan.raceDag.tijdrit.min)} min op hartslag{' '}
-                  {plan.raceDag.tijdrit.hr}). Zonder taper zou dat{' '}
-                  {plan.raceDag.verwacht.basis} zijn; met alles mee{' '}
-                  {plan.raceDag.verwacht.beste}.
+                  {plan.raceDag.tijdrit.hr}).
                 </>
               ) : (
                 <>
@@ -1068,282 +919,9 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
         </>
       )}
 
-      {/* ── Waarom staat de volgende loop daar ────────────────
-          Zij vroeg: "waarom staat er nu zondag pas weer een trainingsrun
-          klaar in plaats van vrijdag? Volgens mij kom je zo niet aan de 4
-          per week." Ze had op allebei gelijk, en het antwoord stond
-          nergens: haar weekplafond staat op drie, en drie loopdagen in
-          een week van zeven kunnen rekenkundig niet om de dag. Dat hoort
-          hier te staan, naast het schema waar ze naar kijkt — niet
-          verstopt in een knop verderop. */}
-      {plan.cadans && (
-        <>
-          <div className="os-section-label">{plan.cadans.kop}</div>
-          <div className="os-card" style={{ marginBottom: 12,
-            borderLeft: `3px solid ${plan.cadans.omDeDag ? 'var(--sage)' : 'var(--clay)'}` }}
-            data-cadans={plan.cadans.plafond}
-            data-cadans-omdedag={plan.cadans.omDeDag ? '1' : '0'}>
-            <div style={{ fontSize: 12, lineHeight: 1.55 }}>{plan.cadans.uitleg}</div>
 
-            <div style={{ display: 'flex', gap: 14, marginTop: 8, flexWrap: 'wrap' }}>
-              {[['plafond', `${plan.cadans.plafond}/week`],
-                ['grootste gat', plan.cadans.grootsteGat != null
-                  ? `${plan.cadans.grootsteGat} ${plan.cadans.grootsteGat === 1 ? 'dag' : 'dagen'}`
-                  : '—']].map(([l, v]) => (
-                  <div key={l}>
-                    <div style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 700,
-                      textTransform: 'uppercase', letterSpacing: '0.4px' }}>{l}</div>
-                    <div style={{ fontSize: 15, fontWeight: 800,
-                      fontFamily: 'var(--font-serif)' }}>{v}</div>
-                  </div>
-                ))}
-            </div>
 
-            {plan.cadans.winst && (
-              <div style={{ fontSize: 11.5, lineHeight: 1.5, marginTop: 8, paddingTop: 6,
-                borderTop: '1px solid var(--border)' }} data-cadans-winst>
-                {plan.cadans.winst}
-              </div>
-            )}
 
-            {plan.cadans.poort && (
-              <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.5,
-                marginTop: 6 }} data-cadans-poort>
-                {plan.cadans.poort.regel}
-              </div>
-            )}
-
-            {!plan.cadans.omDeDag && (
-              <button type="button" data-cadans-knop
-                onClick={() => zetDoel({ metric: 'run_days_week', value: 4 })}
-                className="os-btn-save"
-                style={{ marginTop: 8, padding: '7px 14px', fontSize: 11.5 }}>
-                Zet het plafond op 4 loopdagen
-              </button>
-            )}
-
-            <div style={{ fontSize: 9.5, color: 'var(--ghost)', lineHeight: 1.45,
-              marginTop: 7 }}>
-              {plan.cadans.nuance}
-            </div>
-          </div>
-        </>
-      )}
-
-      {volledig.known && (
-        <>
-          <div className="os-section-label">Elke training tot Ameland</div>
-          <div className="os-card" style={{ marginBottom: 12 }}
-            data-sessietabel={volledig.rows.length}
-            data-tegaan={volledig.teGaan}>
-            <div style={{ overflowX: 'auto', margin: '0 -2px' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11,
-                fontVariantNumeric: 'tabular-nums' }}>
-                <thead>
-                  <tr style={{ color: 'var(--ghost)', fontSize: 9.5, fontWeight: 700,
-                    textTransform: 'uppercase', letterSpacing: '0.4px' }}>
-                    {['datum', 'doel HR', 'jouw HR', 'doeltempo', 'jouw tempo', 'blok',
-                      'kracht']
-                      .map((k, i) => (
-                        <th key={k + i} style={{ textAlign: i === 0 ? 'left' : 'right',
-                          padding: '0 5px 5px 0', whiteSpace: 'nowrap',
-                          borderBottom: '1px solid var(--border)' }}>{k}</th>
-                      ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {volledig.rows.map(r => {
-                    const komt = r.status === 'gepland' || r.status === 'vandaag';
-                    const vandaag = r.status === 'vandaag';
-                    return (
-                      <tr key={r.date} data-sessierij={r.date} data-rijstatus={r.status}
-                        style={{ borderBottom: '1px solid var(--border)',
-                          background: vandaag ? 'var(--wash, rgba(0,0,0,0.03))' : undefined }}>
-                        <td style={{ padding: '5px 5px 5px 0', whiteSpace: 'nowrap',
-                          fontWeight: vandaag || r.isRace ? 800 : 400,
-                          color: komt && !vandaag && !r.isRace ? 'var(--sub)' : undefined }}>
-                          {/* Dit is het scherm waar zij naar kijkt als haar
-                              iets opvalt. Dan hoort de weg naar de correctie
-                              daar te beginnen, en niet drie tabs verderop
-                              onder een kop die "verwijderen" heet. */}
-                          {onWijzigTraining && (r.status === 'gelopen' || r.status === 'onmeetbaar')
-                            ? (
-                              <button type="button" data-wijzig-training={r.date}
-                                onClick={() => onWijzigTraining(r.date)}
-                                title="Gegevens van deze training wijzigen"
-                                style={{ background: 'none', border: 'none', padding: 0,
-                                  font: 'inherit', color: 'inherit', cursor: 'pointer',
-                                  textDecoration: 'underline',
-                                  textDecorationStyle: 'dotted',
-                                  textUnderlineOffset: 3 }}>
-                                {r.date.slice(8)}-{r.date.slice(5, 7)}
-                              </button>
-                            )
-                            : <>{r.date.slice(8)}-{r.date.slice(5, 7)}</>}
-                          {r.dayShort ? <span style={{ color: 'var(--ghost)', fontWeight: 400,
-                            fontSize: 9.5, marginLeft: 3 }}>{r.dayShort}</span> : null}
-                          {(() => {
-                            const merk = r.hrSuspect ? 'meting?'
-                              : r.uitbijter ? 'uitbijter'
-                                : r.gated ? 'op slot'
-                                  : r.isRace ? 'race' : null;
-                            return merk ? (
-                              <span data-rijmerk={merk} style={{ display: 'block',
-                                fontSize: 9, color: 'var(--ghost)', fontWeight: 400 }}>
-                                {merk}
-                              </span>
-                            ) : null;
-                          })()}
-                        </td>
-                        {r.status === 'onmeetbaar' ? (
-                          <td colSpan={6} style={{ padding: '5px 0', textAlign: 'right',
-                            color: 'var(--ghost)', fontSize: 10.5 }}>
-                            niet te meten
-                          </td>
-                        ) : (
-                          <>
-                            <td style={{ textAlign: 'right', padding: '5px 5px 5px 0',
-                              color: 'var(--sub)' }}>{r.doelHr ?? '—'}</td>
-                            <td style={{ textAlign: 'right', padding: '5px 5px 5px 0',
-                              fontWeight: 700,
-                              color: (r.hrSuspect || r.uitbijter) ? 'var(--ghost)'
-                                : r.teHard ? 'var(--clay)' : 'var(--sage)' }}>
-                              {r.echteHr ?? <span style={{ color: 'var(--ghost)',
-                                fontWeight: 400 }}>·</span>}
-                              {r.echteHr != null && (
-                                <span style={{ fontWeight: 400, fontSize: 9.5,
-                                  color: 'var(--ghost)', marginLeft: 2 }}>
-                                  {r.hrDelta > 0 ? `+${r.hrDelta}` : r.hrDelta}
-                                </span>
-                              )}
-                            </td>
-                            <td style={{ textAlign: 'right', padding: '5px 5px 5px 0',
-                              color: 'var(--sub)' }}>
-                              {r.doelTempo != null ? fmtPace(r.doelTempo) : '—'}
-                            </td>
-                            <td style={{ textAlign: 'right', padding: '5px 5px 5px 0',
-                              fontWeight: 700 }}>
-                              {r.echtTempo != null ? fmtPace(r.echtTempo)
-                                : <span style={{ color: 'var(--ghost)', fontWeight: 400 }}>·</span>}
-                            </td>
-                            <td style={{ textAlign: 'right', padding: '5px 5px 5px 0',
-                              color: 'var(--sub)' }}>{r.blokWeergave ?? '—'}</td>
-                            {/* Heb ik die dag ook kracht gedaan? Zwaar, een
-                                volwaardige sessie en het circuit van acht
-                                minuten zijn niet hetzelfde ding, en juist dat
-                                verschil bepaalt haar loopeconomie — dus staan
-                                ze er los, niet als één vinkje. */}
-                            <td data-kracht={r.kracht?.weergave || 'geen'}
-                              style={{ textAlign: 'right', padding: '5px 5px 5px 0',
-                                fontSize: 9.5, whiteSpace: 'nowrap',
-                                color: r.kracht?.soort === 'zwaar' ? 'var(--sage)'
-                                  : r.kracht?.gedaan ? 'var(--sub)' : 'var(--ghost)' }}>
-                              {r.kracht?.weergave ?? '·'}
-                            </td>
-                          </>
-                        )}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.5,
-              marginTop: 8, paddingTop: 6, borderTop: '1px solid var(--border)' }}>
-              {volledig.samenvatting}
-            </div>
-            <div style={{ fontSize: 9.5, color: 'var(--ghost)', lineHeight: 1.45,
-              marginTop: 5 }}>
-              Van je laatste trainingen tot en met de race. Een punt betekent: nog te
-              lopen — zodra je hem loopt vult je eigen hartslag en tempo zich hier in,
-              en schuiven de doelen eronder mee met wat je dan blijkt te kunnen. Je
-              hartslag staat rood als je boven de band zat en groen als je erbinnen
-              bleef; het getal erachter is hoeveel slagen je ernaast zat. Bij gelopen
-              trainingen is het doeltempo het doel zoals het op die dag gold, gerekend
-              met de gegevens van de dag ervóór. Blok is je langste aaneengesloten
-              loopblok, niet de sessieduur; 5×2′ is een intervalsessie. Kracht komt uit
-              al je bronnen samen: een zware sessie, een gewone, of het circuit van acht
-              minuten. Klopt er iets niet aan een gelopen training? Tik op de datum — dan
-              kun je de gegevens daar aanpassen.
-            </div>
-          </div>
-        </>
-      )}
-
-      {/* ── Wat er aan de volgende trainingen moet veranderen ──
-          Zij vroeg: "geef per volgende training aan wat er aangepast moet
-          worden om dat doel van 35 min Ameland te halen". Hier staat één
-          knop per training — de bindende, in de volgorde hartslag,
-          frequentie, bloklengte, kracht. Die volgorde is de inhoud:
-          zolang elke sessie boven VT1 ligt, levert meer volume of meer
-          kracht niets op. */}
-      {bij.known && (
-        <>
-          <div className="os-section-label">Wat je volgende trainingen anders moeten</div>
-          <div className="os-card" style={{ marginBottom: 12,
-            borderLeft: '3px solid var(--clay)' }} data-bijsturing={bij.items.length}>
-            {bij.items.map(i => (
-              <div key={i.date} data-bijstuur={i.date}
-                style={{ paddingBottom: 8, marginBottom: 8,
-                  borderBottom: '1px solid var(--border)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between',
-                  alignItems: 'baseline', gap: 8 }}>
-                  <div style={{ fontSize: 11.5, fontWeight: 700 }}>
-                    {i.dayShort} {i.date.slice(8)}-{i.date.slice(5, 7)}
-                    {i.rol ? <span style={{ fontWeight: 400, color: 'var(--ghost)' }}>
-                      {' '}· {i.rol}</span> : null}
-                  </div>
-                  <div style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 700,
-                    textTransform: 'uppercase', letterSpacing: '0.4px',
-                    whiteSpace: 'nowrap' }}>{i.knop}</div>
-                </div>
-                <div style={{ fontSize: 10.5, color: 'var(--sub)', marginTop: 2,
-                  fontVariantNumeric: 'tabular-nums' }}>
-                  hartslag {i.doelHr}
-                  {i.doelTempo != null ? ` · ${fmtPace(i.doelTempo)}/km` : ''}
-                  {i.blokMin != null ? ` · blok ${i.blokMin}′` : ''}
-                </div>
-                <div style={{ fontSize: 11.5, lineHeight: 1.5, marginTop: 4 }}>
-                  {i.aanpassing}
-                </div>
-                {i.waarom && (
-                  <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.5,
-                    marginTop: 4 }}>{i.waarom}</div>
-                )}
-              </div>
-            ))}
-            {bij.kader && (
-              <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.5 }}>
-                {bij.kader}
-              </div>
-            )}
-          </div>
-        </>
-      )}
-
-      {/* ── De weken ───────────────────────────────────────── */}
-      <div className="os-section-label">De weken</div>
-      <div className="os-card" style={{ marginBottom: 12 }} data-weken={plan.weeks.length}>
-        {plan.weeks.map(w => (
-          <div key={w.index} data-week={w.index}
-            style={{ display: 'flex', gap: 8, padding: '4px 0',
-              borderTop: w.index === plan.weeks[0].index ? 'none' : '1px solid var(--border)' }}>
-            <span style={{ width: 86, fontSize: 10.5, color: 'var(--ghost)',
-              fontVariantNumeric: 'tabular-nums' }}>
-              {w.from.slice(8)}-{w.from.slice(5, 7)} → {w.to.slice(8)}-{w.to.slice(5, 7)}
-            </span>
-            <span style={{ flex: 1, fontSize: 11.5, fontWeight: 700 }}>{w.phaseLabel}</span>
-            <span style={{ fontSize: 11, color: 'var(--sub)' }}>
-              {w.runs}× lopen · {w.strength}× kracht · {w.minutes} min
-            </span>
-          </div>
-        ))}
-        <div style={{ fontSize: 10.5, color: 'var(--ghost)', lineHeight: 1.5, marginTop: 6,
-          paddingTop: 6, borderTop: '1px solid var(--border)' }}>
-          {Object.values(FASE).filter(f => plan.weeks.some(w => w.phase === f.id))
-            .map(f => `${f.label}: ${f.doel}`).join(' · ')}
-        </div>
-      </div>
 
       {/* ── Wat er na een ruil niet meer klopt ─────────────── */}
       {plan.warnings?.length > 0 && (
@@ -1369,115 +947,45 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
         </div>
       )}
 
-      {/* ── Gewicht: het voordeel én de kosten ─────────────── */}
-      {plan.weight?.known && (
-        <>
-          <div className="os-section-label">Gewicht</div>
-          <div className="os-card" style={{ marginBottom: 12 }} data-gewicht>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'baseline', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 18, fontWeight: 900,
-                fontFamily: 'var(--font-serif)' }}>{plan.weight.current} kg</span>
-              <span style={{ fontSize: 11.5, color: 'var(--sub)', flex: 1 }}>
-                {plan.weight.target != null
-                  ? `doel ${plan.weight.target} kg · nog ${plan.weight.toGo} kg`
-                  : 'geen doelgewicht ingesteld'}
-              </span>
-            </div>
-            <div style={{ fontSize: 11, color: 'var(--sub)', marginTop: 3 }}>
-              {plan.weight.rateNote}{plan.weight.rateVerdict ? ` — ${plan.weight.rateVerdict}` : ''}
-            </div>
-
-            {plan.weight.tradeoff && (
-              <div style={{ marginTop: 7, fontSize: 11.5, lineHeight: 1.55 }}
-                data-gewicht-afweging>
-                <div style={{ color: 'var(--sage)' }}>{plan.weight.tradeoff.totalLine}</div>
-                {plan.weight.tradeoff.raceLine && (
-                  <div style={{ color: 'var(--sub)' }}>{plan.weight.tradeoff.raceLine}</div>
-                )}
-                <div style={{ color: 'var(--rust)', marginTop: 3 }}>
-                  {plan.weight.tradeoff.costLine}
-                </div>
-                <div style={{ color: 'var(--text)', marginTop: 3, fontWeight: 600 }}>
-                  {plan.weight.tradeoff.advice}
-                </div>
-              </div>
-            )}
-
-            <div style={{ marginTop: 9, paddingTop: 8, borderTop: '1px solid var(--border)' }}>
-              <div style={{ fontSize: 10, fontWeight: 800, color: 'var(--ghost)',
-                letterSpacing: '0.4px', marginBottom: 4 }}>JOUW KEUZE</div>
-              <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-                <label style={{ fontSize: 11.5 }}>doel</label>
-                <input type="number" step="0.5" data-gewicht-doel
-                  defaultValue={plan.weight.target ?? ''}
-                  onBlur={e => { saveWeightPhase({ target: e.target.value === '' ? null
-                    : Number(e.target.value.replace(',', '.')) }); setTick(t => t + 1); }}
-                  style={{ width: 66, fontSize: 12, padding: '4px 6px', borderRadius: 6,
-                    border: '1px solid var(--border)', background: 'var(--surface)',
-                    color: 'var(--text)' }} /> kg
-                {[[GEWICHTSFASE.AFVALLEN, 'nu afvallen'],
-                  [GEWICHTSFASE.BEHOUD, `onderhoud tot ${plan.raceDate.slice(8)}-${plan.raceDate.slice(5, 7)}`]]
-                  .map(([id, lab]) => (
-                    <button key={id} type="button" data-gewichtsfase={id}
-                      className={`os-toggle-chip ${plan.weight.phase === id ? 'active green' : ''}`}
-                      onClick={() => {
-                        saveWeightPhase({ phase: plan.weight.phase === id ? null : id,
-                          holdUntil: id === GEWICHTSFASE.BEHOUD ? plan.raceDate : null });
-                        setTick(t => t + 1);
-                      }} style={{ fontSize: 11 }}>{lab}</button>
-                  ))}
-              </div>
-              {plan.fuel?.why && (
-                <div style={{ fontSize: 11, color: 'var(--sub)', lineHeight: 1.5, marginTop: 5 }}
-                  data-brandstof={plan.fuel.phase}>
-                  {plan.fuel.why}
-                </div>
-              )}
-            </div>
-          </div>
-        </>
-      )}
 
       {/* ── Geschiedenis aanvullen ─────────────────────────── */}
-      <BackfillPanel logs={logs} currentDate={currentDate} saveField={saveField} />
-
-      {/* ── De knoppen waaraan je kunt draaien ─────────────── */}
-      <div className="os-section-label">Waar je aan kunt draaien</div>
-      <div className="os-card" style={{ marginBottom: 12 }} data-knoppen={plan.levers.length}>
-        {plan.levers.map(k => (
-          <div key={k.id} data-knop={k.id}
-            style={{ padding: '6px 0', borderTop: '1px solid var(--border)' }}>
-            <div style={{ display: 'flex', gap: 6, alignItems: 'baseline' }}>
-              <span style={{ fontSize: 12, fontWeight: 800, flex: 1 }}>{k.label}</span>
-              <span style={{ fontSize: 9.5, fontWeight: 800, letterSpacing: '0.3px',
-                color: k.status === 'goed' ? 'var(--sage)' : 'var(--gold)' }}>
-                {k.status === 'goed' ? 'STAAT GOED' : 'HIER VALT WINST'}
-              </span>
+      {/* ── Een gelopen training corrigeren ───────────────────
+          Dit zat in de grote tabel "doel tegen uitkomst", en die heb ik
+          weggehaald omdat zij vroeg om een schone tab. Maar die tabel
+          had twee taken: een oordeel geven over elke sessie (weg, dat
+          wilde ze niet) en een ingang bieden om een training te
+          corrigeren (nodig — ze vroeg er vanochtend expliciet om, en
+          het is hoe de migraine van 17 november is rechtgezet).
+          Ik haalde ze allebei weg. Hier staat de tweede terug, zonder
+          de eerste: alleen datums, geen oordelen. */}
+      {gelopenRecent.length > 0 && (
+        <div className="os-card" style={{ marginBottom: 12 }}
+          data-corrigeren={gelopenRecent.length}>
+          <div className="card-body">
+            <div style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 700,
+              textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 6 }}>
+              Klopt er iets niet aan een training?
             </div>
-            <div style={{ fontSize: 11, color: 'var(--text)', lineHeight: 1.5 }}>
-              nu: {k.stand}
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {gelopenRecent.map(d => (
+                <button key={d} type="button" data-wijzig-training={d}
+                  onClick={() => onWijzigTraining?.(d)}
+                  style={{ background: 'var(--wash)', border: '1px solid var(--border)',
+                    borderRadius: 6, padding: '4px 9px', fontSize: 11.5,
+                    fontWeight: 700, cursor: 'pointer', color: 'var(--ink)' }}>
+                  {d.slice(8)}-{d.slice(5, 7)}
+                </button>
+              ))}
             </div>
-            <div style={{ fontSize: 11, color: 'var(--sage)', lineHeight: 1.5 }}>
-              doel: {k.doel}
+            <div style={{ fontSize: 10, color: 'var(--ghost)', lineHeight: 1.45,
+              marginTop: 6 }}>
+              Tik op een datum om de gegevens van die training aan te passen.
             </div>
-            <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.45 }}>
-              {k.waarom}
-            </div>
-            {/* Een knop waaraan je werkelijk kunt draaien, in plaats van
-                een advies dat je elders moet gaan uitvoeren. */}
-            {k.actie && (
-              <button type="button" data-knop-actie={k.actie.id}
-                onClick={() => zetDoel(k.actie)}
-                style={{ marginTop: 5, padding: '5px 10px', borderRadius: 6,
-                  border: '1px solid var(--sage)', background: 'transparent',
-                  color: 'var(--sage)', fontSize: 11, fontWeight: 800,
-                  cursor: 'pointer' }}>
-                {k.actie.label}
-              </button>
-            )}
           </div>
-        ))}
-      </div>
+        </div>
+      )}
+
+      <BackfillPanel logs={logs} currentDate={currentDate} saveField={saveField} />
 
       {/* ── Dag voor dag ───────────────────────────────────── */}
       <div className="os-section-label" style={{ display: 'flex',

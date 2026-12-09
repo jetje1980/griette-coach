@@ -132,7 +132,18 @@ ok('bij elke kilometer staat de ondergrond', soorten.length >= 5, JSON.stringify
 
 S('2 · De hartslag is een schatting met haar eigen metingen eronder');
 
-ok('de onderbouwing van de hartslag staat erbij',
+// De onderbouwing staat sinds de opschoning dichtgeklapt: zij vroeg om een
+// schone Ameland-tab en de kaart moet zaterdag bruikbaar zijn, niet
+// compleet. Hij hoort er wel te zijn, dus één tik en dan staat alles er.
+const klap = page.locator('[data-onderbouwing]');
+ok('er is een knop om de onderbouwing open te klappen', await klap.count() === 1,
+  String(await klap.count()));
+ok('en hij staat dicht bij het openen van de tab',
+  (await klap.getAttribute('data-onderbouwing')) === 'dicht',
+  await klap.getAttribute('data-onderbouwing'));
+await klap.click();
+await page.waitForTimeout(300);
+ok('de onderbouwing van de hartslag staat erbij als je hem openklapt',
   await page.locator('[data-raceband]').count() > 0, '');
 const blokken = await page.$$eval('[data-raceblok]',
   els => els.map(e => e.getAttribute('data-raceblok')));
