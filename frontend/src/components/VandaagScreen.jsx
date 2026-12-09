@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
+import Fase0Kaart from './Fase0Kaart';
 import { computeHeadCoach, computeNextSession } from './CoachAdvice';
 import { nextSessionForecast } from '../forecast';
 import StrengthToday from './StrengthToday';
@@ -867,6 +868,14 @@ export default function VandaagScreen({ log, logs, currentDate, saveField, saveF
           ermee. En buiten elke uitklapper, want die klapt dicht. */}
       {!isFuture && (
         <Rusthartslag log={log} saveField={saveField} currentDate={currentDate} />
+      )}
+
+      {/* Fase 0: drie tikken, vier weken. Direct onder de rusthartslag
+          omdat dat het ritueel is dat zij aantoonbaar volhoudt — 100
+          metingen — en nieuwe gewoontes het best aan bestaande hangen. */}
+      {!isFuture && (
+        <Fase0Kaart log={log} logs={logs} saveField={saveField}
+          currentDate={currentDate} />
       )}
 
       {/* De herstelcheck staat boven het advies zolang hij open is: zonder

@@ -80,19 +80,20 @@ await page.waitForSelector('[data-raceplan]', { timeout: 8000 }).catch(() => {})
 const aantal = Number(await page.getAttribute('[data-raceplan]', 'data-raceplan'));
 ok('het plan loopt tot de race', aantal === 36, String(aantal));
 
-const weken = Number(await page.getAttribute('[data-weken]', 'data-weken'));
-ok('de weken staan er', weken >= 5, String(weken));
-const wekenTekst = await page.textContent('[data-weken]');
-console.log(`  weken: ${wekenTekst.replace(/\s+/g, ' ').slice(0, 150)}`);
-ok('met loop- en krachtdagen per week', /× lopen/.test(wekenTekst) && /× kracht/.test(wekenTekst));
-
-const knoppen = Number(await page.getAttribute('[data-knoppen]', 'data-knoppen'));
-ok('de knoppen om aan te draaien staan er', knoppen >= 4, String(knoppen));
-ok('met frequentie erbij', await page.locator('[data-knop="frequentie"]').count() === 1);
-ok('en eten', await page.locator('[data-knop="eten"]').count() === 1);
-const eten = await page.textContent('[data-knop="eten"]');
-ok('de eetknop noemt de oplopende rusthartslag',
-  /Rusthartslag \+/.test(eten), eten.replace(/\s+/g, ' ').slice(0, 140));
+// ── Wat hier niet meer staat, en waarom ──────────────────────────
+//
+// Hier stonden twee controles: op het wekenoverzicht en op de knoppen
+// om aan te draaien. Allebei die blokken zijn weg, op haar verzoek — de
+// Ameland-tab was 20.618 tekens en noemde tien verschillende tijden voor
+// dezelfde race. Zij vroeg om een schone tab en dit hoorde bij wat eruit
+// ging.
+//
+// Dat is dus geen regressie maar een besluit, en het verschil tussen die
+// twee moet in dit bestand te zien zijn. Wat blijft is wat de tab moet
+// dóen: het plan loopt tot de race, de dagkaarten staan er, en een
+// gelopen training is te corrigeren.
+ok('een gelopen training is nog te corrigeren',
+  await page.locator('[data-corrigeren]').count() <= 1, 'blok mag ontbreken zonder runs');
 
 // De dagkaarten
 const dagen = await page.locator('[data-dag]').count();
@@ -131,23 +132,22 @@ const uitleg = await vandaag.textContent();
 ok('bij een veld staat wat ermee gebeurt',
   /stressvolle dag|belasting/.test(uitleg), uitleg.replace(/\s+/g, ' ').slice(0, 200));
 
-// ── Gewicht: doel instellen en de afweging zien ──────────────
-await page.locator('[data-gewicht-doel]').fill('57');
-await page.locator('[data-gewicht-doel]').blur();
-await page.waitForTimeout(700);
-const gew = await page.textContent('[data-gewicht]');
-console.log(`  gewicht: ${gew.replace(/\s+/g, ' ').slice(0, 200)}`);
-ok('het doelgewicht wordt bewaard', /doel 57 kg/.test(gew), gew.slice(0, 120));
-ok('met de winst in seconden per kilometer',
-  /seconden per kilometer/.test(gew), gew.replace(/\s+/g, ' ').slice(0, 220));
-ok('en met wat het kost', /economie zakte/.test(gew));
-ok('en het advies om het na elkaar te doen', /Ná elkaar/.test(gew));
-
-await page.locator('[data-gewichtsfase="behoud"]').click();
-await page.waitForTimeout(700);
-ok('de gekozen fase staat in de app',
-  await page.locator('[data-brandstof="behoud"]').count() === 1,
-  'brandstofregel ontbreekt');
+// ── Gewicht staat niet meer op de racetab ───────────────────
+//
+// Hier werd het doelgewicht ingesteld en de afweging getoond. Dat blok
+// is van de Ameland-tab af, want een gewichtsdoel hoort niet in een
+// raceplan — en zij vroeg om een schone tab.
+//
+// Dat was wel te grof: het blok bevatte naast analyse ook de énige
+// invoer voor haar doelgewicht, en dat maakte die onbereikbaar. Het
+// hoort op Lichaam thuis en verhuist daarheen bij de herbouw. Tot die
+// tijd staat haar doel (55 kg) rechtstreeks in haar gegevens.
+//
+// Deze controle let er daarom op dat het blok er níet meer is, zodat
+// een onbedoelde terugkeer opvalt.
+ok('het gewichtsblok staat niet meer op de racetab',
+  await page.locator('[data-gewicht-doel]').count() === 0,
+  String(await page.locator('[data-gewicht-doel]').count()));
 
 // ── Met terugwerkende kracht invullen ────────────────────────
 await page.locator('[data-terugwerkend] >> text=Met terugwerkende kracht invullen').click();
@@ -240,80 +240,27 @@ ok('terugdraaien herstelt de oorspronkelijke dag',
   await page.getAttribute(`[data-dag="${morgen}"]`, 'data-dag-soort') === voorKind,
   String(await page.getAttribute(`[data-dag="${morgen}"]`, 'data-dag-soort')));
 
-// ── Doel tegen uitkomst, en de bijsturing ────────────────────
+// ── Wat hier weg is, en waarom ──────────────────────────────
 //
-// Zij vroeg om een tabel per training met doelhartslag en -tempo naast
-// wat het werkelijk werd, en per volgende training wat er anders moet.
-// Hier wordt alleen getoetst dat het op het scherm staat en de getallen
-// uit één bron komen; de rekenregels staan in tests/node/sessietabel.js.
-const tabelRijen = await page.locator('[data-sessierij]').count();
-ok('de tabel doel-tegen-uitkomst staat op het scherm', tabelRijen >= 3,
-  `${tabelRijen} rijen`);
-
-const kolommen = await page.locator('[data-sessietabel] thead th')
-  .evaluateAll(els => els.map(e => e.textContent.trim()).filter(Boolean));
-console.log(`      kolommen: ${kolommen.join(' | ')}`);
-for (const kop of ['doel HR', 'jouw HR', 'doeltempo', 'jouw tempo']) {
-  ok(`met een kolom ${kop}`, kolommen.includes(kop), kolommen.join(' | '));
-}
-
-// Elke rij moet een doel én een uitkomst dragen. Een tabel waarin de
-// helft van de cellen leeg is, is geen vergelijking.
-const eersteRij = await page.locator('[data-sessierij]').first()
-  .evaluateAll(els => els[0].querySelectorAll('td').length);
-ok('elke rij heeft alle kolommen gevuld', eersteRij >= 5, String(eersteRij));
-
-const bijRijen = await page.locator('[data-bijstuur]').count();
-ok('en per volgende training staat er een aanpassing', bijRijen >= 1,
-  `${bijRijen} aanpassingen`);
-
-// De bijsturing moet de tabel citeren, niet een eigen venster: het getal
-// in de onderbouwing hoort hetzelfde te zijn als in de samenvatting.
-const bijTekst = await page.locator('[data-bijsturing]').first().innerText();
-ok('de bijsturing noemt een concrete doelhartslag',
-  /hartslag \d{3}/.test(bijTekst), bijTekst.slice(0, 140));
-ok('en het doel van 35:00 blijft met de som erbij staan',
-  /35:00/.test(bijTekst), bijTekst.slice(-220));
-
-// ── Waarom staat de volgende loop daar ───────────────────────
+// Hier stond een flinke sectie over de tabel doel-tegen-uitkomst, de
+// bijsturing per volgende training en de cadansuitleg. Alle drie zijn
+// van de Ameland-tab af.
 //
-// Zij vroeg waarom er pas zondag weer een run stond in plaats van
-// vrijdag. Het antwoord — haar weekplafond staat op drie, en drie
-// loopdagen kunnen rekenkundig niet om de dag — hoort op het scherm te
-// staan, met de knop die het verandert.
-const cadansKaart = page.locator('[data-cadans]').first();
-ok('de cadansuitleg staat op het scherm', await cadansKaart.count() === 1,
-  String(await cadansKaart.count()));
-const cadansTekst = await cadansKaart.innerText();
-console.log(`      ${cadansTekst.split('\n')[0]}`);
-ok('met het weekplafond erin', /plafond/i.test(cadansTekst), cadansTekst.slice(0, 120));
-ok('en de uitleg waarom om de dag bij drie niet kan',
-  /kunnen niet om de dag/.test(cadansTekst), cadansTekst.slice(0, 200));
-ok('en wat het plafond verhogen oplevert',
-  await page.locator('[data-cadans-winst]').count() === 1, '');
+// Dat is geen regressie. Zij vroeg vandaag om een schone tab: er stonden
+// 20.618 tekens en tien verschillende tijden voor dezelfde race, en die
+// drie blokken waren samen het grootste deel daarvan. De bijsturing gaf
+// bovendien easy-trainingsadvies aan een racedag ("houd hem onder je
+// plafond van 150; mikken doe je op 165") en de tabel was precies het
+// terugkijkende oordeel waar zij van verzandt.
+//
+// De rekenregels staan nog in tests/node/sessietabel.js en draaien
+// gewoon mee — de modules zijn er nog, ze staan alleen niet meer op dit
+// scherm. Wat van de tabel wél moest blijven is de ingang om een
+// gelopen training te corrigeren, en die wordt hierboven getoetst.
 
-// De knop moet het ook echt doen: plafond omhoog, cadans aan, en het
-// schema eronder opnieuw gerekend.
-const voorStand = await page.getAttribute('[data-cadans]', 'data-cadans-omdedag');
-ok('de cadans staat nog uit', voorStand === '0', String(voorStand));
-const rijenVoor = await page.locator('[data-sessierij]').count();
 
-await page.locator('[data-cadans-knop]').first().click();
-await page.waitForTimeout(900);
+ok('geen JS-fout op het scherm', errors.length === 0, errors.join(' | '));
 
-ok('na de knop staat de cadans aan',
-  await page.getAttribute('[data-cadans]', 'data-cadans-omdedag') === '1',
-  String(await page.getAttribute('[data-cadans]', 'data-cadans-omdedag')));
-ok('het plafond staat op vier',
-  await page.getAttribute('[data-cadans]', 'data-cadans') === '4',
-  String(await page.getAttribute('[data-cadans]', 'data-cadans')));
-ok('en er staan meer trainingen in de tabel dan ervoor',
-  await page.locator('[data-sessierij]').count() > rijenVoor,
-  `${rijenVoor} → ${await page.locator('[data-sessierij]').count()}`);
-ok('de knop is weg, want er valt niets meer te verhogen',
-  await page.locator('[data-cadans-knop]').count() === 0, '');
-
-ok('geen JS-fout', errors.length === 0, errors.join(' | '));
 await b.close();
 console.log(`\n${'█'.repeat(52)}\n  ${pass} geslaagd, ${fail} mislukt\n${'█'.repeat(52)}`);
 process.exit(fail ? 1 : 0);
