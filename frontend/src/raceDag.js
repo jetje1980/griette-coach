@@ -84,7 +84,15 @@ export function blokken({ currentDate, workouts, venster }) {
     for (const l of (Array.isArray(w.laps) ? w.laps : [])) {
       const sec = Number(l.movingTime ?? l.moving_time ?? l.elapsed_time ?? 0);
       const meter = Number(l.distance ?? 0);
-      const hr = Number(l.avgHr ?? l.average_heartrate ?? 0);
+      // ── Hartslag is een heel getal ──────────────────────────
+      //
+      // Haar laps dragen hartslag als kommagetal: 164.8. Dat haalde het
+      // scherm ongefilterd — "mikken doe je op 164.8" — en een
+      // hartslagdoel met een decimaal erin is geen doel maar een
+      // lekkende berekening. Hier afronden, één keer, zodat elke lezer
+      // hetzelfde hele getal krijgt in plaats van elf plekken die het
+      // zelf moeten onthouden.
+      const hr = Math.round(Number(l.avgHr ?? l.average_heartrate ?? 0));
       if (!(sec > 0) || !(meter > 0) || !(hr > 0)) continue;
       const mpm = meter / (sec / 60);
       // Dezelfde ondergrens als overal: hieronder is het wandelen.

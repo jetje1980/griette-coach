@@ -1137,9 +1137,21 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
         : 'Rust in plaats van de loopsessie die hier stond.';
     }
     if (opSlot) {
+      // ── Welke reden staat erbij? ────────────────────────────
+      //
+      // Hier stond één reden, en dat was de verkeerde. Op 9 december
+      // blokkeerden twee dingen tegelijk: haar herstelcheck van de run
+      // van 8 december ontbrak, en haar loopminuten stonden boven de
+      // basis. De kaart toonde alleen het volume — een reden waar ze
+      // niets aan kan doen — en verzweeg de check die ze in dertig
+      // seconden invult en die de poort meteen opent.
+      //
+      // Een poort met twee sloten moet beide sloten noemen, en het slot
+      // dat zij zelf kan openen hoort voorop.
+      const redenen = poort.blockers?.length ? poort.blockers
+        : [poort.binding?.reason || poort.headline].filter(Boolean);
       note = `${note ? `${note} ` : ''}Hardlopen staat op slot: `
-        + `${poort.binding?.reason || poort.blockers?.[0] || poort.headline}. `
-        + `Weer vrij vanaf ${fmtDag(vrijVanaf)}.`
+        + `${redenen.join('. ')}. Weer vrij vanaf ${fmtDag(vrijVanaf)}.`
         + (poort.binding?.unlock ? ` ${poort.binding.unlock}` : '');
     }
     // En de sessie die klaarligt komt op de eerste loopdag die weer mag.
@@ -1353,7 +1365,21 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
       // De racedag heeft geen trainingsvorm maar is wel een loopdag. Zonder
       // deze regel viel hij uit elke lijst van loopdagen — en dus ook uit
       // de tabel die juist tot en met de race moet lopen.
-      run: (vorm || raceVorm) ? {
+      // ── Dagsoort en sessie moeten het eens zijn ───────────────
+      //
+      // Dit ontbrak, en het leverde op 10 december een rustdag op met een
+      // volledige ijkingssessie erin: "kind=rust" met daaronder 2 × 3 min
+      // op 6:37/km. De oorzaak is de volgorde — de sessie wordt gebouwd
+      // vóórdat de poort beslist of er gelopen mag worden — en die
+      // volgorde is niet zomaar om te draaien, want de poort kijkt naar
+      // wat er gepland staat.
+      //
+      // Dus hier de regel die het sluit: een dag die geen loopdag is,
+      // draagt geen loopsessie. Eén plek, en hij geldt voor elke reden
+      // waarom een dag geen loopdag meer is.
+      run: ((vorm || raceVorm)
+        && (kind === DAG.RUN || kind === DAG.RUN_KRACHT || kind === DAG.RACE
+          || kind === DAG.LOSMAKEN)) ? {
         level: raceVorm ? niveau
           : (vanPlanner || isVrijdag)
             ? (vandaagSessie.chosenLevel ?? vandaagSessie.level ?? niveau) : niveau,

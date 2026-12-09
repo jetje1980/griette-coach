@@ -568,7 +568,25 @@ export function bijsturing({ currentDate = todayLocal(), dagen = [], logs = {},
     .filter(r => r.known && !r.hrSuspect)
     .reduce((a, r) => Math.max(a, r.langsteBlokMin || 0), 0);
 
-  const komend = dagen.filter(d => d.date >= currentDate && d.run && !d.gated).slice(0, 3);
+  // ── Welke dagen krijgen bijsturing? ───────────────────────────
+  //
+  // Niet alle. Deze knoppen gaan over rustige trainingen: hoe houd je je
+  // hartslag onder je plafond, waar bouw je aerobe basis op, hoe lang
+  // mag een blok zijn. Op een racedag en op een losmaakje betekenen die
+  // vragen niets, en het antwoord werd daar onzin:
+  //
+  //   za 12-12  "Houd hem onder je plafond van 150; mikken doe je op 165"
+  //   vr 11-12  "mikken doe je op 132" — op een dag waarvan de kaart
+  //             zelf zegt dat hartslag niet meedoet
+  //
+  // De eerste zin spreekt zichzelf tegen binnen één regel. De tweede
+  // spreekt de dagkaart ernaast tegen. Allebei komen ze voort uit
+  // dezelfde fout: een advies voor één soort dag op alle dagen loslaten.
+  const stuurbaar = d => !d.run.isRace && !d.run.losmaken
+    && d.run.purpose !== 'TAPER';
+  const komend = dagen
+    .filter(d => d.date >= currentDate && d.run && !d.gated && stuurbaar(d))
+    .slice(0, 3);
 
   // De bindende knop is meestal voor elke aanstaande sessie dezelfde — bij
   // haar is dat de hartslag, en dat hoort ook zo: één beperking die drie
