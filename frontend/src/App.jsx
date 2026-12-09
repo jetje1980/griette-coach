@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { USER } from './config';
 import { store } from './store';
 import { restoreFromCloud } from './sync';
@@ -8,12 +8,10 @@ import { workoutImages } from './workoutImages';
 import { backfillFromHistory, scorePredictions } from './predictionLog';
 
 import VandaagScreen   from './components/VandaagScreen';
+import DagScherm       from './components/DagScherm';
+import LijnScherm      from './components/LijnScherm';
+import { loadRaceGoals } from './raceGoalModel';
 import RacePlanScreen from './components/RacePlanScreen';
-import WeekScreen      from './components/WeekScreen';
-import LichaamScreen   from './components/LichaamScreen';
-import LevenScreen     from './components/LevenScreen';
-import ProgressieScreen from './components/ProgressieScreen';
-import CoachScreen     from './components/CoachScreen';
 import Settings        from './components/Settings';
 import SyncStatus      from './components/SyncStatus';
 import Onboarding      from './components/Onboarding';
@@ -21,7 +19,21 @@ import StravaCallback  from './components/StravaCallback';
 import { todayLocal, addDays } from './datetime';
 import { ingestStravaWorkouts, enrichRecentSegments, deriveSegmentsFromStreams } from './stravaIngest';
 
-const TABS = ['Vandaag', 'Ameland', 'Week', 'Lichaam', 'Leven', 'Progressie', 'Coach'];
+// ── Van zeven tabbladen naar drie ───────────────────────────────
+//
+// Zeven tabbladen is te veel voor één vraag per dag, en het was ook de
+// plek waar de dubbelingen zichtbaar werden: dezelfde vraag kreeg op
+// Vandaag een ander antwoord dan op Ameland.
+//
+//   Vandaag  de dagloop: mag het, wat doe je, wat levert het op
+//   Lijn     de lange lijn: gewicht, kracht, hardlopen, mijlpalen
+//   Race     alleen zichtbaar als er een race in zicht is
+//
+// Week, Leven, Progressie en Coach zijn opgegaan in Lijn of vervallen.
+// Lichaam blijft bereikbaar vanuit Lijn, want daar worden trainingen
+// gecorrigeerd en metingen ingevuld.
+const TABS_BASIS = ['Vandaag', 'Lijn'];
+const TAB_RACE = 'Race';
 const MAX_FUTURE_DAYS = 90;
 
 // Kalenderdag in Europe/Amsterdam — nooit de UTC-datum, die rond
@@ -36,6 +48,22 @@ function dayNumber(date) {
 
 export default function App() {
   const [tab, setTab] = useState(0);
+  // ── Race alleen als er een race is ────────────────────────────
+  //
+  // De Hoeder laat verlopen dingen verlopen. Een racetabblad dat het
+  // hele jaar blijft staan is hoe Ameland vier maanden lang alle andere
+  // doelen overstemde. Hij verschijnt zes weken vooraf en verdwijnt de
+  // dag erna.
+  const raceNabij = useMemo(() => {
+    try {
+      const vandaag = today();
+      const over6w = new Date(new Date(`${vandaag}T12:00:00`).getTime() + 42 * 86400000)
+        .toISOString().slice(0, 10);
+      return loadRaceGoals({ includeDisabled: false })
+        .some(g => g?.date && g.date >= vandaag && g.date <= over6w);
+    } catch { return false; }
+  }, []);
+  const TABS = raceNabij ? [...TABS_BASIS, TAB_RACE] : TABS_BASIS;
   // Vanaf welke training is er "wijzig" geklikt? Dat gaat mee naar het
   // lichaamsscherm, zodat de juiste dag openstaat en de juiste regel
   // eruit springt. Zonder dit beland je op een dichtgeklapte lijst van
@@ -217,34 +245,31 @@ export default function App() {
           beeldmateriaal. Een mislukte schrijfactie mag niet stil verdwijnen. */}
       <SyncStatus />
 
-      {/* Screens */}
+      {/* Screens — drie in plaats van zeven. Zie TABS_BASIS. */}
       {tab === 0 && (
-        <VandaagScreen
-          log={log}
-          logs={logs}
-          currentDate={currentDate}
-          saveField={saveField}
-          saveFields={saveFields}
-          shiftDay={shiftDay}
-          setDate={setCurrentDate}
-          isFuture={isFuture}
-          goToTab={setTab}
-        />
+        <>
+          {/* De dagloop komt uit coachRollen.js; dit scherm rekent niets
+              zelf uit. Daaronder blijft staan wat de poort opent en wat
+              zij aantoonbaar volhoudt: haar ochtendmeting en de
+              herstelcheck. */}
+          <DagScherm logs={logs} currentDate={currentDate} saveField={saveField} />
+          <VandaagScreen
+            log={log}
+            logs={logs}
+            currentDate={currentDate}
+            saveField={saveField}
+            saveFields={saveFields}
+            shiftDay={shiftDay}
+            setDate={setCurrentDate}
+            isFuture={isFuture}
+            goToTab={setTab}
+            alleenMeten
+          />
+        </>
       )}
-      {/* Het dagplan naar de race. Staat direct naast Vandaag omdat het de
-          vraag beantwoordt die zij elke dag stelt: wat moet ik vandaag doen
-          en waarom — met de weken eromheen zichtbaar. */}
+
       {tab === 1 && (
-        <RacePlanScreen logs={logs} currentDate={currentDate} saveField={saveField}
-          onWijzigTraining={(datum) => {
-            setCurrentDate(datum);
-            setWijzigTraining(datum);
-            setTab(3);
-          }} />
-      )}
-      {tab === 2 && <WeekScreen logs={logs} />}
-      {tab === 3 && (
-        <LichaamScreen
+        <LijnScherm
           log={log}
           logs={logs}
           currentDate={currentDate}
@@ -255,11 +280,18 @@ export default function App() {
           showFlash={showFlash}
           isFuture={isFuture}
           openTrainingOp={wijzigTraining}
+          streak={streak}
         />
       )}
-      {tab === 4 && <LevenScreen logs={logs} />}
-      {tab === 5 && <ProgressieScreen logs={logs} streak={streak} />}
-      {tab === 6 && <CoachScreen logs={logs} />}
+
+      {tab === 2 && raceNabij && (
+        <RacePlanScreen logs={logs} currentDate={currentDate} saveField={saveField}
+          onWijzigTraining={(datum) => {
+            setCurrentDate(datum);
+            setWijzigTraining(datum);
+            setTab(1);
+          }} />
+      )}
     </>
   );
 }

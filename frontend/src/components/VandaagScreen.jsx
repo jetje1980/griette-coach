@@ -745,7 +745,18 @@ function ShutdownProtocol({ currentDate }) {
 }
 
 // ── Hoofdcomponent ──────────────────────────────────────────────
-export default function VandaagScreen({ log, logs, currentDate, saveField, saveFields, shiftDay, setDate, isFuture, goToTab }) {
+// ── alleenMeten ─────────────────────────────────────────────────
+//
+// Sinds de herinrichting beantwoordt DagScherm de vraag "wat doe ik
+// vandaag en waarom". Dit scherm staat eronder en mag die vraag dus niet
+// óók beantwoorden — anders staan er weer twee antwoorden naast elkaar,
+// precies zoals de tien racetijden op de Ameland-tab.
+//
+// Met alleenMeten blijft staan wat meten en invullen is: de ochtend-
+// meting, de herstelcheck die de poort opent, en de challenge. Alles wat
+// adviseert, voorspelt of terugkijkt valt weg, want dat is nu van
+// DagScherm en van Lijn.
+export default function VandaagScreen({ log, logs, currentDate, saveField, saveFields, shiftDay, setDate, isFuture, goToTab, alleenMeten = false }) {
   // Zodat het overzicht eronder meteen laat zien wat je net hebt ingesteld.
   const [planVersie, setPlanVersie] = useState(0);
   const [openCheckIn, setOpenCheckIn] = useState(false);
@@ -873,7 +884,9 @@ export default function VandaagScreen({ log, logs, currentDate, saveField, saveF
       {/* Fase 0: drie tikken, vier weken. Direct onder de rusthartslag
           omdat dat het ritueel is dat zij aantoonbaar volhoudt — 100
           metingen — en nieuwe gewoontes het best aan bestaande hangen. */}
-      {!isFuture && (
+      {/* Fase 0 is verhuisd naar DagScherm: die drie velden sturen het
+          voorstel aan, dus horen ze daar en niet hier ook nog een keer. */}
+      {!isFuture && !alleenMeten && (
         <Fase0Kaart log={log} logs={logs} saveField={saveField}
           currentDate={currentDate} />
       )}
@@ -886,15 +899,17 @@ export default function VandaagScreen({ log, logs, currentDate, saveField, saveF
 
       {/* Eén besluit. Alles wat de losse coaches vinden is hierboven al
           tegen elkaar afgewogen; de gebruiker krijgt niet zeven meningen. */}
-      <CockpitCard log={log} logs={logs} currentDate={currentDate}
-        hasData={hasData} isFuture={isFuture}
-        saveFields={saveFields} onCta={handleCta} />
+      {!alleenMeten && (
+        <CockpitCard log={log} logs={logs} currentDate={currentDate}
+          hasData={hasData} isFuture={isFuture}
+          saveFields={saveFields} onCta={handleCta} />
+      )}
 
       {/* Direct onder het besluit, ingeklapt: waar het op gebaseerd is en —
           net zo belangrijk — wat er níet in zat. Alleen voor dagen die al
           geweest zijn of vandaag; over een toekomstige dag valt niets te
           verantwoorden. */}
-      {!isFuture && <WhyPanel asOf={currentDate} compact />}
+      {!isFuture && !alleenMeten && <WhyPanel asOf={currentDate} compact />}
 
       {/* De override staat bewust hier: onder het coachadvies, nooit erboven,
           en nooit als primaire knop zolang de coach rust adviseert. */}
@@ -902,7 +917,7 @@ export default function VandaagScreen({ log, logs, currentDate, saveField, saveF
       {/* Vier laden. Het waren er tien; dat las als een dashboard met een
           advies erboven in plaats van andersom. Wat hier staat is compleet —
           het staat alleen niet in de weg. */}
-      {!isFuture && hasData && (
+      {!isFuture && !alleenMeten && hasData && (
         <ExpandSection label="Training &amp; kracht">
           <ForecastMini log={log} logs={logs} currentDate={currentDate}
             coach={coach} nextSession={nextSession} />
@@ -916,7 +931,7 @@ export default function VandaagScreen({ log, logs, currentDate, saveField, saveF
         </ExpandSection>
       )}
 
-      {!isFuture && (
+      {!isFuture && !alleenMeten && (
         <ExpandSection label="Mijn dag plannen">
           {/* Plannen gebeurt hier, niet in het weekscherm en niet in Google
               Agenda. Wat er al staat komt eronder. */}
@@ -972,7 +987,7 @@ export default function VandaagScreen({ log, logs, currentDate, saveField, saveF
         </>
       ))}
 
-      {!isFuture && (
+      {!isFuture && !alleenMeten && (
         <ExpandSection label="Meer">
           <PhotoCheckpointCard currentDate={currentDate} goToTab={goToTab} />
           <AlivenessCard log={log} logs={logs} currentDate={currentDate}

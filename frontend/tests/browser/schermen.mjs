@@ -117,7 +117,7 @@ async function klik(tekst) {
 // Ameland is erbij gekomen.
 const ROUTES = [
   ['Vandaag', []],
-  ['Ameland', []],
+  ['Race', []],
   ['Lichaam', ['Training', 'Herstel', 'Body', 'Cyclus', 'Voeding', 'Medicatie']],
   ['Progressie', ['Overzicht', 'Body', 'Run', 'Strength', '75 dagen', 'Money', 'Freedom',
     'Tijdlijn']],

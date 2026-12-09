@@ -85,9 +85,20 @@ function loadRaw() {
   return DEFAULT_GOALS.map(g => ({ ...g }));
 }
 
-export function loadRaceGoals({ includeDisabled = true } = {}) {
+export function loadRaceGoals({ includeDisabled = true, asOf = null } = {}) {
+  // ── Een verlopen race is geen doel meer ───────────────────────
+  //
+  // Dit ontbrak, en daardoor stonden er op 9 december nog twee races uit
+  // oktober actief in haar gegevens — eentje met een hógere prioriteit
+  // dan de race van die week. Elke module die "het eerstvolgende doel"
+  // opzoekt kon daar dus bij uitkomen.
+  //
+  // Hier en niet in de aanroepers: zodra elke lezer het zelf moet
+  // onthouden, vergeet er eentje het.
+  const vandaag = asOf || new Date().toISOString().slice(0, 10);
   return loadRaw()
     .map(hydrate)
+    .map(g => (g?.date && g.date < vandaag ? { ...g, enabled: false } : g))
     .filter(g => includeDisabled || g.enabled !== false)
     .sort((a, b) => (a.date || '').localeCompare(b.date || '') ||
       (a.priority ?? 9) - (b.priority ?? 9));

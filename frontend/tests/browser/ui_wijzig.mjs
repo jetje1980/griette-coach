@@ -111,7 +111,7 @@ ok('en de afstand', velden.some(v => v.value === '3.2'), JSON.stringify(velden))
 // modal.
 await p.reload({ waitUntil: 'networkidle' });
 await p.waitForTimeout(1500);
-await p.locator('text=Ameland').first().click();
+await p.locator('text=Race').first().click();
 await p.waitForTimeout(1500);
 const datumknop = p.locator(`[data-wijzig-training="${FOUT}"]`);
 ok('in de tabel is de datum van een gelopen training aanklikbaar',

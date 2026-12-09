@@ -1,0 +1,262 @@
+// ── Het nieuwe Vandaag ──────────────────────────────────────────
+//
+// Drie regels, en verder niets. Dit scherm rekent niets uit: alles komt
+// uit coachRollen.js. Dat is de hele herinrichting — zodra een scherm
+// zelf gaat rekenen, is er een tweede antwoord op een vraag die al een
+// eigenaar heeft, en dan staan er binnen een maand weer tien racetijden
+// naast elkaar.
+//
+// Wat dit scherm bewust niet doet:
+//
+//   Geen tabellen met oordelen over sessies die voorbij zijn. Zij vroeg
+//   om vooruit kijken, niet om een boekhouder.
+//
+//   Nergens een achterstand. Geen "x van de y", geen percentage, geen
+//   rood vakje voor een dag die niet gelukt is. Zij heeft chronisch
+//   schuldgevoel en verzandt daarin; een app die dat gevoel produceert
+//   doet mee aan het probleem.
+//
+//   Nooit meer dan één voorstel, met hoogstens twee keuzes. De coach
+//   bepaalt wát, zij kiest hóe.
+
+import React, { useMemo, useState } from 'react';
+import { coachVandaag, WAAROM_OPTIES, REGEL } from '../coachRollen';
+import { VELDEN, ALLEEN_OPTIES, AFSPRAAK_OPTIES } from '../fase0';
+import { todayLocal } from '../datetime';
+
+function Regel({ label, children, kleur = 'var(--border)' }) {
+  return (
+    <div style={{ borderLeft: `3px solid ${kleur}`, paddingLeft: 10,
+      marginBottom: 14 }}>
+      <div style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 700,
+        textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 3 }}>
+        {label}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+function Keuze({ opties, waarde, onKies }) {
+  return (
+    <div style={{ display: 'flex', gap: 6 }}>
+      {opties.map(o => {
+        const aan = waarde === (o.waarde ?? o);
+        return (
+          <button key={String(o.waarde ?? o)} type="button"
+            data-keuze={String(o.waarde ?? o)} data-aan={aan ? '1' : '0'}
+            onClick={() => onKies(o.waarde ?? o)}
+            style={{ flex: 1, background: aan ? 'var(--sage)' : 'var(--wash)',
+              color: aan ? '#fff' : 'var(--ink)',
+              border: `1px solid ${aan ? 'var(--sage)' : 'var(--border)'}`,
+              borderRadius: 7, padding: '8px 10px', fontSize: 12.5,
+              fontWeight: aan ? 800 : 600, cursor: 'pointer' }}>
+            {o.label ?? o}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export default function DagScherm({ logs = {}, currentDate = todayLocal(),
+  saveField }) {
+  const [uitleg, setUitleg] = useState(false);
+  const [bezig, setBezig] = useState(null);
+
+  const d = useMemo(() => coachVandaag({ currentDate, logs }),
+    [currentDate, logs]);
+
+  const dag = d.fase0.dag;
+  const vragen = d.fase0.vragen;
+  const gedaan = logs?.[currentDate]?.voorstel_gedaan;
+
+  async function zet(veld, waarde) {
+    setBezig(veld);
+    try { await saveField(veld, waarde); } finally { setBezig(null); }
+  }
+
+  return (
+    <div data-dagscherm>
+
+      {/* ── 1. De bodem ──────────────────────────────────────────
+          Wat er vandaag minimaal moet, en dat moet haalbaar zijn op
+          haar slechtste dag. Een groene dag die een looptraining vraagt
+          breekt ze in week één. */}
+      <Regel label="Vandaag ben je" kleur="var(--clay)">
+        {vragen.ochtend ? (
+          <>
+            <Keuze opties={ALLEEN_OPTIES} waarde={dag.alleen}
+              onKies={v => zet(VELDEN.ALLEEN, v)} />
+            <div style={{ fontSize: 10, color: 'var(--ghost)', marginTop: 4 }}>
+              Dit bepaalt wat er hieronder staat — met mensen om je heen staat er niets.
+            </div>
+          </>
+        ) : (
+          <div style={{ fontSize: 12.5, fontWeight: 700 }}>
+            {ALLEEN_OPTIES.find(o => o.waarde === dag.alleen)?.label}
+          </div>
+        )}
+      </Regel>
+
+      {vragen.ochtend && dag.alleen != null && (
+        <Regel label="Afspraken mét mensen">
+          <Keuze opties={AFSPRAAK_OPTIES} waarde={dag.afspraken}
+            onKies={v => zet(VELDEN.AFSPRAKEN, v)} />
+        </Regel>
+      )}
+
+      {/* ── 2. Het voorstel ──────────────────────────────────────
+          Eén ding, met één keuze uit twee. */}
+      <Regel label="Vandaag" kleur="var(--sage)">
+        <div style={{ fontSize: 17, fontWeight: 800, fontFamily: 'var(--font-serif)' }}
+          data-voorstel={d.voorstel.id}>
+          {d.voorstel.wat}
+          {d.voorstel.minuten > 0 && (
+            <span style={{ fontWeight: 400, fontSize: 14, color: 'var(--sub)' }}>
+              {' '}· {d.voorstel.minuten} min
+            </span>
+          )}
+        </div>
+        <div style={{ fontSize: 11.5, lineHeight: 1.5, color: 'var(--sub)',
+          marginTop: 4 }}>
+          {d.voorstel.reden}
+        </div>
+
+        {d.voorstel.keuzes.length === 2 && (
+          <div style={{ marginTop: 8 }}>
+            <Keuze opties={d.voorstel.keuzes}
+              waarde={logs?.[currentDate]?.voorstel_keuze}
+              onKies={v => zet('voorstel_keuze', v)} />
+          </div>
+        )}
+
+        {d.voorstel.minuten > 0 && (
+          <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+            <button type="button" data-gedaan
+              onClick={() => zet('voorstel_gedaan', true)}
+              style={{ flex: 1, background: gedaan === true ? 'var(--sage)' : 'var(--wash)',
+                color: gedaan === true ? '#fff' : 'var(--ink)',
+                border: '1px solid var(--border)', borderRadius: 7,
+                padding: '9px 10px', fontSize: 12.5, fontWeight: 800,
+                cursor: 'pointer' }}>
+              {gedaan === true ? '✓ gedaan' : 'gedaan'}
+            </button>
+            <button type="button" data-nietgedaan
+              onClick={() => zet('voorstel_gedaan', false)}
+              style={{ background: 'none', border: '1px solid var(--border)',
+                borderRadius: 7, padding: '9px 14px', fontSize: 12.5,
+                color: 'var(--sub)', cursor: 'pointer' }}>
+              niet
+            </button>
+          </div>
+        )}
+
+        {/* De waaromvraag. Eén tik, geen uitleg, geen oordeel — dit is
+            de brandstof waarmee het voorstel van volgende week beter
+            past, en zij koos daar expliciet voor. */}
+        {gedaan === false && (
+          <div style={{ marginTop: 8 }} data-waarom>
+            <div style={{ fontSize: 10.5, color: 'var(--ghost)', marginBottom: 4 }}>
+              Wat zat ertussen? Eén tik, verder niets.
+            </div>
+            <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+              {WAAROM_OPTIES.map(o => (
+                <button key={o.id} type="button" data-waarom-optie={o.id}
+                  onClick={() => zet('voorstel_waarom', o.id)}
+                  style={{ background: logs?.[currentDate]?.voorstel_waarom === o.id
+                    ? 'var(--sage)' : 'var(--wash)',
+                  color: logs?.[currentDate]?.voorstel_waarom === o.id ? '#fff' : 'var(--ink)',
+                  border: '1px solid var(--border)', borderRadius: 99,
+                  padding: '5px 11px', fontSize: 11.5, cursor: 'pointer' }}>
+                  {o.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </Regel>
+
+      {/* ── 3. De vooruitblik ────────────────────────────────────
+          Zij vroeg: laat me verlangen. Maar alleen wat haar data draagt
+          — een coach die drie keer iets belooft dat niet uitkomt, wordt
+          niet meer geloofd, en dan werkt het vooruitkijken nergens meer. */}
+      {d.vooruitblik.zin && (
+        <Regel label="Wat dat oplevert" kleur="var(--gold)">
+          <div style={{ fontSize: 12.5, lineHeight: 1.5 }} data-vooruitblik>
+            {d.vooruitblik.zin}
+          </div>
+        </Regel>
+      )}
+
+      {/* De rekening, als er een openstaat. Dit is de Rekenmeester: niet
+          advies over één doel, maar wat het ene doel het andere kost. */}
+      {d.rekenmeester.rekening && (
+        <Regel label="Wat dit je kost" kleur="var(--rust)">
+          <div style={{ fontSize: 11.5, lineHeight: 1.5 }} data-rekening>
+            {d.rekenmeester.rekening}
+          </div>
+        </Regel>
+      )}
+
+      {/* ── De avondtik ──────────────────────────────────────────
+          Eén getal, verder niets. Zij staat 's avonds rond de tien van
+          de honderd; dan is elke extra handeling er één te veel. */}
+      {vragen.avond && (
+        <Regel label="Vanavond" kleur="var(--clay)">
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <input type="number" inputMode="numeric" min="0" max="100"
+              defaultValue={dag.batterij != null ? String(dag.batterij) : ''}
+              onBlur={e => {
+                const v = parseInt(e.target.value, 10);
+                if (!Number.isNaN(v) && v >= 0 && v <= 100) zet(VELDEN.BATTERIJ, v);
+              }}
+              data-batterij placeholder="0–100"
+              style={{ width: 100, padding: '10px 12px', fontSize: 18,
+                fontWeight: 800, textAlign: 'center',
+                border: '1px solid var(--border)', borderRadius: 8 }} />
+            <span style={{ fontSize: 11, color: 'var(--ghost)' }}>
+              {dag.batterij != null ? `✓ ${dag.batterij} bewaard`
+                : 'hoeveel batterij had je over'}
+              {bezig ? ' · opslaan…' : ''}
+            </span>
+          </div>
+        </Regel>
+      )}
+
+      {/* ── Waarom staat dit hier ────────────────────────────────
+          Zij vroeg de coach te laten bepalen wat haar het meest helpt.
+          Dat mag alleen als de regel zichtbaar is: anders is het een
+          zwarte doos, en een zwarte doos geloof je niet twee keer. */}
+      <button type="button" onClick={() => setUitleg(v => !v)}
+        data-waaromdit={uitleg ? 'open' : 'dicht'}
+        style={{ background: 'none', border: 'none', padding: 0,
+          color: 'var(--sage)', fontSize: 11, fontWeight: 700,
+          cursor: 'pointer' }}>
+        {uitleg ? '▾ waarom staat dit hier' : '▸ waarom staat dit hier'}
+      </button>
+      {uitleg && (
+        <div style={{ marginTop: 6, fontSize: 10.5, lineHeight: 1.6,
+          color: 'var(--sub)' }} data-regeluitleg>
+          <div style={{ marginBottom: 6 }}>
+            De coach loopt elke dag deze vier vragen af en stopt bij de eerste
+            die iets oplevert. Vandaag was dat vraag {d.voorstel.regel || '—'}.
+          </div>
+          <ol style={{ margin: 0, paddingLeft: 16 }}>
+            {REGEL.map(r => (
+              <li key={r.nr} style={{ marginBottom: 2,
+                fontWeight: r.nr === d.voorstel.regel ? 800 : 400,
+                color: r.nr === d.voorstel.regel ? 'var(--ink)' : 'var(--sub)' }}>
+                {r.vraag} <span style={{ color: 'var(--ghost)' }}>{r.uitleg}</span>
+              </li>
+            ))}
+          </ol>
+          {!d.poort.open && (
+            <div style={{ marginTop: 6 }}>{d.poort.kop}</div>
+          )}
+        </div>
+      )}
+
+    </div>
+  );
+}

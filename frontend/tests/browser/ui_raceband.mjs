@@ -87,7 +87,7 @@ const klik = async t => page.evaluate(x => {
     .find(e => re.test(e.textContent.trim()) && e.offsetHeight > 0);
   el?.click(); return !!el;
 }, t);
-await klik('Ameland');
+await klik('Race');
 await page.waitForTimeout(1400);
 
 S('1 · De kaart komt uit de band en niet uit de tijdrit');

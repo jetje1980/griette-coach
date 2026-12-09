@@ -73,7 +73,7 @@ const klik = async t => page.evaluate(x => {
   el?.click(); return !!el;
 }, t);
 
-ok('er is een tabblad Ameland', await klik('Ameland'), 'tabblad niet gevonden');
+ok('er is een tabblad Race', await klik('Race'), 'tabblad niet gevonden');
 await page.waitForTimeout(1200);
 await page.waitForSelector('[data-raceplan]', { timeout: 8000 }).catch(() => {});
 
