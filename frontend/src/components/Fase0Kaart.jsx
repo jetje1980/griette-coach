@@ -18,7 +18,7 @@
 //   werkelijkheid 15 van 48 was. Allebei had ik niet mogen uitspreken.
 
 import React, { useState, useEffect } from 'react';
-import { VELDEN, ALLEEN_OPTIES, AFSPRAAK_OPTIES, fase0Dag, energieBeeld }
+import { VELDEN, ALLEEN_OPTIES, AFSPRAAK_OPTIES, fase0Dag, energieBeeld, watVragen }
   from '../fase0';
 
 function Knoppen({ opties, waarde, onKies, breed = false }) {
@@ -69,13 +69,51 @@ export default function Fase0Kaart({ log, logs = {}, saveField, currentDate }) {
   const beeld = energieBeeld({ currentDate, logs });
   const hint = ALLEEN_OPTIES.find(o => o.waarde === dag.alleen)?.hint;
 
+  // ── De kaart verandert van vorm met het uur ───────────────────
+  //
+  // Zij koos gesplitst, met een hele kleine avondtik. 's Avonds staat ze
+  // rond de tien van de honderd; dan is één getal het maximum. Zie
+  // watVragen() in fase0.js.
+  const nuDatum = new Date();
+  const p = n => String(n).padStart(2, '0');
+  const vandaagStr = `${nuDatum.getFullYear()}-${p(nuDatum.getMonth() + 1)}-${p(nuDatum.getDate())}`;
+  const vragen = watVragen({ dag, isVandaag: currentDate === vandaagStr });
+
   return (
     <div className="os-card" style={{ marginBottom: 12 }} data-fase0>
       <div className="card-header">
         <div className="card-accent" style={{ background: 'var(--clay)' }} />
         <div className="card-title">Waar gaat je energie heen</div>
       </div>
-      <div className="card-body">
+      <div className="card-body" data-fase0-vorm={vragen.vorm}>
+
+        {vragen.vorm === 'alleen-avond' ? (
+          <>
+            <div style={{ fontSize: 11.5, color: 'var(--sub)', lineHeight: 1.5,
+              marginBottom: 8 }}>
+              Eén ding nog: hoeveel batterij had je over vandaag?
+            </div>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <input type="number" inputMode="numeric" min="0" max="100"
+                value={batterij} onChange={e => setBatterij(e.target.value)}
+                onBlur={bewaarBatterij} data-fase0-batterij
+                placeholder="0–100" autoComplete="off"
+                style={{ width: 110, padding: '11px 14px', fontSize: 20,
+                  fontWeight: 800, textAlign: 'center',
+                  border: '1px solid var(--border)', borderRadius: 9 }} />
+              <span style={{ fontSize: 11, color: 'var(--ghost)' }}>
+                {dag.batterij != null ? `✓ ${dag.batterij} bewaard` : 'van de 100'}
+                {bezig ? ' · opslaan…' : ''}
+              </span>
+            </div>
+            <div style={{ fontSize: 10, color: 'var(--ghost)', marginTop: 6 }}>
+              Vanochtend stond er al: {ALLEEN_OPTIES.find(o => o.waarde === dag.alleen)?.label}
+              {dag.afspraken != null
+                ? `, ${AFSPRAAK_OPTIES.find(o => o.waarde === dag.afspraken)?.label} afspraken`
+                : ''}.
+            </div>
+          </>
+        ) : (<>
 
         <div style={{ fontSize: 11, color: 'var(--sub)', lineHeight: 1.5,
           marginBottom: 10 }}>
@@ -102,6 +140,10 @@ export default function Fase0Kaart({ log, logs = {}, saveField, currentDate }) {
         <Knoppen opties={AFSPRAAK_OPTIES} waarde={dag.afspraken} breed
           onKies={v => zet(VELDEN.AFSPRAKEN, v)} />
 
+        {/* Overdag geen batterijveld: dat getal bestaat dan nog niet, en
+            een leeg vak dat je niet kunt invullen leest als een gemiste
+            taak. */}
+        {vragen.avond && (<>
         <div style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 700,
           textTransform: 'uppercase', letterSpacing: '0.4px',
           margin: '12px 0 4px' }}>
@@ -121,6 +163,9 @@ export default function Fase0Kaart({ log, logs = {}, saveField, currentDate }) {
             {bezig ? ' · opslaan…' : ''}
           </span>
         </div>
+
+        </>)}
+        </>)}
 
         {/* ── De teller loopt op ──────────────────────────────────
             Niet "x van de 28". Wat er staat, staat er. */}

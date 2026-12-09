@@ -53,6 +53,36 @@ export const AFSPRAAK_OPTIES = [
 export const FASE0_START = '2026-12-09';
 export const FASE0_WEKEN = 4;
 
+// ── Wanneer vraag je wat ─────────────────────────────────────────
+//
+// Zij koos gesplitst: 's ochtends de twee dingen die ze dan al weet, 's
+// avonds alleen het getal. En die avondtik moet heel klein zijn.
+//
+// Dat is geen cosmetiek. Haar batterij eindigt in de buurt van tien van
+// de honderd; op dat punt is elke extra handeling er één te veel, en
+// haar eigen patroon is dat tweede momenten sneuvelen. Dus verandert de
+// kaart van vorm met het uur: overdag staan er twee vragen en geen
+// invoerveld, 's avonds staat er één getal en verder niets.
+export const AVOND_VANAF = 18;
+
+export function isAvond(nu = new Date()) {
+  return nu.getHours() >= AVOND_VANAF;
+}
+
+// Wat er nú gevraagd moet worden. Een dag uit het verleden toont alles,
+// want dan is er geen moment meer om te splitsen.
+export function watVragen({ dag, nu = new Date(), isVandaag = true }) {
+  if (!isVandaag) return { ochtend: true, avond: true, vorm: 'alles' };
+  const avond = isAvond(nu);
+  const ochtendKlaar = dag.alleen != null && dag.afspraken != null;
+  // 's Avonds alleen het getal — tenzij de ochtendvragen nog openstaan,
+  // want die kwijtraken is erger dan één scherm extra.
+  if (avond && ochtendKlaar) return { ochtend: false, avond: true, vorm: 'alleen-avond' };
+  if (avond) return { ochtend: true, avond: true, vorm: 'alles' };
+  // Overdag geen batterijveld: dat getal bestaat nog niet.
+  return { ochtend: true, avond: false, vorm: 'alleen-ochtend' };
+}
+
 export function fase0Dag(datum, logs = {}) {
   const log = logs?.[datum] || {};
   return {
