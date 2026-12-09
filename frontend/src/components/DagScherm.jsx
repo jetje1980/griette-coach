@@ -21,6 +21,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { coachVandaag, WAAROM_OPTIES, REGEL } from '../coachRollen';
+import { groeneDag } from '../groenedag';
 import { VELDEN, ALLEEN_OPTIES, AFSPRAAK_OPTIES } from '../fase0';
 import { todayLocal } from '../datetime';
 
@@ -66,6 +67,9 @@ export default function DagScherm({ logs = {}, currentDate = todayLocal(),
 
   const d = useMemo(() => coachVandaag({ currentDate, logs }),
     [currentDate, logs]);
+  const groen = useMemo(() => groeneDag({ currentDate, logs }),
+    [currentDate, logs]);
+  const [gewicht, setGewicht] = useState('');
 
   const dag = d.fase0.dag;
   const vragen = d.fase0.vragen;
@@ -76,8 +80,73 @@ export default function DagScherm({ logs = {}, currentDate = todayLocal(),
     try { await saveField(veld, waarde); } finally { setBezig(null); }
   }
 
+  async function bewaarGewicht() {
+    const v = parseFloat(String(gewicht).replace(',', '.'));
+    if (Number.isNaN(v) || v < 35 || v > 150) return;
+    await zet('weight', v);
+    setGewicht('');
+  }
+
+  const alGewogen = logs?.[currentDate]?.weight != null;
+
   return (
     <div data-dagscherm>
+
+      {/* ── De groene dag ────────────────────────────────────────
+          Bovenaan, want dit is het enige mechanisme dat zij aantoonbaar
+          volhoudt — en de bodem is met opzet laag: één meting. Een
+          groene dag die beweging vraagt breekt ze in week één. */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10,
+        padding: '10px 12px', marginBottom: 12, borderRadius: 10,
+        background: groen.groen ? 'var(--sage)' : 'var(--wash)',
+        color: groen.groen ? '#fff' : 'var(--ink)',
+        border: `1px solid ${groen.groen ? 'var(--sage)' : 'var(--border)'}` }}
+      data-groen={groen.groen ? '1' : '0'} data-reeks={groen.reeks}>
+        <div style={{ fontSize: 22 }}>{groen.groen ? '✓' : '○'}</div>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: 13, fontWeight: 800 }}>{groen.kop}</div>
+          {(groen.hoe || groen.coulance) && (
+            <div style={{ fontSize: 10.5, opacity: 0.85, marginTop: 1 }}>
+              {groen.hoe || groen.coulance}
+            </div>
+          )}
+        </div>
+        {/* De reeks als rij stippen. Veertien dagen, geen getallen —
+            zien dat het doorloopt werkt bij haar beter dan een teller. */}
+        <div style={{ display: 'flex', gap: 2 }}>
+          {groen.dagen.map(x => (
+            <span key={x.datum} title={x.datum}
+              style={{ width: 5, height: 14, borderRadius: 2,
+                background: x.groen
+                  ? (groen.groen ? 'rgba(255,255,255,.85)' : 'var(--sage)')
+                  : (groen.groen ? 'rgba(255,255,255,.3)' : 'var(--border)') }} />
+          ))}
+        </div>
+      </div>
+
+      {/* ── Wegen ────────────────────────────────────────────────
+          Haar ochtendritueel, en het staat bovenaan omdat ze het zonder
+          zien laat hangen. Het getal van vandaag is het ritueel; de
+          zevendaagse lijn op Lijn is het oordeel. */}
+      {!alGewogen ? (
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center',
+          marginBottom: 14 }}>
+          <input type="text" inputMode="decimal" data-gewicht
+            value={gewicht} onChange={e => setGewicht(e.target.value)}
+            onBlur={bewaarGewicht} placeholder="kg"
+            style={{ width: 86, padding: '9px 12px', fontSize: 17,
+              fontWeight: 800, textAlign: 'center',
+              border: '1px solid var(--border)', borderRadius: 8 }} />
+          <span style={{ fontSize: 11, color: 'var(--ghost)' }}>
+            wegen — één getal, meer niet
+          </span>
+        </div>
+      ) : (
+        <div style={{ fontSize: 11, color: 'var(--ghost)', marginBottom: 14 }}
+          data-gewogen={logs[currentDate].weight}>
+          ✓ {String(logs[currentDate].weight).replace('.', ',')} kg
+        </div>
+      )}
 
       {/* ── 1. De bodem ──────────────────────────────────────────
           Wat er vandaag minimaal moet, en dat moet haalbaar zijn op
