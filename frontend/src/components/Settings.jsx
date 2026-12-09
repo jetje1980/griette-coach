@@ -10,6 +10,7 @@ import { loadHrModel, saveHrModel, easyCeilingLine } from '../hrModel';
 import { loadBuildThrough, saveBuildThrough } from '../strategy';
 import { saveGoal } from '../goals';
 import { todayLocal } from '../datetime';
+import { exporteerAlles, bewaarZip } from '../exportAlles';
 
 const FOOD_PREF_KEY = 'gc_food_prefs';
 
@@ -52,7 +53,32 @@ function loadPrefs() {
 
 function DataPortability() {
   const [importStatus, setImportStatus] = useState(null);
+  const [bezig, setBezig] = useState(null);
+  const [klaar, setKlaar] = useState(null);
   const fileRef = useRef(null);
+
+  // ── De volledige backup ───────────────────────────────────────
+  //
+  // De knop hieronder downloadde alleen localStorage. Dat is je
+  // dagboeken en je trainingen, maar niet je foto's — en die zijn het
+  // onvervangbaarst. Ze staan achter een policy die alleen jou als
+  // ingelogde eigenaar laat lezen, dus kan niemand anders ze voor je
+  // ophalen: niet de coach, niet een script op een server. Alleen deze
+  // browser, hier, nu jij ingelogd bent.
+  async function volledigeBackup() {
+    setKlaar(null);
+    setBezig({ stap: 'Starten', klaar: 0, totaal: 1 });
+    try {
+      const uit = await exporteerAlles({ onVoortgang: setBezig });
+      bewaarZip(uit.blob);
+      setKlaar(`✓ ${uit.aantalBestanden} bestanden, waarvan ${uit.aantalFotos} foto's `
+        + `· ${(uit.bytes / 1024 / 1024).toFixed(1)} MB`);
+    } catch (e) {
+      setKlaar(`Mislukt: ${String(e?.message || e).slice(0, 120)}`);
+    } finally {
+      setBezig(null);
+    }
+  }
 
   function exportData() {
     const data = {};
@@ -106,11 +132,37 @@ function DataPortability() {
       </div>
       <div className="card-body">
         <div style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 10, lineHeight: 1.6 }}>
-          Download alle daglogboek-data als JSON-bestand, of herstel vanuit een eerder backup-bestand.
+          <strong style={{ color: 'var(--ink)' }}>Volledige backup</strong> pakt alles
+          in één zip: je dagboeken, je trainingen met alle blokken, je foto's en een
+          tijdlijn van wanneer wat gebeurde. De foto's worden ontdubbeld — in de opslag
+          staat dezelfde opname vaak tientallen keren.
+        </div>
+        <button className="btn btn-sage" style={{ width: '100%', marginBottom: 6 }}
+          onClick={volledigeBackup} disabled={!!bezig}>
+          {bezig
+            ? `${bezig.stap}… ${bezig.totaal > 1 ? `${bezig.klaar}/${bezig.totaal}` : ''}`
+            : '📦 Volledige backup (met foto\'s)'}
+        </button>
+        {bezig && bezig.totaal > 1 && (
+          <div style={{ height: 3, background: 'var(--border)', borderRadius: 2,
+            marginBottom: 8, overflow: 'hidden' }}>
+            <div style={{ height: '100%', background: 'var(--sage)',
+              width: `${Math.round((bezig.klaar / bezig.totaal) * 100)}%`,
+              transition: 'width .2s' }} />
+          </div>
+        )}
+        {klaar && (
+          <div style={{ marginTop: 2, marginBottom: 8, fontSize: 11, fontWeight: 600,
+            color: klaar.startsWith('✓') ? 'var(--sage)' : 'var(--alert)' }}>
+            {klaar}
+          </div>
+        )}
+        <div style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 10, lineHeight: 1.6 }}>
+          Alleen de gegevens, zonder foto's — en terugzetten vanuit zo'n bestand:
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
-          <button className="btn btn-sage" style={{ flex: 1 }} onClick={exportData}>
-            📥 Download backup
+          <button className="btn btn-ghost" style={{ flex: 1 }} onClick={exportData}>
+            📥 Alleen gegevens
           </button>
           <button className="btn btn-ghost" style={{ flex: 1 }} onClick={() => fileRef.current?.click()}>
             📂 Herstel backup
