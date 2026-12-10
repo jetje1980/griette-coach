@@ -91,7 +91,7 @@ const blokMinuten = (t) => {
   return c ? parseFloat(c[1].replace(',', '.')) : null;
 };
 
-ok('het Race-tabblad staat er bij een race binnen zes weken', await klik('Race'));
+ok('het Plan-tabblad staat er bij een race binnen zes weken', await klik('Plan'));
 await page.waitForTimeout(1500);
 const kaarten = await dagkaarten();
 const loop = eersteLoop(kaarten);
@@ -136,7 +136,7 @@ await page.addInitScript((race) => {
 }, addDays(TODAY, 5));
 await page.reload({ waitUntil: 'networkidle' });
 await page.waitForTimeout(1500);
-await klik('Race');await page.waitForTimeout(1500);
+await klik('Plan');await page.waitForTimeout(1500);
 const taper = (await dagkaarten()).filter(k => k.datum >= TODAY);
 const taperLopen = taper.filter(k => k.soort === 'run' || k.soort === 'losmaken');
 for (const k of taperLopen) console.log(`  taper    : ${k.datum} ${k.soort} — ${k.tekst.slice(40, 150)}`);
