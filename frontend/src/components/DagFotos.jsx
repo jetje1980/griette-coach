@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { photoStore, DAILY_TYPES, DAILY_LABELS } from '../photoStore';
+import { photoStore, DAILY_TYPES, DAILY_LABELS, fotoUrl } from '../photoStore';
 import { downscaleForStorage } from '../imageDownscale';
 import { markPhoto } from '../challenge75';
 
@@ -34,11 +34,25 @@ export default function DagFotos({ date, dayNr, onChanged, uitleg = null }) {
   const [bezig, setBezig] = useState(null);
   const [melding, setMelding] = useState('');
 
+  // ── De foto zelf, niet alleen een vinkje ────────────────────
+  //
+  // Hier stond een ✓ bij een gevulde plek en verder niets. Zij meldde
+  // "er worden geen foto's getoond, ook niet op tab vandaag" — en dat
+  // klopte twee keer: de bron was kapot (zie fotoUrl in photoStore), én
+  // er was op deze kaart sowieso geen beeld om te tonen.
+  //
+  // Een foto die je net gemaakt hebt en niet terugziet, voelt als een
+  // foto die niet is opgeslagen.
+  const [beelden, setBeelden] = useState({});
+
   const laden = useCallback(() => {
     photoStore.getDaily?.()
-      .then(l => setAanwezig(new Set((l || [])
-        .filter(p => p.date === date).map(p => p.type))))
-      .catch(() => setAanwezig(new Set()));
+      .then(l => {
+        const vanVandaag = (l || []).filter(p => p.date === date);
+        setAanwezig(new Set(vanVandaag.map(p => p.type)));
+        setBeelden(Object.fromEntries(vanVandaag.map(p => [p.type, p])));
+      })
+      .catch(() => { setAanwezig(new Set()); setBeelden({}); });
   }, [date]);
   useEffect(() => { laden(); setMelding(''); }, [laden]);
 
@@ -76,10 +90,17 @@ export default function DagFotos({ date, dayNr, onChanged, uitleg = null }) {
           return (
             <label key={type} data-dagfoto={type}
               data-dagfoto-staat={staat ? 'ja' : 'nee'}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 5,
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6,
                 fontSize: 11.5, cursor: 'pointer', fontWeight: 600,
                 color: staat ? 'var(--sage)' : 'var(--gold)' }}>
-              {staat ? '✓' : '📷'} {DAILY_LABELS[type]}
+              {staat && beelden[type] ? (
+                <img src={fotoUrl(beelden[type])} alt={DAILY_LABELS[type]}
+                  data-dagfoto-beeld={type}
+                  style={{ width: 38, height: 48, objectFit: 'cover',
+                    borderRadius: 6, display: 'block',
+                    border: '1px solid var(--border)' }} />
+              ) : (staat ? '✓' : '📷')}
+              {DAILY_LABELS[type]}
               <span style={{ fontWeight: 400, color: 'var(--ghost)', fontSize: 10.5 }}>
                 {bezig === type ? 'bezig…' : staat ? '(vervangen)' : '(toevoegen)'}
               </span>

@@ -654,6 +654,36 @@ export const photoStore = {
   },
 };
 
+// ── Van een opgeslagen foto naar iets dat een <img> kan tonen ───
+//
+// WAT ER MIS WAS, EN WAAROM HET ZO LANG DUURDE
+//
+// In de opslag staat de base64 kaal: zonder het `data:image/jpeg;base64,`
+// ervoor. Dat is een bewuste keuze — zo past er meer in IndexedDB en is
+// het precies wat de cloud teruggeeft.
+//
+// Maar een <img src="/9j/4AAQSkZJRgABAQ..."> is geen afbeelding. De
+// browser leest dat als een relatief pad, zoekt een bestand met die naam,
+// vindt niets, en toont een leeg vakje. Geen foutmelding, geen rode kruis
+// op de meeste telefoons: gewoon niets.
+//
+// De oudere schermen (DailyFeed, FotoVergelijk) bouwden die voorvoegsel-
+// regel zelf, elk apart. Elke nieuwe kaart die ik erbij bouwde, deed dat
+// niet — en toonde dus niets, op elk tabblad, met een opslag vol foto's.
+//
+// Mijn eigen browsertest keurde het goed omdat hij <img>-elementen telde
+// en niet of er een plaatje in zat. Die test is nu aangepast: hij kijkt
+// naar naturalWidth.
+//
+// Eén functie dus, en elk scherm gebruikt deze.
+export function fotoUrl(foto) {
+  if (!foto?.base64) return null;
+  // Al een volledige data-URL (oudere records, of een foto die net van
+  // een bestand komt): dan niet nog een keer ervoor plakken.
+  if (foto.base64.startsWith('data:')) return foto.base64;
+  return `data:${foto.mimeType || 'image/jpeg'};base64,${foto.base64}`;
+}
+
 // ── Wat er bij het laatste ophalen gebeurde ─────────────────────
 //
 // Het scherm leest dit om te kunnen zeggen waarom er niets staat. Zonder

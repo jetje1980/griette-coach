@@ -11,7 +11,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { loadKoelkast, voegToe, verwijder, perThema, THEMAS, FOTO_TYPE }
   from '../koelkast';
-import { photoStore } from '../photoStore';
+import { photoStore, fotoUrl } from '../photoStore';
 import { downscaleForStorage } from '../imageDownscale';
 import { todayLocal } from '../datetime';
 
@@ -100,7 +100,7 @@ export default function Koelkast({ currentDate, onChanged }) {
                     border: '1px solid var(--border)',
                     background: foto ? 'transparent' : 'var(--bg)' }}>
                   {foto && (
-                    <img src={foto.base64} alt="" data-koelkast-foto
+                    <img src={fotoUrl(foto)} alt="" data-koelkast-foto
                       style={{ width: 94, height: 118, objectFit: 'cover',
                         display: 'block' }} />
                   )}

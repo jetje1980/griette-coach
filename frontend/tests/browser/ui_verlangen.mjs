@@ -40,6 +40,37 @@ for (let i = 0; i < 40; i++) {
 vol.gc_lichaamsdoel = JSON.stringify({ doelKg: 62, lengteCm: 170,
   dijCm: 52, armCm: 27 });
 
+// Een echte 1x1 JPEG, zodat naturalWidth iets kan worden.
+const JPEG = '/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNCwsLDBkSEw8UHRof'
+  + 'Hh0aHBwcJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPDcjNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIy'
+  + 'MjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAABAAED'
+  + 'ASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUF'
+  + 'BAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0'
+  + 'NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKj'
+  + 'pKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/9oA'
+  + 'DAMBAAIRAxEAPwD3+iiigD//2Q==';
+
+async function zetFotos(page) {
+  await page.evaluate(async (jpeg) => {
+    const db = await new Promise((res, rej) => {
+      const r = indexedDB.open('gc_photos');
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+    const rijen = [];
+    for (const [datum, soorten] of [['2026-06-06', ['voor']], ['2026-11-09', ['voor']]]) {
+      for (const type of soorten) {
+        rijen.push({ id: `${datum}_${type}`, photoId: 'x', date: datum, type,
+          base64: jpeg, mimeType: 'image/jpeg', savedAt: `${datum}T08:00:00Z` });
+      }
+    }
+    await new Promise((res, rej) => {
+      const tx = db.transaction('photos', 'readwrite');
+      for (const r of rijen) tx.objectStore('photos').put(r);
+      tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+    });
+  }, JPEG);
+}
+
 async function open(seed) {
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   const page = await b.newPage({ viewport: { width: 390, height: 844 } });
@@ -107,6 +138,23 @@ const { b, page, errors } = await open(vol);
   const tekst = await page.textContent('[data-futureself]');
   ok('geen tekort in de tekst', !/te gaan|achterstand|je moet/i.test(tekst || ''),
     tekst?.slice(0, 160));
+
+  // ── En het beeld ────────────────────────────────────────────
+  // Deze kaart is uitdrukkelijk fotografisch bedoeld. Een <img> die er
+  // staat maar niets laadt, is precies de fout die hier eerder zat: de
+  // kale base64 werd als src gebruikt, en dat is voor de browser een
+  // bestandsnaam. Dus niet tellen maar meten.
+  await zetFotos(page);
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(2200);
+  const beeld = await page.evaluate(() => {
+    const i = document.querySelector('[data-futureself] img');
+    return i ? { w: i.naturalWidth, src: String(i.currentSrc || i.src).slice(0, 24) }
+      : null;
+  });
+  ok('met haar eigen foto erin', !!beeld && beeld.w > 0, JSON.stringify(beeld));
+  ok('en die foto is een data-URL',
+    !!beeld && beeld.src.startsWith('data:image'), JSON.stringify(beeld));
 }
 
 // ── 3 · Mijn Ritme ──────────────────────────────────────────────

@@ -85,6 +85,35 @@ const dagtekst = await page.textContent('[data-dagfotokaart]');
 ok('zonder teller of achterstand op Vandaag',
   !/van 75|\d+ van \d+/.test(dagtekst || ''), dagtekst?.slice(0, 120));
 
+// ── 1b · En een gemaakte dagfoto is ook te zien ─────────────
+// Een vinkje is geen foto. Zij meldde dat er op Vandaag niets te zien
+// was, en dat klopte: deze kaart toonde alleen een ✓.
+await page.evaluate(async (jpeg) => {
+  const db = await new Promise((res, rej) => {
+    const r = indexedDB.open('gc_photos');
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+  const vandaag = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam',
+    year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  await new Promise((res, rej) => {
+    const tx = db.transaction('photos', 'readwrite');
+    tx.objectStore('photos').put({ id: `${vandaag}_dag`, photoId: 'y',
+      date: vandaag, type: 'dag', base64: jpeg, mimeType: 'image/jpeg',
+      savedAt: `${vandaag}T08:00:00Z` });
+    tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+  });
+}, JPEG);
+await page.reload({ waitUntil: 'networkidle' });
+await page.waitForTimeout(2000);
+const dagbeeld = await page.evaluate(() => {
+  const i = document.querySelector('[data-dagfotokaart] img[data-dagfoto-beeld]');
+  return i ? { w: i.naturalWidth, src: String(i.currentSrc || i.src).slice(0, 24) } : null;
+});
+ok('de foto van vandaag is zichtbaar op Vandaag',
+  !!dagbeeld && dagbeeld.w > 0, JSON.stringify(dagbeeld));
+ok('en het is een data-URL',
+  !!dagbeeld && dagbeeld.src.startsWith('data:image'), JSON.stringify(dagbeeld));
+
 // ── 2 · De wekelijkse progressiefoto's staan op Lijn ─────────
 console.log('\n── 2 · De wekelijkse progressiefoto\'s ──');
 await klik('Lijn'); await page.waitForTimeout(1600);
@@ -138,9 +167,26 @@ await klik('Lijn'); await page.waitForTimeout(1800);
 ok('de vergelijkingskaart staat er nu',
   await page.locator('[data-paneel-fotos]').count() === 1,
   String(await page.locator('[data-paneel-fotos]').count()));
-ok('met twee echte afbeeldingen',
+ok('met twee afbeeldingselementen',
   await page.locator('[data-paneel-fotos] img').count() === 2,
   String(await page.locator('[data-paneel-fotos] img').count()));
+// ── En of er ook echt een plaatje in zit ─────────────────────
+// Hier stond alleen de telling hierboven, en die keurde maandenlang een
+// scherm goed waarop geen enkele foto zichtbaar was: de <img> stond er
+// wel, maar met de kale base64 als src. Dat is voor de browser een
+// bestandsnaam, geen afbeelding — hij zoekt het bestand, vindt niets, en
+// toont een leeg vakje zonder foutmelding.
+// naturalWidth is nul zolang er niets geladen is. Dit is het verschil
+// tussen "de kaart staat er" en "je ziet je foto".
+await page.waitForTimeout(800);
+const geladen = await page.evaluate(() =>
+  [...document.querySelectorAll('[data-paneel-fotos] img')]
+    .map(i => ({ w: i.naturalWidth, src: String(i.currentSrc || i.src).slice(0, 24) })));
+ok('en die afbeeldingen zijn echt geladen',
+  geladen.length === 2 && geladen.every(g => g.w > 0),
+  JSON.stringify(geladen));
+ok('de bron is een data-URL en geen kale base64',
+  geladen.every(g => g.src.startsWith('data:image')), JSON.stringify(geladen));
 ok('en de lege kaart is weg',
   await page.locator('[data-paneel-fotos-leeg]').count() === 0);
 ok('de invoerplek blijft bestaan naast de vergelijking',

@@ -32,7 +32,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { futureSelf } from '../futureself';
 import { loadDoelfoto } from '../streefbeeld';
-import { photoStore } from '../photoStore';
+import { photoStore, fotoUrl } from '../photoStore';
 import { loadRaceGoals } from '../raceGoalModel';
 import { loadDoel } from '../lichaamsdoel';
 import { vandaag as kiesKoelkast, FOTO_TYPE, THEMA } from '../koelkast';
@@ -133,7 +133,7 @@ export default function FutureSelf({ currentDate, logs, fotoTick = 0 }) {
       }}>
       {beeld && (
         <>
-          <img src={beeld.base64} alt=""
+          <img src={fotoUrl(beeld)} alt=""
             data-futureself-beeld={beeld.date || ''}
             style={{ width: '100%', height: 260, objectFit: 'cover',
               display: 'block' }} />

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { photoStore, DAILY_TYPE, DAILY_LABELS } from '../photoStore';
+import { photoStore, DAILY_TYPE, DAILY_LABELS, fotoUrl } from '../photoStore';
 import { challengeStatus, dayNumber, loadChallenge } from '../challenge75';
 import { phaseForDay } from '../data/challenge75';
 import { todayLocal, formatNLLong } from '../datetime';
@@ -111,7 +111,7 @@ export default function DailyFeed({ currentDate = todayLocal(), refreshKey = 0 }
                   marginBottom: 3 }}>
                   {i === 0 ? 'Dag' : 'Dag'} {f.day} · {f.date.slice(5)}
                 </div>
-                <img src={`data:${f.mimeType};base64,${f.base64}`}
+                <img src={fotoUrl(f)}
                   alt={`dag ${f.day}`}
                   style={{ width: '100%', borderRadius: 6, display: 'block' }} />
               </div>
@@ -141,7 +141,7 @@ export default function DailyFeed({ currentDate = todayLocal(), refreshKey = 0 }
               <div key={`${f.date}_${f.type}`} onClick={() => setGroot(f)}
                 data-feed-foto={f.day} data-feed-plek={f.type}
                 style={{ cursor: 'pointer', position: 'relative' }}>
-                <img src={`data:${f.mimeType};base64,${f.base64}`} alt={`dag ${f.day}`}
+                <img src={fotoUrl(f)} alt={`dag ${f.day}`}
                   loading="lazy"
                   style={{ width: '100%', aspectRatio: '3/4', objectFit: 'cover',
                     borderRadius: 6, display: 'block' }} />
@@ -177,7 +177,7 @@ export default function DailyFeed({ currentDate = todayLocal(), refreshKey = 0 }
           style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.9)', zIndex: 100,
             display: 'flex', flexDirection: 'column', alignItems: 'center',
             justifyContent: 'center', padding: 16 }}>
-          <img src={`data:${groot.mimeType};base64,${groot.base64}`} alt={`dag ${groot.day}`}
+          <img src={fotoUrl(groot)} alt={`dag ${groot.day}`}
             style={{ maxWidth: '100%', maxHeight: '80vh', borderRadius: 8 }} />
           <div style={{ color: '#fff', fontSize: 13, fontWeight: 700, marginTop: 10 }}>
             Dag {groot.day} · {formatNLLong(groot.date)} · {DAILY_LABELS[groot.type] || groot.type}

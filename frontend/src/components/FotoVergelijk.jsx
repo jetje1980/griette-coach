@@ -26,7 +26,7 @@
 // ─────────────────────────────────────────────────────────────────
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { photoStore, DAILY_LABELS } from '../photoStore';
+import { photoStore, DAILY_LABELS, fotoUrl } from '../photoStore';
 import { loadChallenge } from '../challenge75';
 import { ANALYSIS_FIELDS, comparability, loadAnalyses, analysisSchema,
   normalizeAnalysis, saveAnalysis } from '../photoAnalysis';
@@ -226,7 +226,7 @@ export default function FotoVergelijk({ onClose = null }) {
                 style={{ flexShrink: 0, width: 62, padding: 0, cursor: 'pointer',
                   border: aan ? '2px solid var(--sage)' : '1px solid var(--border)',
                   borderRadius: 7, overflow: 'hidden', background: 'none' }}>
-                <img src={`data:${f.mimeType};base64,${f.base64}`} alt={f.date}
+                <img src={fotoUrl(f)} alt={f.date}
                   style={{ width: '100%', height: 78, objectFit: 'cover', display: 'block' }} />
                 <div style={{ fontSize: 8.5, padding: '2px 0',
                   color: aan ? 'var(--sage)' : 'var(--ghost)', fontWeight: 700 }}>
@@ -244,7 +244,7 @@ export default function FotoVergelijk({ onClose = null }) {
             <div style={{ display: 'flex', gap: 8 }}>
               {[eerste, laatste].map((f, i) => (
                 <div key={f.id} style={{ flex: 1 }}>
-                  <img src={`data:${f.mimeType};base64,${f.base64}`} alt={f.date}
+                  <img src={fotoUrl(f)} alt={f.date}
                     style={{ width: '100%', borderRadius: 8, display: 'block' }} />
                   <div style={{ fontSize: 10.5, fontWeight: 700, marginTop: 3 }}>
                     {i === 0 ? 'eerste' : 'laatste'} · {formatNLLong(f.date)}

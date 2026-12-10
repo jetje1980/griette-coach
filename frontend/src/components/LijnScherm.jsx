@@ -24,7 +24,7 @@ import { series, rollingMean, latest } from '../timeline';
 import { slaapWeek } from '../trendalarm';
 import { reeks as groeneReeks } from '../groenedag';
 import { loadChallenge, dayNumber as challengeDag } from '../challenge75';
-import { photoStore, leesFotoStatus, FOTO_STATUS_UITLEG } from '../photoStore';
+import { photoStore, leesFotoStatus, FOTO_STATUS_UITLEG, fotoUrl } from '../photoStore';
 import { streefbeeld, loadDoelfoto, saveDoelfoto } from '../streefbeeld';
 import { maandBeeld, coachRegel, SOORT as MIJLSOORT } from '../mijlpalen';
 import { economyAnalysis } from '../economyAnalysis';
@@ -318,7 +318,7 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
                 nieuwste fotomoment — met de uitnodiging om te kiezen. */}
             {(doelfotoBeeld || fotoPaar?.nieuw) && (
               <div style={{ width: 96, flexShrink: 0 }}>
-                <img src={(doelfotoBeeld || fotoPaar.nieuw).base64}
+                <img src={fotoUrl(doelfotoBeeld || fotoPaar.nieuw)}
                   alt="Jouw streefbeeld"
                   style={{ width: '100%', borderRadius: 8, display: 'block',
                     border: `2px solid ${doelfotoBeeld ? 'var(--gold)' : 'var(--border)'}` }} />
@@ -496,7 +496,7 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
               <div style={{ flex: 1 }}>
                 <div style={{ fontSize: 9, color: 'var(--ghost)', fontWeight: 700,
                   textTransform: 'uppercase', letterSpacing: '0.4px' }}>toen</div>
-                <img src={fotoPaar.oud.base64} alt={`Progressiefoto ${fotoPaar.oud.date}`}
+                <img src={fotoUrl(fotoPaar.oud)} alt={`Progressiefoto ${fotoPaar.oud.date}`}
                   style={{ width: '100%', borderRadius: 8, display: 'block',
                     border: '1px solid var(--border)' }} />
                 <div style={{ fontSize: 10, color: 'var(--sub)' }}>{fotoPaar.oud.date}</div>
@@ -505,7 +505,7 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
             <div style={{ flex: 1 }}>
               <div style={{ fontSize: 9, color: 'var(--ghost)', fontWeight: 700,
                 textTransform: 'uppercase', letterSpacing: '0.4px' }}>nu</div>
-              <img src={fotoPaar.nieuw.base64} alt={`Progressiefoto ${fotoPaar.nieuw.date}`}
+              <img src={fotoUrl(fotoPaar.nieuw)} alt={`Progressiefoto ${fotoPaar.nieuw.date}`}
                 style={{ width: '100%', borderRadius: 8, display: 'block',
                   border: '1px solid var(--border)' }} />
               <div style={{ fontSize: 10, color: 'var(--sub)' }}>{fotoPaar.nieuw.date}</div>
