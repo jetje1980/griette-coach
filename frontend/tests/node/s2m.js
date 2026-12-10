@@ -59,7 +59,14 @@ const DETAILS = {
       ] },
   },
 };
-const TEKSTEN = { teksten: ['Doel: rustige duurtraining...', 'Looptechniek-training...'] };
+// Zoals het er echt in staat: een regel per omschrijving, met een apart
+// veld voor coachopmerkingen. Dit stond hier eerst als kale strings, en
+// daardoor liet de test een leesfout door — het scherm toonde [object
+// Object] zodra de echte teksten erin kwamen.
+const TEKSTEN = { teksten: [
+  { tekst: 'Doel: rustige duurtraining...', coach: null },
+  { tekst: 'Looptechniek-training...', coach: 'Rustig aan de eerste keer.' },
+] };
 
 const zet = () => globalThis.__testStorage.reset({
   [PLAN_KEY]: JSON.stringify(PLAN),
@@ -105,6 +112,13 @@ S('2 · Wat staat er op een dag');
     d.anker === 'hartslag' && d.drempelHr === 148, `${d.anker} / ${d.drempelHr}`);
   ok('en de toelichting van Science2Move staat erbij',
     /rustige duurtraining/.test(d.toelichting || ''), d.toelichting);
+  // Een tekst is een object, geen string: zonder deze controle levert de
+  // lezer het hele object aan het scherm en staat er [object Object].
+  ok('en het is de tekst zelf, niet het hele object',
+    typeof d.toelichting === 'string', typeof d.toelichting);
+  ok('een coachopmerking komt apart mee als die er is',
+    planOp('2026-12-16').toelichtingCoach === 'Rustig aan de eerste keer.',
+    String(planOp('2026-12-16').toelichtingCoach));
 }
 
 {

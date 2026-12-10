@@ -22,6 +22,17 @@
   /* OS design system extras */
   --sub:       #7A6E69;
   --ghost:     rgba(122,110,105,0.45);
+
+  /* ── Twee namen die wél gebruikt werden maar niet bestonden ──
+     Dertien plekken schreven var(--ink) en vijftien var(--clay), zonder
+     dat die ergens gedefinieerd waren. CSS zegt daar niets over: zo'n
+     regel valt stil weg en het element erft de kleur van zijn ouder.
+     Meestal zag dat er net goed genoeg uit om niet op te vallen — en
+     daarom stond het er maandenlang in.
+     --ink is het warme bruin van de tekst, --clay het kleiroze dat de
+     progressiekaarten en de krachtdagen markeert. */
+  --ink:       #2A2520;
+  --clay:      #B85B3E;
   --divide:    #E8E0D6;
   --green:     #4A7C59;
   --green-bg:  rgba(74,124,89,0.1);

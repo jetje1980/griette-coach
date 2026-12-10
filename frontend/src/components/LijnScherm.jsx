@@ -24,7 +24,7 @@ import { series, rollingMean, latest } from '../timeline';
 import { slaapWeek } from '../trendalarm';
 import { reeks as groeneReeks } from '../groenedag';
 import { loadChallenge, dayNumber as challengeDag } from '../challenge75';
-import { photoStore } from '../photoStore';
+import { photoStore, leesFotoStatus, FOTO_STATUS_UITLEG } from '../photoStore';
 import { streefbeeld, loadDoelfoto, saveDoelfoto } from '../streefbeeld';
 import { maandBeeld, coachRegel, SOORT as MIJLSOORT } from '../mijlpalen';
 import { economyAnalysis } from '../economyAnalysis';
@@ -35,6 +35,10 @@ import FotoVergelijk from './FotoVergelijk';
 import RaceGoalEditor from './RaceGoalEditor';
 import Challenge75 from './Challenge75';
 import DailyFeed from './DailyFeed';
+import WeekFotos from './WeekFotos';
+import MijnBewijs from './MijnBewijs';
+import ToenNu from './ToenNu';
+import Koelkast from './Koelkast';
 
 // ── Eén getal, met zijn richting in woorden ─────────────────────
 //
@@ -128,6 +132,10 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
     window.addEventListener('gc-fotos-vernieuwd', opnieuw);
     return () => window.removeEventListener('gc-fotos-vernieuwd', opnieuw);
   }, []);
+  // De uitkomst van het laatste ophalen, zodat een leeg fotoscherm kan
+  // zeggen waarom het leeg is in plaats van alleen leeg te zijn.
+  const [fotoHalen, setFotoHalen] = useState(false);
+  const fotoStatus = useMemo(() => leesFotoStatus(), [fotoTick, fotoHalen]);
   const [doelInvoer, setDoelInvoer] = useState('');
 
   // ── Kom je hier via een knop, dan moet je zien waarvoor je kwam ──
@@ -510,6 +518,55 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
                 + `${fotoPaar.aantal} fotomomenten in totaal.`
               : `Eén fotomoment. Met een tweede wordt dit een vergelijking.`}
           </div>
+          {/* De invoer hoort bij het beeld. Zij vroeg "waar voer ik die in?"
+              en het antwoord was tot nu toe: nergens — zie WeekFotos.jsx. */}
+          <div style={{ marginTop: 10, paddingTop: 8,
+            borderTop: '1px solid var(--border)' }}>
+            <WeekFotos date={currentDate} onChanged={() => setFotoTick(t => t + 1)} />
+          </div>
+        </Kaart>
+      )}
+
+      {/* ── Geen foto's: zeggen waarom ─────────────────────────
+          Zij meldde twee keer "de foto's doen het nog niet". De kaart
+          hierboven verscheen simpelweg niet, en een kaart die er niet is
+          legt niets uit. Nu staat hier het verschil tussen "er zijn geen
+          foto's" en "ik kon er niet bij" — met een knop om het opnieuw te
+          proberen, zodat zij niet afhankelijk is van een herstart. */}
+      {!fotoPaar?.nieuw && (
+        <Kaart titel="Progressie in beeld" kleur="var(--clay)" test="data-paneel-fotos-leeg">
+          <div style={{ fontSize: 11.5, color: 'var(--sub)', lineHeight: 1.5 }}
+            data-fotostatus={fotoStatus?.fout || (fotoStatus ? 'ok' : 'onbekend')}>
+            {fotoStatus?.fout
+              ? (FOTO_STATUS_UITLEG[fotoStatus.fout]
+                || `Je foto's konden niet worden opgehaald (${fotoStatus.fout}).`)
+              : fotoHalen
+                ? 'Bezig met ophalen…'
+                : fotoStatus
+                  ? 'Er staan nog geen progressiefoto’s op dit toestel. '
+                    + 'Twee foto’s maken hiervan een vergelijking.'
+                  : 'Nog niet gekeken of er foto’s in de cloud staan.'}
+          </div>
+          <button type="button" data-fotostatus-opnieuw disabled={fotoHalen}
+            onClick={async () => {
+              setFotoHalen(true);
+              try {
+                await photoStore.restoreFromCloud({ onDag: () => setFotoTick(t => t + 1) });
+              } finally {
+                setFotoHalen(false);
+                setFotoTick(t => t + 1);
+              }
+            }}
+            style={{ marginTop: 8, fontSize: 11, fontWeight: 700, padding: '6px 10px',
+              borderRadius: 8, border: '1px solid var(--border)',
+              background: 'transparent', color: 'var(--ink)',
+              cursor: fotoHalen ? 'default' : 'pointer' }}>
+            {fotoHalen ? 'bezig…' : 'Haal mijn foto’s op'}
+          </button>
+          <div style={{ marginTop: 10, paddingTop: 8,
+            borderTop: '1px solid var(--border)' }}>
+            <WeekFotos date={currentDate} onChanged={() => setFotoTick(t => t + 1)} />
+          </div>
         </Kaart>
       )}
 
@@ -788,6 +845,31 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
           )}
         </Kaart>
       )}
+
+      {/* ── VERLANGEN · Toen & Nu ──────────────────────────────
+          Tegelijk de langetermijnmonitoring waar zij eerder om vroeg:
+          hetzelfde tempo, een stijgende hartslag, over maanden. Dat is
+          het patroon dat in december 2023 begon en pas een jaar later
+          werd opgemerkt. Zie toennu.js. */}
+      <Kaart titel="Toen & nu" kleur="var(--sage)" test="data-lijn-toennu">
+        <ToenNu currentDate={currentDate} logs={logs} />
+      </Kaart>
+
+      {/* ── VERLANGEN · De digitale koelkast ───────────────────
+          Haar eigen beelden en zinnen, per thema. Eén ervan komt elke dag
+          op Vandaag terecht via Future Self. */}
+      <Kaart titel="Mijn koelkast" kleur="var(--gold)" test="data-lijn-koelkast">
+        <Koelkast currentDate={currentDate}
+          onChanged={() => setFotoTick(t => t + 1)} />
+      </Kaart>
+
+      {/* ── VERLANGEN · Mijn Bewijs ────────────────────────────
+          Wat er aantoonbaar gebeurd is, uit haar eigen gegevens, plus wat
+          zij er zelf bij zet. Vier soorten, waarvan er drie géén prestatie
+          zijn — zie bewijs.js voor waarom dat zo moet. */}
+      <Kaart titel="Mijn bewijs" kleur="var(--sage)" test="data-lijn-bewijs">
+        <MijnBewijs currentDate={currentDate} logs={logs} />
+      </Kaart>
 
       {/* ── De mijlpaal ────────────────────────────────────────
           Eén tegelijk, gekozen door de Hoeder. Vier sporen tegelijk in

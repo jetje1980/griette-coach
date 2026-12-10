@@ -56,7 +56,10 @@ export default function DagFotos({ date, dayNr, onChanged, uitleg = null }) {
       onChanged?.();
       setMelding((uit?.ok === false
         ? `${DAILY_LABELS[type]} staat op dit toestel; hij gaat mee zodra er verbinding is.`
-        : `${DAILY_LABELS[type]} van dag ${dayNr} bewaard.`)
+        // Zonder dagnummer is er nog geen reeks. Dan is het "bewaard" en
+        // niet "van dag null bewaard": de foto hoort niet te wachten op
+        // een gestarte uitdaging.
+        : `${DAILY_LABELS[type]}${dayNr != null ? ` van dag ${dayNr}` : ''} bewaard.`)
         + (klein.note ? ` ${klein.note}` : ''));
     } catch {
       setMelding('Die foto kon niet worden gelezen. Probeer een andere.');

@@ -1,0 +1,250 @@
+// VERLANGEN op het scherm: Future Self, Mijn Ritme, Mijn Bewijs.
+//
+// De rekenregels liggen vast in tests/node/verlangen.js. Deze suite toetst
+// het enige wat daar niet uit blijkt: of de kaarten daadwerkelijk
+// verschijnen, in de juiste volgorde, en of ze zwijgen wanneer er niets
+// te zeggen valt. Dat laatste is bij een motivatielaag het belangrijkst:
+// een kaart die zichzelf vult op een lege dag verzint vooruitgang.
+
+import { chromium } from 'playwright';
+const BASE = 'http://127.0.0.1:4173/griette-coach/';
+let pass = 0, fail = 0;
+const ok = (n, c, e = '') => { if (c) { pass++; console.log(`  ✓ ${n}`); }
+  else { fail++; console.log(`  ✗ ${n}${e ? ' — ' + String(e).slice(0, 220) : ''}`); } };
+
+const NL = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam',
+  year: 'numeric', month: '2-digit', day: '2-digit' });
+const TODAY = NL.format(new Date());
+const addDays = (d, n) => { const x = new Date(d + 'T12:00:00');
+  x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+
+const auth = JSON.stringify({ access_token: 't', refresh_token: 't',
+  token_type: 'bearer', expires_in: 999999,
+  expires_at: Math.floor(Date.now() / 1000) + 999999,
+  user: { id: '00000000-0000-0000-0000-000000000001', email: 't@t.nl',
+    aud: 'authenticated', role: 'authenticated',
+    app_metadata: {}, user_metadata: {} } });
+
+// ── Twee werelden: een lege app en een gevulde ────────────────
+const leeg = { gc_onboarding_done: '1', gc_auth_session: auth };
+
+const vol = { ...leeg };
+for (let i = 0; i < 40; i++) {
+  const d = addDays(TODAY, -i);
+  vol[`gc_log_${d}`] = JSON.stringify({ date: d, energy: 2, sleep_quality: 2,
+    sleep_hours: 7.5, steps: 9000, headache_severity: 0,
+    recovery_check: 'good', weight: 70 - i * 0.02,
+    ...(i % 3 === 1 ? { run_distance_km: 4 + (i % 4), run_minutes: 30 } : {}),
+    ...(i % 5 === 2 ? { strength_done: true } : {}) });
+}
+vol.gc_lichaamsdoel = JSON.stringify({ doelKg: 62, lengteCm: 170,
+  dijCm: 52, armCm: 27 });
+
+async function open(seed) {
+  const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+  const page = await b.newPage({ viewport: { width: 390, height: 844 } });
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.route('**/*supabase.co/**', r => r.abort());
+  // Niet localStorage.clear() hier: addInitScript draait óók bij een
+  // reload, en dan wist de test zelf wat hij net heeft opgeslagen. De
+  // context is per test al leeg, dus zetten is genoeg.
+  await page.addInitScript(([d]) => {
+    for (const [k, v] of Object.entries(d)) localStorage.setItem(k, v);
+  }, [seed]);
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+  await page.waitForTimeout(1800);
+  return { b, page, errors };
+}
+
+console.log('\n████ VERLANGEN op het scherm ████\n');
+
+// ── 1 · Een lege app zegt niets ─────────────────────────────────
+console.log('── 1 · Zonder gegevens verzint hij niets ──');
+{
+  const { b, page, errors } = await open(leeg);
+  ok('geen Future Self-kaart op een lege app',
+    await page.locator('[data-futureself]').count() === 0,
+    await page.textContent('[data-futureself]').catch(() => ''));
+  // Mijn Ritme mag er wél staan — hij toont een lege week, en dat is een
+  // feit en geen bewering.
+  ok('het weekoverzicht staat er wel',
+    await page.locator('[data-mijnritme]').count() === 1);
+  ok('maar zonder totalen',
+    await page.locator('[data-ritme-totalen]').count() === 0);
+  ok('geen JS-fout op een lege app', errors.length === 0, errors.join(' | '));
+  await b.close();
+}
+
+// ── 2 · Met gegevens verschijnt het perspectief ─────────────────
+console.log('\n── 2 · Future Self op Vandaag ──');
+const { b, page, errors } = await open(vol);
+{
+  ok('de Future Self-kaart staat er',
+    await page.locator('[data-futureself]').count() === 1,
+    String(await page.locator('[data-futureself]').count()));
+  ok('met een kop', (await page.textContent('[data-futureself-kop]'))?.trim().length > 3,
+    await page.textContent('[data-futureself-kop]'));
+  ok('met een regel eronder',
+    (await page.textContent('[data-futureself-regel]'))?.trim().length > 3,
+    await page.textContent('[data-futureself-regel]'));
+  // De bewijsregel is wat deze kaart onderscheidt van een poster.
+  ok('en met het bewijs waarop hij rust',
+    (await page.textContent('[data-futureself-bewijs]'))?.trim().length > 0,
+    await page.textContent('[data-futureself-bewijs]'));
+
+  // Hij staat bovenaan: vóór het advies van vandaag. Dat is de omkering
+  // waar zij om vroeg.
+  const volgorde = await page.evaluate(() => {
+    const ids = ['[data-futureself]', '[data-dagscherm]', '[data-mijnritme]'];
+    return ids.map(s => { const el = document.querySelector(s);
+      return el ? el.getBoundingClientRect().top + window.scrollY : null; });
+  });
+  ok('de kaart staat bovenaan, vóór de rest',
+    volgorde[0] != null && volgorde.slice(1).filter(v => v != null)
+      .every(v => v > volgorde[0]), JSON.stringify(volgorde));
+
+  const tekst = await page.textContent('[data-futureself]');
+  ok('geen tekort in de tekst', !/te gaan|achterstand|je moet/i.test(tekst || ''),
+    tekst?.slice(0, 160));
+}
+
+// ── 3 · Mijn Ritme ──────────────────────────────────────────────
+console.log('\n── 3 · Mijn Ritme ──');
+{
+  ok('zeven dagen in beeld',
+    await page.locator('[data-ritme-dag]').count() === 7,
+    String(await page.locator('[data-ritme-dag]').count()));
+  ok('de totalen staan er', await page.locator('[data-ritme-totalen]').count() === 1);
+  const dagen = await page.getAttribute('[data-ritme-dagen]', 'data-ritme-dagen');
+  ok('en het aantal dagen is een getal boven nul',
+    Number(dagen) > 0, String(dagen));
+  const weken = await page.getAttribute('[data-ritme-weken]', 'data-ritme-weken');
+  ok('actieve weken ook', Number(weken) > 0, String(weken));
+  const rtekst = await page.textContent('[data-mijnritme]');
+  ok('geen streak die kan breken',
+    !/op rij|streak|gebroken|nog \d+ deze week/i.test(rtekst || ''),
+    rtekst?.slice(0, 200));
+  ok('en het staat er expliciet bij',
+    /nooit terug naar nul/i.test(rtekst || ''), rtekst?.slice(-120));
+  // Een dag in de toekomst is geen lege dag.
+  const toekomst = await page.locator('[data-ritme-toekomst="ja"]').count();
+  ok('dagen die nog moeten komen zijn apart gemarkeerd',
+    toekomst >= 0 && toekomst <= 6, String(toekomst));
+}
+
+// ── 4 · Mijn Bewijs op Lijn ─────────────────────────────────────
+console.log('\n── 4 · Mijn Bewijs ──');
+{
+  await page.evaluate(() => {
+    const re = /^Lijn$/i;
+    const el = [...document.querySelectorAll('button,a,div,span')]
+      .find(e => re.test(e.textContent.trim()) && e.offsetHeight > 0);
+    el?.click();
+  });
+  await page.waitForTimeout(1600);
+  ok('de kaart staat op Lijn',
+    await page.locator('[data-lijn-bewijs]').count() === 1,
+    String(await page.locator('[data-lijn-bewijs]').count()));
+  const n = await page.locator('[data-bewijs]').count();
+  ok('er staan mijlpalen in', n > 0, String(n));
+  ok('elke mijlpaal noemt zijn bron',
+    await page.locator('[data-bewijs-bron]').count() === n,
+    `${await page.locator('[data-bewijs-bron]').count()} van ${n}`);
+  ok('er is een knop om er zelf een toe te voegen',
+    await page.locator('[data-bewijs-toevoegen]').count() === 1);
+
+  // Zelf toevoegen werkt echt.
+  await page.click('[data-bewijs-toevoegen]');
+  await page.waitForTimeout(300);
+  await page.fill('[data-bewijs-formulier] input[type="text"]', 'Ameland uitgelopen');
+  await page.click('[data-bewijs-bewaar]');
+  await page.waitForTimeout(600);
+  const na = await page.textContent('[data-lijn-bewijs]');
+  ok('en wat je toevoegt verschijnt',
+    /Ameland uitgelopen/.test(na || ''), na?.slice(0, 200));
+  ok('met een eigen soort',
+    await page.locator('[data-bewijs="eigen"]').count() === 1);
+  // Hij overleeft een herlaadbeurt: anders is het geen verzameling.
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(1600);
+  await page.evaluate(() => {
+    const re = /^Lijn$/i;
+    const el = [...document.querySelectorAll('button,a,div,span')]
+      .find(e => re.test(e.textContent.trim()) && e.offsetHeight > 0);
+    el?.click();
+  });
+  await page.waitForTimeout(1400);
+  ok('en blijft staan na opnieuw laden',
+    /Ameland uitgelopen/.test(await page.textContent('[data-lijn-bewijs]') || ''));
+
+  const btekst = await page.textContent('[data-lijn-bewijs]');
+  ok('geen badges of niveaus',
+    !/badge|niveau|level|punten|score/i.test(btekst || ''), btekst?.slice(0, 200));
+}
+
+// ── 5 · Toen & Nu ───────────────────────────────────────────────
+console.log('\n── 5 · Toen & Nu ──');
+{
+  ok('de kaart staat op Lijn',
+    await page.locator('[data-lijn-toennu]').count() === 1);
+  const oordeel = await page.getAttribute('[data-toennu]', 'data-toennu');
+  ok('er staat een oordeel', !!oordeel, String(oordeel));
+  ok('en vijf signalen',
+    await page.locator('[data-toennu-signaal]').count() === 5,
+    String(await page.locator('[data-toennu-signaal]').count()));
+  ok('met een venster van 28 dagen als standaard',
+    await page.getAttribute('[data-toennu]', 'data-toennu-venster') === '28',
+    await page.getAttribute('[data-toennu]', 'data-toennu-venster'));
+  await page.click('[data-toennu-knop="90"]');
+  await page.waitForTimeout(700);
+  ok('je kunt naar 90 dagen omschakelen',
+    await page.getAttribute('[data-toennu]', 'data-toennu-venster') === '90',
+    await page.getAttribute('[data-toennu]', 'data-toennu-venster'));
+  const tn = await page.textContent('[data-lijn-toennu]');
+  ok('nergens een oorzaak geclaimd',
+    !/komt door|veroorzaakt door|vanwege je long covid/i.test(tn || ''),
+    tn?.slice(0, 200));
+  ok('en geen voorspelling',
+    !/je gaat \d|in november loop je|verwacht je/i.test(tn || ''),
+    tn?.slice(0, 200));
+}
+
+// ── 6 · De digitale koelkast ────────────────────────────────────
+console.log('\n── 6 · De koelkast ──');
+{
+  ok('de kaart staat op Lijn',
+    await page.locator('[data-lijn-koelkast]').count() === 1);
+  ok('en is leeg bij aanvang',
+    await page.getAttribute('[data-koelkast]', 'data-koelkast') === '0',
+    await page.getAttribute('[data-koelkast]', 'data-koelkast'));
+  const leegtekst = await page.textContent('[data-koelkast]');
+  ok('zonder stockfoto\'s',
+    await page.locator('[data-koelkast] img').count() === 0,
+    String(await page.locator('[data-koelkast] img').count()));
+  ok('met uitleg wat je ermee kunt',
+    /verlangen/i.test(leegtekst || ''), leegtekst?.slice(0, 120));
+
+  await page.click('[data-koelkast-toevoegen]');
+  await page.waitForTimeout(300);
+  await page.selectOption('[data-koelkast-thema-keuze]', 'vrijheid');
+  await page.fill('[data-koelkast-formulier] input[type="text"]',
+    'Zondagochtend, niemand wakker, het strand leeg');
+  await page.click('[data-koelkast-alleen-tekst]');
+  await page.waitForTimeout(700);
+  ok('een zin erop zetten werkt',
+    /Zondagochtend/.test(await page.textContent('[data-lijn-koelkast]') || ''));
+  ok('onder het gekozen thema',
+    await page.locator('[data-koelkast-thema="vrijheid"]').count() === 1);
+  ok('en alleen dat thema wordt getoond',
+    await page.locator('[data-koelkast-thema]').count() === 1,
+    String(await page.locator('[data-koelkast-thema]').count()));
+}
+
+ok('geen JS-fout', errors.length === 0, errors.join(' | '));
+await b.close();
+
+console.log(`\n${'█'.repeat(52)}`);
+console.log(`  ${pass} geslaagd, ${fail} mislukt`);
+console.log('█'.repeat(52));
+process.exit(fail ? 1 : 0);

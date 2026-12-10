@@ -98,8 +98,14 @@ export function planOp(datum, plan = null) {
     tempo: tempoPerKm(it),
     // De toelichting van Science2Move bij dit sessietype, als die is
     // ingelezen. Zo niet: niets, en niet iets anders in de plaats.
+    // Een regel in gc_s2m_teksten is een object ({tekst, coach?}), geen
+    // kale string: de export heeft naast de omschrijving ook een veld voor
+    // coachopmerkingen, dat bij haar plan overal leeg is maar bij een
+    // volgend blok gevuld kan zijn. Hier alleen de omschrijving eruit.
     toelichting: (it.tekst != null && Array.isArray(teksten?.teksten))
-      ? (teksten.teksten[it.tekst] ?? null) : null,
+      ? (teksten.teksten[it.tekst]?.tekst ?? null) : null,
+    toelichtingCoach: (it.tekst != null && Array.isArray(teksten?.teksten))
+      ? (teksten.teksten[it.tekst]?.coach ?? null) : null,
     // De uitgewerkte stappen, als die er voor deze dag zijn. Voor 45 van
     // de 48 looptrainingen is dat niet zo, en dan hoort hier onbekend te
     // staan en geen gereconstrueerde structuur.
@@ -107,6 +113,10 @@ export function planOp(datum, plan = null) {
     stappenBekend: !!details?.workouts?.[datum],
     anker: details?.workouts?.[datum]?.anker ?? null,
     drempelHr: details?.workouts?.[datum]?.drempel_hr ?? null,
+    // Een tempogestuurde sessie (strides, intervallen) heeft geen
+    // drempelhartslag maar een drempelsnelheid. Zonder dit veld kon het
+    // scherm van een percentage geen tempo maken.
+    drempelTempoMs: details?.workouts?.[datum]?.drempel_tempo_ms ?? null,
   };
 }
 

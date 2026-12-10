@@ -5,6 +5,8 @@ import { mediaUploadStart, mediaUploadDone } from './sync';
 
 const DB_NAME = 'gc_photos';
 const STORE = 'photos';
+// Waar de uitkomst van het laatste ophalen staat. Zie leesFotoStatus().
+const STATUS_KEY = 'gc_fotos_restore';
 const VERSION = 2;
 const BUCKET = 'progress-photos';
 
@@ -80,7 +82,13 @@ export async function userPrefix() {
 // opslaan maar vooral voor het terughalen: restoreFromCloud loopt de mappen
 // per aanzicht af, en een aanzicht dat niet in deze lijst staat wordt bij
 // een herstelactie stilzwijgend overgeslagen.
-const PHOTO_TYPES = ['voor', 'zij', 'achter', 'gezicht'];
+// Geëxporteerd sinds er eindelijk een invoerscherm voor deze reeks is
+// (WeekFotos.jsx). Zolang dat er niet was, kon zij deze foto's alleen
+// bekijken en niet toevoegen.
+export const PHOTO_TYPES = ['voor', 'zij', 'achter', 'gezicht'];
+export const PHOTO_LABELS = {
+  voor: 'voor', zij: 'zij', achter: 'achter', gezicht: 'gezicht',
+};
 
 // ── De dagelijkse challengefoto is een eigen soort ──────────────
 //
@@ -335,6 +343,26 @@ export const photoStore = {
     });
   },
 
+  // ── Foto's van een soort die niet in een vaste lijst staat ───
+  //
+  // getAll() filtert op de vier aanzichten en getDaily() op de twee
+  // dagelijkse plekken. De koelkast heeft per beeld een eigen soort
+  // (koelkast_<id>), omdat er meerdere op één dag bij kunnen komen en de
+  // sleutel datum+soort is. Zonder deze methode zijn die foto's wel
+  // opgeslagen maar nergens meer op te halen.
+  async getMetPrefix(prefix) {
+    if (!prefix) return [];
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, 'readonly');
+      const req = tx.objectStore(STORE).getAll();
+      req.onsuccess = () => resolve((req.result || [])
+        .filter(p => typeof p.type === 'string' && p.type.startsWith(prefix))
+        .sort((a, b) => b.date.localeCompare(a.date)));
+      req.onerror = () => reject(req.error);
+    });
+  },
+
   // Eenmalige verhuizing van de foto's die als 'front' waren opgeslagen.
   //
   // Dat was mijn fout: de eerste versie van de 75-dagenkaart schreef type
@@ -453,10 +481,43 @@ export const photoStore = {
   },
 
   // Restore photos from cloud that are missing in IndexedDB
-  async restoreFromCloud() {
+  //
+  // ── Waarom deze functie nu vertelt wat hij doet ──────────────
+  //
+  // Zij meldde twee keer achter elkaar: "de foto's doen het nog niet."
+  // Mijn eerste reparatie was een signaal ná het ophalen, want ik dacht
+  // dat het een timingkwestie was. Dat was het niet — of niet alleen.
+  //
+  // Deze functie werd aangeroepen als `.catch(() => 0)`. Elke fout
+  // verdween daarmee geruisloos: niet ingelogd, geen netwerk, een
+  // storagebeleid dat de lijst weigert, een halverwege afgebroken
+  // download — in alle gevallen zag zij een leeg scherm zonder uitleg, en
+  // in alle gevallen was de enige conclusie die zij kon trekken "de app
+  // doet het niet".
+  //
+  // Nu legt hij vast wat er gebeurde (gc_fotos_restore) en meldt hij elke
+  // binnengehaalde dag apart, zodat het scherm kan bijwerken terwijl het
+  // ophalen nog loopt. Dat tweede is geen luxe: haar opslag bevat ruim
+  // 190 bestanden, en alles-of-niets aan het eind betekent op een telefoon
+  // minuten zwart.
+  //
+  // onDag: wordt na elke datummap aangeroepen met het aantal tot nu toe.
+  async restoreFromCloud({ onDag = null } = {}) {
+    const status = (v) => {
+      try {
+        localStorage.setItem(STATUS_KEY, JSON.stringify(
+          { tijd: new Date().toISOString(), ...v }));
+      } catch { /* opslag vol of geblokkeerd: dan maar geen status */ }
+    };
     try {
       const prefix = await userPrefix();
-      if (!prefix) return 0;               // niet ingelogd: niets ophalen
+      if (!prefix) {
+        // Dit is de meest waarschijnlijke oorzaak van een leeg
+        // fotoscherm op een toestel waar zij niet opnieuw heeft
+        // ingelogd, en juist die werd nooit gemeld.
+        status({ fout: 'niet-ingelogd', opgehaald: 0 });
+        return 0;
+      }
 
       // Beide locaties, allebei helemaal.
       //
@@ -467,11 +528,16 @@ export const photoStore = {
       // 25 juni, uit de tijd dat de paden nog geen gebruikers-id hadden.
       // Zes foto's die na een wipe niet terug zouden komen.
       const folders = [];
+      // Een mislukte lijst en een lege lijst zijn niet hetzelfde. Zonder dit
+      // onderscheid meldt een weggevallen netwerk "er staan geen foto's in
+      // de cloud" — een gerust antwoord op een verkeerde vraag.
+      let misluktelijsten = 0;
       for (const root of [prefix, '']) {
         const { data, error } = await supabase.storage.from(BUCKET).list(root, {
           limit: 500, sortBy: { column: 'name', order: 'desc' },
-        });
-        if (error || !data?.length) continue;
+        }).catch(e => ({ data: null, error: e }));
+        if (error) { misluktelijsten++; continue; }
+        if (!data?.length) continue;
         for (const entry of data) {
           // Alleen datummappen (id === null); losse bestanden overslaan.
           if (entry.id) continue;
@@ -481,7 +547,16 @@ export const photoStore = {
           folders.push({ root, name: entry.name });
         }
       }
-      if (!folders.length) return 0;
+      if (!folders.length) {
+        status({ fout: misluktelijsten ? 'geen-verbinding' : 'geen-mappen',
+          opgehaald: 0 });
+        return 0;
+      }
+
+      // Nieuwste dag eerst. De kaarten bovenaan Lijn tonen "toen" en "nu";
+      // "nu" is wat zij als eerste wil zien, en het ophalen van alles kan
+      // minuten duren.
+      folders.sort((a, b) => b.name.localeCompare(a.name));
 
       const db = await openDB();
       const existing = await new Promise((resolve, reject) => {
@@ -563,11 +638,36 @@ export const photoStore = {
           existing.add(key);
           restored++;
         }
+        // Na elke dag, niet pas aan het eind: zo vult het scherm zich
+        // terwijl het ophalen doorloopt.
+        if (restored) onDag?.(restored);
       }
+      status({ fout: null, opgehaald: restored, mappen: folders.length });
       return restored;
     } catch (e) {
+      // Niet meer stil. Wat hier misgaat is het verschil tussen "er zijn
+      // geen foto's" en "ik kon er niet bij".
       console.warn('Foto restore mislukt:', e.message);
+      status({ fout: e?.message || 'onbekend', opgehaald: 0 });
       return 0;
     }
   },
+};
+
+// ── Wat er bij het laatste ophalen gebeurde ─────────────────────
+//
+// Het scherm leest dit om te kunnen zeggen waarom er niets staat. Zonder
+// deze regel is "leeg" niet te onderscheiden van "mislukt", en dat is het
+// verschil tussen een gerust hart en een kapotte app.
+export function leesFotoStatus() {
+  try { return JSON.parse(localStorage.getItem(STATUS_KEY) || 'null'); }
+  catch { return null; }
+}
+
+export const FOTO_STATUS_UITLEG = {
+  'niet-ingelogd': 'Je bent op dit toestel niet ingelogd, dus je foto’s '
+    + 'konden niet worden opgehaald. Ze staan veilig in de cloud.',
+  'geen-mappen': 'In de cloud staan geen fotomappen voor dit account.',
+  'geen-verbinding': 'Je foto’s konden niet worden opgehaald: geen '
+    + 'verbinding met de opslag. Ze staan er nog; probeer het straks opnieuw.',
 };

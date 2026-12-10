@@ -19,7 +19,7 @@
 // er een race is.
 
 import React, { useMemo, useState } from 'react';
-import { planWeek, planVoortgang, PLAN_DREMPEL_HR } from '../science2move';
+import { planWeek, planVoortgang, PLAN_DREMPEL_HR, PLAN_DREMPEL_TEMPO_MS } from '../science2move';
 import { todayLocal } from '../datetime';
 
 const KLEUR = {
@@ -29,7 +29,51 @@ const KLEUR = {
 };
 const SOORT = { Run: 'Hardlopen', Strength: 'Kracht', 'Day Off': 'Rust' };
 
+// ── Een stapgrens in de getallen die zij elders ziet ────────────
+//
+// De export geeft percentages van een drempel. Haar horloge en
+// TrainingPeaks geven hartslagen en tempo's. Zolang de app percentages
+// toont moet zij zelf rekenen om te weten of ze goed loopt — en dan doet
+// ze dat niet, of verkeerd.
+//
+// TrainingPeaks rondt naar beneden af (83% van 148 = 122,8 → 122); dat
+// doen we hier ook, anders staan er twee verschillende getallen voor
+// dezelfde stap.
+//
+// Een stap zonder min en max heeft soms wél een doel (de wandelpauze:
+// doel 70%). Die hoort er ook te staan.
+function grens(s, p) {
+  const heeft = s.min != null && s.max != null;
+  if (!heeft && s.doel == null) return null;
+  const pct = heeft ? [s.min, s.max] : [s.doel];
+
+  if (s.eenheid === 'PercentOfThresholdHr') {
+    const drempel = p.drempelHr || PLAN_DREMPEL_HR;
+    const bpm = pct.map(x => Math.floor((x / 100) * drempel));
+    return `${bpm.join('–')} bpm (${pct.join('–')}%)`;
+  }
+  if (s.eenheid === 'PercentOfThresholdSpeed') {
+    const drempel = p.drempelTempoMs || PLAN_DREMPEL_TEMPO_MS;
+    // Sneller percentage = sneller tempo = lager getal, dus de volgorde
+    // draait om: 95–99% van de drempelsnelheid is 6:32–6:16/km.
+    const tempos = pct.map(x => tempoUitSnelheid((x / 100) * drempel));
+    return `${[...tempos].reverse().join('–')}/km (${pct.join('–')}%)`;
+  }
+  return heeft ? `${s.min}–${s.max}%` : `${s.doel}%`;
+}
+
+// m/s naar m:ss per kilometer.
+function tempoUitSnelheid(ms) {
+  if (!ms || ms <= 0) return '—';
+  const sec = Math.round(1000 / ms);
+  return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+}
+
 function Dag({ d, open, onOpen }) {
+  // De volledige Science2Move-uitleg staat achter een eigen knopje, los
+  // van het uitklappen van de dag zelf: anders moet zij elke dag door een
+  // scherm vol theorie heen om bij de stappen te komen.
+  const [uitlegOpen, setUitlegOpen] = useState(false);
   const p = d.plan;
   const kleur = KLEUR[p?.soort] || 'var(--border)';
   const isRust = p?.soort === 'Day Off';
@@ -100,12 +144,16 @@ function Dag({ d, open, onOpen }) {
                       paddingLeft: blok.herhaal > 1 ? 10 : 0 }}>
                       <strong>{s.naam}</strong> — {Math.round(s.sec / 60) >= 1
                         ? `${Math.round(s.sec / 60)} min` : `${s.sec} sec`}
-                      {s.min != null && s.max != null && (
+                      {/* ── Dezelfde getallen als in TrainingPeaks ──
+                          Hier stond "83–86% van 148 bpm". Dat is correct en
+                          toch onbruikbaar: haar horloge en TrainingPeaks
+                          tonen 122 - 127bpm, en zij moet twee schermen naast
+                          elkaar kunnen leggen zonder zelf te rekenen.
+                          Afronden naar beneden, want zo doet TrainingPeaks
+                          het ook (83% van 148 = 122,8 → 122). */}
+                      {grens(s, p) && (
                         <span style={{ color: 'var(--sub)' }}>
-                          {' '}· {s.min}–{s.max}% van{' '}
-                          {s.eenheid === 'PercentOfThresholdHr'
-                            ? `${p.drempelHr || PLAN_DREMPEL_HR} bpm`
-                            : 'je drempeltempo'}
+                          {' '}· {grens(s, p)}
                         </span>
                       )}
                     </div>
@@ -133,11 +181,37 @@ function Dag({ d, open, onOpen }) {
             </div>
           )}
 
+          {/* ── De uitleg van Science2Move, letterlijk ──────────
+              Zij vroeg: "ik wil dat je de exacte tekst en uitleg van mn
+              trainingen overneemt." Dus staat hier de omschrijving uit de
+              export woord voor woord, inclusief de links.
+              Hij is lang (tot duizend tekens) en zou de dagkaart anders
+              onleesbaar maken, dus eerst de eerste zinnen en daarna de
+              hele tekst op haar verzoek. Niets wordt weggelaten. */}
           {p.toelichting && (
-            <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.5,
-              marginTop: 8, paddingTop: 8, borderTop: '1px dashed var(--border)' }}
-              data-plantoelichting>
-              {p.toelichting}
+            <div style={{ marginTop: 8, paddingTop: 8,
+              borderTop: '1px dashed var(--border)' }}>
+              <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.5 }}
+                data-plantoelichting>
+                {uitlegOpen || p.toelichting.length <= 180
+                  ? p.toelichting
+                  : `${p.toelichting.slice(0, 180).trimEnd()}…`}
+              </div>
+              {p.toelichting.length > 180 && (
+                <button type="button" data-plantoelichting-meer
+                  onClick={(e) => { e.stopPropagation(); setUitlegOpen(v => !v); }}
+                  style={{ marginTop: 4, fontSize: 10, fontWeight: 700,
+                    color: 'var(--sage)', background: 'none', border: 'none',
+                    padding: 0, cursor: 'pointer' }}>
+                  {uitlegOpen ? 'minder' : 'lees de hele uitleg'}
+                </button>
+              )}
+              {p.toelichtingCoach && (
+                <div style={{ fontSize: 10.5, color: 'var(--ink)', lineHeight: 1.5,
+                  marginTop: 6 }} data-plantoelichting-coach>
+                  <strong>Van je coach:</strong> {p.toelichtingCoach}
+                </div>
+              )}
             </div>
           )}
         </div>

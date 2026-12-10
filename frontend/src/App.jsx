@@ -10,6 +10,9 @@ import { backfillFromHistory, scorePredictions } from './predictionLog';
 
 import VandaagScreen   from './components/VandaagScreen';
 import DagScherm       from './components/DagScherm';
+import DagFotoKaart    from './components/DagFotoKaart';
+import FutureSelf      from './components/FutureSelf';
+import MijnRitme       from './components/MijnRitme';
 import LijnScherm      from './components/LijnScherm';
 import PlanScherm      from './components/PlanScherm';
 import { loadRaceGoals } from './raceGoalModel';
@@ -52,6 +55,15 @@ function dayNumber(date) {
 
 export default function App() {
   const [tab, setTab] = useState(0);
+  // Komen er foto's uit de cloud terug terwijl de app al staat, dan moet
+  // de Future Self-kaart opnieuw naar een beeld zoeken. Hetzelfde signaal
+  // dat Lijn gebruikt; zie de uitleg bij restoreFromCloud hieronder.
+  const [fotoTick, setFotoTick] = useState(0);
+  useEffect(() => {
+    const opnieuw = () => setFotoTick(t => t + 1);
+    window.addEventListener('gc-fotos-vernieuwd', opnieuw);
+    return () => window.removeEventListener('gc-fotos-vernieuwd', opnieuw);
+  }, []);
   // ── Race alleen als er een race is ────────────────────────────
   //
   // De Hoeder laat verlopen dingen verlopen. Een racetabblad dat het
@@ -185,7 +197,15 @@ export default function App() {
     // een oude padindeling staat overzetten. In die volgorde: eerst compleet
     // maken, dan pas opruimen.
     (async () => {
-      const terug = await photoStore.restoreFromCloud().catch(() => 0);
+      // Per dag melden, niet alleen aan het eind. Haar opslag bevat ruim
+      // 190 bestanden; alles-of-niets aan het eind is op een telefoon
+      // minuten zwart, en dat is wat zij "de foto's doen het niet" noemt.
+      const meld = (aantal) => {
+        try { window.dispatchEvent(new CustomEvent('gc-fotos-vernieuwd',
+          { detail: { aantal } })); } catch { /* geen window */ }
+      };
+      const terug = await photoStore.restoreFromCloud({ onDag: meld })
+        .catch(() => 0);
       // ── Zeggen dat er foto's bij zijn ────────────────────────
       //
       // Zij meldde: "de foto's laden niet bij Lijn." Ze laadden wél,
@@ -196,10 +216,10 @@ export default function App() {
       //
       // Eén signaal, zodat elk scherm dat foto's toont opnieuw kan
       // kijken in plaats van dat elk scherm zijn eigen timer bouwt.
-      if (terug > 0) {
-        try { window.dispatchEvent(new CustomEvent('gc-fotos-vernieuwd',
-          { detail: { aantal: terug } })); } catch { /* geen window */ }
-      }
+      // En nog één keer aan het eind, ook bij nul: dan leest het scherm de
+      // status en kan het zeggen waarom er niets staat in plaats van leeg
+      // te blijven.
+      meld(terug);
       // Eenmalige verhuizing van de challengefoto's die als 'front' waren
       // opgeslagen — mijn fout in de eerste versie van de 75-dagenkaart.
       // Doet niets als er niets te verhuizen is.
@@ -298,7 +318,30 @@ export default function App() {
               zelf uit. Daaronder blijft staan wat de poort opent en wat
               zij aantoonbaar volhoudt: haar ochtendmeting en de
               herstelcheck. */}
+          {/* ── VERLANGEN · Future Self ─────────────────────────
+              Bovenaan, groot en fotografisch: waar zij naartoe gaat,
+              vóór wat zij vandaag moet. Dat is de hele omkering die zij
+              vroeg — "laat mij verlangen naar het resultaat, in plaats
+              van mij voortdurend te herinneren aan wat ik nog moet
+              doen". Hij toont niets als er geen bewijs is; zie
+              futureself.js. */}
+          {!isFuture && (
+            <FutureSelf currentDate={currentDate} logs={logs} fotoTick={fotoTick} />
+          )}
           <DagScherm logs={logs} currentDate={currentDate} saveField={saveField} />
+          {/* ── VERLANGEN · Mijn Ritme ──────────────────────────
+              De week in kleur en drie getallen die alleen stijgen. Geen
+              gebroken reeks, geen inhaalverplichting. */}
+          <MijnRitme currentDate={currentDate} logs={logs} />
+          {/* ── De fotoinvoer hoort op Vandaag ──────────────────
+              Zij vroeg: "waar kan ik elke dag mn foto's invoeren van mn
+              8 min challenge?" Dat de vraag gesteld wordt, is het bewijs
+              dat het antwoord onvindbaar was: de invoer zat op Lijn,
+              achter een uitklapper.
+              Alleen de handeling staat hier, niet de teller — de hele
+              75-dagenkaart is met opzet van Vandaag weggehaald omdat hij
+              elke dag een tekort toonde. Zie DagFotoKaart.jsx. */}
+          {!isFuture && <DagFotoKaart currentDate={currentDate} />}
           <VandaagScreen
             log={log}
             logs={logs}
