@@ -8,3 +8,6 @@ frontend/dist/
 
 # Persoonlijke gezondheidsdata. Hoort niet in een repository.
 /export/
+
+# Gezondheidsdata hoort niet in een openbare repository.
+frontend/public/data/
