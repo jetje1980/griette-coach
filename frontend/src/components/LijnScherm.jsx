@@ -25,6 +25,8 @@ import { slaapWeek } from '../trendalarm';
 import { reeks as groeneReeks } from '../groenedag';
 import { loadChallenge, dayNumber as challengeDag } from '../challenge75';
 import { photoStore } from '../photoStore';
+import { streefbeeld, loadDoelfoto, saveDoelfoto } from '../streefbeeld';
+import { maandBeeld, coachRegel, SOORT as MIJLSOORT } from '../mijlpalen';
 import { economyAnalysis } from '../economyAnalysis';
 import { cyclePosition } from '../cyclePatterns';
 import { todayLocal, addDays as addDagen, daysBetween } from '../datetime';
@@ -219,6 +221,9 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
   // elkaar. Dat is wat "progressie met foto's" betekent: niet een album
   // maar twee beelden en de tijd ertussen.
   const [fotoPaar, setFotoPaar] = useState(null);
+  // De koelkastfoto die zij zelf aanwees. Staat die er niet, dan valt de
+  // kaart terug op het nieuwste fotomoment — met de knop om te kiezen.
+  const [doelfotoBeeld, setDoelfotoBeeld] = useState(null);
   useEffect(() => {
     let af = false;
     photoStore.getAll?.().then(sessies => {
@@ -239,6 +244,19 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
     return () => { af = true; };
   }, [fotoTick]);
 
+  useEffect(() => {
+    let af = false;
+    const keuze = loadDoelfoto();
+    if (!keuze) { setDoelfotoBeeld(null); return undefined; }
+    photoStore.getAll?.().then(sessies => {
+      if (af || !Array.isArray(sessies)) return;
+      const ses = sessies.find(x => x.date === keuze.date);
+      const beeld = ses?.views?.[keuze.type] || Object.values(ses?.views || {})[0] || null;
+      setDoelfotoBeeld(beeld ? { ...beeld, date: keuze.date } : null);
+    }).catch(() => {});
+    return () => { af = true; };
+  }, [fotoTick]);
+
   function bewaarDoel() {
     const v = parseFloat(String(doelInvoer).replace(',', '.'));
     if (Number.isNaN(v) || v < 40 || v > 120) return;
@@ -249,8 +267,160 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
 
   const nl = (v, d = 1) => (v == null ? null : String(Number(v).toFixed(d)).replace('.', ','));
 
+  // Waar ze naartoe gaat, en wat deze maand daaraan bijdraagt. Zie
+  // streefbeeld.js en mijlpalen.js — en let op de toon daar: laten
+  // verlangen, niet afrekenen. Dat vroeg zij expliciet.
+  const streef = useMemo(() => {
+    try { return streefbeeld({ currentDate, logs }); } catch { return null; }
+  }, [currentDate, logs, fotoTick]);
+  const maand = useMemo(() => {
+    try { return maandBeeld({ currentDate }); } catch { return { known: false }; }
+  }, [currentDate]);
+
   return (
     <div data-lijnscherm>
+
+      {/* ── De finishfoto ──────────────────────────────────────
+          Bovenaan, en met opzet vóór het dashboard: zij vroeg om een
+          koelkastfoto — elke dag kunnen kijken waar je naartoe streeft.
+          Dat hoort boven waar je nu staat te staan, niet eronder.
+
+          De foto is háár keuze uit haar eigen progressiefoto's. Niet een
+          foto van iemand anders en niet iets wat de app verzint: het
+          beeld moet van haar zijn, anders is het geen streefbeeld maar
+          een reclame. */}
+      {streef && (
+        <Kaart titel="Waar je naartoe gaat" kleur="var(--gold)" test="data-streefbeeld">
+          <div style={{ fontSize: 14.5, fontWeight: 800,
+            fontFamily: 'var(--font-serif)', lineHeight: 1.3 }}>
+            {streef.kop}
+          </div>
+
+          <div style={{ display: 'flex', gap: 10, marginTop: 8,
+            alignItems: 'flex-start' }}>
+            {/* De koelkastfoto zelf. Staat er nog geen keuze, dan het
+                nieuwste fotomoment — met de uitnodiging om te kiezen. */}
+            {(doelfotoBeeld || fotoPaar?.nieuw) && (
+              <div style={{ width: 96, flexShrink: 0 }}>
+                <img src={(doelfotoBeeld || fotoPaar.nieuw).base64}
+                  alt="Jouw streefbeeld"
+                  style={{ width: '100%', borderRadius: 8, display: 'block',
+                    border: `2px solid ${doelfotoBeeld ? 'var(--gold)' : 'var(--border)'}` }} />
+                <div style={{ fontSize: 9, color: 'var(--ghost)', marginTop: 2 }}>
+                  {doelfotoBeeld ? 'jouw koelkastfoto' : 'nieuwste foto'}
+                </div>
+                {fotoPaar?.nieuw && (
+                  <button type="button" data-kies-doelfoto
+                    onClick={() => {
+                      const al = loadDoelfoto();
+                      saveDoelfoto(al ? null : { date: fotoPaar.nieuw.date,
+                        type: fotoPaar.nieuw.type || 'voor' });
+                      setFotoTick(t => t + 1);
+                    }}
+                    style={{ background: 'none', border: 'none', padding: 0,
+                      marginTop: 2, color: 'var(--sage)', fontSize: 9.5,
+                      fontWeight: 700, cursor: 'pointer', textAlign: 'left' }}>
+                    {doelfotoBeeld ? 'losmaken' : 'deze vastzetten'}
+                  </button>
+                )}
+              </div>
+            )}
+
+            <div style={{ flex: 1, minWidth: 0 }}>
+              {streef.regels.map(r => (
+                <div key={r.id} data-streef={r.id}
+                  style={{ marginBottom: 9, paddingBottom: 9,
+                    borderBottom: '1px dashed var(--border)' }}>
+                  <div style={{ fontSize: 13, fontWeight: 800 }}>{r.doel}</div>
+                  {r.nu && (
+                    <div style={{ fontSize: 10.5, color: 'var(--sub)' }}>
+                      nu: {r.nu}{r.onderweg ? ` · ${r.onderweg}` : ''}
+                    </div>
+                  )}
+                  {!r.nu && r.onderweg && (
+                    <div style={{ fontSize: 10.5, color: 'var(--sub)' }}>{r.onderweg}</div>
+                  )}
+                  <div style={{ fontSize: 10, color: 'var(--ghost)', lineHeight: 1.45,
+                    marginTop: 2 }}>{r.wat}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </Kaart>
+      )}
+
+      {/* ── Deze maand ─────────────────────────────────────────
+          De mijlpalen uit haar eigen Trello-maandkaarten, met het aantal
+          dagen ertussen en wat elke soort met de training doet. Een race
+          vraagt een taper, een festival een korte nacht, een reisdag
+          wandelen in plaats van lopen.
+
+          Met de ouderdom erbij. Een mijlpalenlijst die stil veroudert is
+          erger dan geen lijst: dan werkt zij naar een datum toe die al
+          verschoven is. Zie mijlpalen.js — de app kan Trello zelf niet
+          lezen, dus dit is een lezer en geen koppeling. */}
+      {maand.known && (maand.dezeMaand.length > 0 || maand.volgende) && (
+        <Kaart titel={`Deze maand · ${maand.maandNaam}`} kleur="var(--clay)"
+          test="data-maandmijlpalen">
+          {maand.gewichtDoel != null && (
+            <div style={{ fontSize: 12.5, fontWeight: 700 }} data-maand-gewicht>
+              Gewicht deze maand: {nl(maand.gewichtDoel, 1)} kg
+            </div>
+          )}
+          {maand.kop && (
+            <div style={{ fontSize: 10.5, color: 'var(--ghost)', lineHeight: 1.45,
+              marginTop: 2 }}>{maand.kop}</div>
+          )}
+
+          <div style={{ marginTop: 8 }}>
+            {maand.komend.map(x => {
+              const regel = coachRegel(x);
+              return (
+                <div key={`${x.datum}-${x.wat}`} data-mijlpaal={x.datum}
+                  style={{ display: 'flex', gap: 8, alignItems: 'baseline',
+                    marginBottom: 6 }}>
+                  <div style={{ width: 46, flexShrink: 0, textAlign: 'right' }}>
+                    <div style={{ fontSize: 13, fontWeight: 800,
+                      fontFamily: 'var(--font-serif)', lineHeight: 1 }}>
+                      {x.dagen}
+                    </div>
+                    <div style={{ fontSize: 8.5, color: 'var(--ghost)' }}>
+                      {x.dagen === 1 ? 'dag' : 'dagen'}
+                    </div>
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 12 }}>
+                      {MIJLSOORT[x.soort]?.icoon} {x.wat}
+                    </div>
+                    <div style={{ fontSize: 9.5, color: 'var(--ghost)' }}>
+                      {x.datum.slice(8)}-{x.datum.slice(5, 7)}
+                      {regel ? ` · ${regel.tekst}` : ''}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Waar deze lijst vandaan komt en hoe hij bijgewerkt wordt.
+              Zij koos: bijwerken als ze erom vraagt, geen dagelijkse
+              achtergrondtaak. Dan moet de app wél zeggen wanneer het
+              tijd is om te vragen — anders is "als ik erom vraag" in de
+              praktijk "nooit meer". */}
+          {maand.verouderd ? (
+            <div style={{ fontSize: 10, color: 'var(--rust)', lineHeight: 1.45,
+              marginTop: 6 }} data-mijlpalen-oud>{maand.verouderd}</div>
+          ) : (
+            <div style={{ fontSize: 9.5, color: 'var(--ghost)', lineHeight: 1.45,
+              marginTop: 6 }} data-mijlpalen-herkomst>
+              Uit je Trello-maandkaarten
+              {maand.ouderdom != null
+                ? `, ${maand.ouderdom === 0 ? 'vandaag' : `${maand.ouderdom} dagen terug`} ingelezen`
+                : ''}. {maand.vraag}
+            </div>
+          )}
+        </Kaart>
+      )}
 
       {/* ── Het dashboard ──────────────────────────────────────
           Vijf getallen, de foto's en de acht minuten — alles wat zij

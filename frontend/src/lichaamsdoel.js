@@ -49,6 +49,16 @@ export const STANDAARD_DOEL = {
   // De voorwaarden waaronder het tekort mag doorlopen.
   krachtPerWeek: 2,
   eiwitGPerKg: 1.6,
+  // ── Het figuur, en waarom het hier staat ────────────────────
+  //
+  // "Rank, slank en sterk." Het getal op de weegschaal zegt alleen het
+  // eerste deel; of het derde er nog is, staat in deze twee maten. Zij
+  // noemde ze zelf: dij 52 cm en arm 27 cm, en de toets is dat die
+  // blijven staan terwijl het gewicht zakt. Zakken ze mee, dan is het
+  // tekort te groot of de kracht te weinig — en dan stopt het tekort,
+  // niet de kracht.
+  dijCm: 52,
+  armCm: 27,
 };
 
 export function loadDoel() {
