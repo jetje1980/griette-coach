@@ -20,8 +20,18 @@ await page.goto(BASE,{waitUntil:'networkidle'});await page.waitForTimeout(1600);
 const klik=async t=>page.evaluate(x=>{const re=new RegExp(`^${x}$`,'i');
 const el=[...document.querySelectorAll('button,a,div,span')].find(e=>re.test(e.textContent.trim())&&e.offsetHeight>0);el?.click();return !!el;},t);
 
-await klik('Vandaag'); await page.waitForTimeout(900);
-ok('de kaart staat op Vandaag',
+// ── Waar de kaart sinds de herinrichting staat ───────────────
+// De 75-dagenkaart stond op Vandaag. Daar staat nu één voorstel voor
+// vandaag en niets anders; de uitdaging is een reeks over 75 dagen en
+// hoort dus bij Lijn, achter een uitklapper. Vandaag beantwoordt "wat doe
+// ik nu", Lijn beantwoordt "waar sta ik" — en een reeks is het tweede.
+// Een reload klapt de uitklapper weer dicht, dus dit is een helper.
+const naarChallenge = async () => {
+  await klik('Lijn'); await page.waitForTimeout(700);
+  await page.click('[data-lijn-challenge]'); await page.waitForTimeout(900);
+};
+await naarChallenge();
+ok('de kaart staat op Lijn, achter de uitklapper',
   await page.locator('[data-challenge]').count() > 0, 'geen [data-challenge]');
 ok('en nog niet gestart',
   await page.getAttribute('[data-challenge]','data-challenge') === 'niet-gestart',
@@ -76,6 +86,7 @@ await page.evaluate(([start]) => {
 }, [addDays(TODAY, -5)]);
 await page.reload({ waitUntil: 'networkidle' });
 await page.waitForTimeout(1800);
+await naarChallenge();
 
 ok('de kaart staat op dag 6',
   await page.getAttribute('[data-challenge]', 'data-challenge-dag') === '6',

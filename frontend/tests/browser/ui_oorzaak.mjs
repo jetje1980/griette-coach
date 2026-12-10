@@ -79,8 +79,15 @@ for (let i = 0; i < 2; i++) {
   await p.waitForTimeout(400);
 }
 
-await p.locator('text=Lichaam').first().click();
-await p.waitForTimeout(800);
+// Bij de herinrichting verdween het tabblad Lichaam. De metingen staan nu
+// op Lijn, achter de laatste uitklapper — "metingen, foto's en trainingen
+// corrigeren". Dat is een keuze: corrigeren is geen dagelijks werk, dus
+// staat het niet in de weg. De weg erheen bestaat nog, en dat is wat deze
+// test bewaakt.
+await p.locator('text=Lijn').first().click();
+await p.waitForTimeout(700);
+await p.locator('[data-lijn-metingen]').click();
+await p.waitForTimeout(900);
 // De subtab op zijn eigen attribuut, niet op zijn tekst: "Herstel" staat
 // op meer plekken op dit scherm, en dan klikt een test net naast de knop.
 const herstel = p.locator('[data-subtab="herstel"]');

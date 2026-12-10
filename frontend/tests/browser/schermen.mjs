@@ -115,16 +115,33 @@ async function klik(tekst) {
 // Fresh en Routines zijn uit Progressie gehaald (geen opgeslagen gegevens,
 // en Routines stond ook in Leven); Geld en Glow uit Leven. Het tabblad
 // Ameland is erbij gekomen.
+// ── Drie tabbladen, en dat is het ───────────────────────────────
+//
+// Hier stonden er zeven, met samen twintig subtabs: Lichaam met zes,
+// Progressie met acht, Leven met vier. Dat is waar de dubbelingen
+// zaten — dezelfde vraag kreeg op Vandaag een ander antwoord dan op
+// Ameland, en de loopeconomie stond op twee plekken binnen Progressie.
+//
+// Nu: Vandaag (de dagloop), Lijn (de lange lijn) en Race, die pas zes
+// weken voor een race verschijnt. Deze lijst is de vangrail: komt er
+// ongemerkt een vierde bij, dan valt deze test om, en dat hoort.
 const ROUTES = [
   ['Vandaag', []],
-  ['Race', []],
-  ['Lichaam', ['Training', 'Herstel', 'Body', 'Cyclus', 'Voeding', 'Medicatie']],
-  ['Progressie', ['Overzicht', 'Body', 'Run', 'Strength', '75 dagen', 'Money', 'Freedom',
-    'Tijdlijn']],
-  ['Week', []],
-  ['Coach', []],
-  ['Leven', ['Focus', 'Routines', 'Toekomst', 'Eten']],
+  ['Lijn', []],
 ];
+
+// Race is er met opzet niet bij. Deze suite zet geen racedoel in de
+// opslag, en dan hóórt het tabblad er niet te zijn: het verschijnt zes
+// weken voor een race en verdwijnt de dag erna. Dat is de Hoeder die
+// verlopen dingen laat verlopen — Ameland heeft dit najaar vier maanden
+// lang alle andere doelen overstemd, en dat was precies omdat die tab
+// altijd bleef staan.
+//
+// Dat het er niet is, is dus de uitkomst die hier getoetst wordt.
+ok('Race staat er niet zonder race in zicht',
+  !(await page.evaluate(() => [...document.querySelectorAll('.os-nav-item')]
+    .some(e => e.textContent.trim() === 'Race'))),
+  'tabblad Race verscheen zonder racedoel');
 
 for (const [hoofd, subs] of ROUTES) {
   const gevonden = await klik(hoofd);

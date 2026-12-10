@@ -76,8 +76,14 @@ await p.reload({ waitUntil: 'networkidle' });
 await p.waitForTimeout(1500);
 
 // ── Elke training is te wijzigen, niet alleen die van vandaag ──
-await p.locator('text=Lichaam').first().click();
-await p.waitForTimeout(800);
+// Het tabblad Lichaam bestaat niet meer; de metingen en het corrigeren van
+// trainingen staan nu op Lijn, achter de laatste uitklapper. Zij vroeg
+// expliciet om elke training achteraf te kunnen wijzigen, dus moet die weg
+// blijven bestaan — alleen niet meer op de voorgrond.
+await p.locator('text=Lijn').first().click();
+await p.waitForTimeout(700);
+await p.locator('[data-lijn-metingen]').click();
+await p.waitForTimeout(900);
 await p.locator('[data-subtab="training"]').click();
 await p.waitForTimeout(900);
 

@@ -33,7 +33,12 @@ console.log('\n████ De weging op het scherm ████\n');
 await page.goto(BASE,{waitUntil:'networkidle'});await page.waitForTimeout(1600);
 const klik=async t=>page.evaluate(x=>{const re=new RegExp(`^${x}$`,'i');
 const el=[...document.querySelectorAll('button,a,div,span')].find(e=>re.test(e.textContent.trim())&&e.offsetHeight>0);el?.click();return !!el;},t);
-await klik('Progressie');await page.waitForTimeout(800);await klik('Run');await page.waitForTimeout(1000);
+// Deze weging stond op Progressie → Run, in RunDashboard. Dat scherm is
+// bij de herinrichting weg. De loopeconomie staat nu op Lijn — daar hoort
+// hij ook, want "sneller bij een lagere hartslag" is een doel over maanden
+// — met de weging achter één uitklapper, zodat de kaart zelf kort blijft.
+await klik('Lijn');await page.waitForTimeout(900);
+await page.click('[data-economie-weging]');await page.waitForTimeout(900);
 
 const niveau = await page.getAttribute('[data-economie-lezing]','data-economie-lezing').catch(()=>null);
 ok('de lezing is "dichter", niet "achteruit"', niveau==='dichter', String(niveau));

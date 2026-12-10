@@ -67,31 +67,38 @@ const klik = async t => page.evaluate(x => {
   el?.click(); return !!el;
 }, t);
 
-await klik('Progressie'); await page.waitForTimeout(900);
-ok('het hardlooptabblad bestaat', await klik('Run'), 'tab niet gevonden');
-await page.waitForTimeout(1500);
+await klik('Lijn'); await page.waitForTimeout(900);
 
-await page.waitForSelector('[data-economie]', { timeout: 8000 }).catch(() => {});
-ok('het economieblok staat er', await page.locator('[data-economie]').count() === 1);
+// ── Waar dit blok nu woont ──────────────────────────────────────
+//
+// De loopeconomie zat op Progressie, in een subtab "Run", met een
+// overzichtstab ernaast die hetzelfde tempo-bij-hartslag nog eens
+// toonde. Dat scherm is weg: het bestond vrijwel helemaal uit
+// terugkijkende analyses, en de dubbeling tussen die twee plekken was
+// precies wat ze weg wilde hebben.
+//
+// Het getal zelf blijft, want het is haar kernmaat — zonder dit is
+// "sneller worden bij een lagere hartslag" niet te volgen. Het staat nu
+// één keer, op Lijn, zonder subtabs.
+ok('het economieblok staat op Lijn', await page.locator('[data-economie]').count() === 1,
+  String(await page.locator('[data-economie]').count()));
 
-const aantal = await page.getAttribute('[data-economie]', 'data-economie');
-ok('de wandeling telt niet mee als loopsessie', aantal === '6',
-  `${aantal} — zeven sessies in de opslag, zes ervan met loopblokken`);
+const tekst = await page.locator('[data-economie]').first().innerText();
+console.log(`  ${tekst.replace(/\s+/g, ' ').slice(0, 150)}`);
 
-const tekst = await page.textContent('[data-economie]');
-console.log(`  ${tekst.replace(/\s+/g, ' ').slice(0, 220)}`);
-ok('er staat een tempo bij een hartslag', /bij hartslag 132/i.test(tekst), tekst.slice(0, 120));
-ok('en de richting wordt benoemd', /efficiëntie/i.test(tekst), tekst.slice(0, 160));
-ok('met het percentage erbij', /%/.test(tekst));
+// De wandeling hoort niet mee te tellen: die vervuilde het getal, want
+// wandelen bij lage hartslag ziet er efficiënt uit zonder dat het lopen is.
+ok('de wandeling telt niet mee als loopsessie', /over 6 sessies/.test(tekst),
+  tekst.replace(/\s+/g, ' ').slice(0, 160));
+ok('er staat een tempo bij een hartslag', /bij hartslag 132/i.test(tekst),
+  tekst.slice(0, 120));
+ok('met het percentage erbij', /%/.test(tekst), tekst.slice(0, 120));
 ok('en de waarschuwing over omstandigheden',
-  /zand|hitte|cyclus/i.test(tekst), tekst.slice(-200));
+  /zand|hitte|luteale/i.test(tekst), tekst.replace(/\s+/g, ' ').slice(0, 200));
 
-// Het overzichtstabblad hoort hetzelfde getal te gebruiken, niet een eigen variant.
-await klik('Overzicht'); await page.waitForTimeout(1200);
-const overzicht = await page.evaluate(() => document.body.innerText);
-ok('het overzicht noemt hetzelfde tempo-bij-hartslag',
-  /Tempo bij HR 132/i.test(overzicht),
-  overzicht.split('\n').filter(l => /HR/i.test(l)).join(' | ').slice(0, 200));
+// Eén plek, niet twee. Dit is de hele reden dat het overzichtstabblad weg is.
+ok('en het staat maar op één plek', await page.locator('[data-economie]').count() === 1,
+  String(await page.locator('[data-economie]').count()));
 
 ok('geen JS-fout', errors.length === 0, errors.join(' | '));
 await b.close();

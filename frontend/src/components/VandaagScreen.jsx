@@ -873,11 +873,23 @@ export default function VandaagScreen({ log, logs, currentDate, saveField, saveF
 
           Dit duwt de ochtendmeting één kaart naar beneden en niet verder:
           de volgorde die ertoe doet is meting vóór advies, en die blijft. */}
-      {!isFuture && <Challenge75 currentDate={currentDate} />}
+      {/* ── De 75-dagenuitdaging staat niet meer op Vandaag ──────
+          Hij toonde "48 van 75 · 15 afgerond": een tekort, elke dag, in
+          beeld. Dat is precies de machine waar zij van verzandt, en het
+          is waarschijnlijk mede waarom de reeks van drie per week naar
+          één per week zakte.
+          En het was een tweede reeks náást de groene dag — twee
+          streakmechanismen op één scherm, waarvan er eentje demotiveert.
+          De uitdaging zelf is van haar en blijft bestaan; hij staat nu
+          op Lijn, waar projecten horen. */}
+      {!isFuture && !alleenMeten && <Challenge75 currentDate={currentDate} />}
 
       {/* De ochtendmeting staat vóór het advies, want het advies rekent
           ermee. En buiten elke uitklapper, want die klapt dicht. */}
-      {!isFuture && (
+      {/* De losse rusthartslagkaart is op Vandaag verhuisd naar
+          DagScherm, naast het gewicht: twee ochtendmetingen die hetzelfde
+          moment vragen horen in één regel en niet in twee kaarten. */}
+      {!isFuture && !alleenMeten && (
         <Rusthartslag log={log} saveField={saveField} currentDate={currentDate} />
       )}
 
@@ -945,7 +957,7 @@ export default function VandaagScreen({ log, logs, currentDate, saveField, saveF
 
       {/* Zonder check-in is er geen advies, dus die staat open zolang
           er nog niets is ingevuld. */}
-      {!isFuture && (hasData ? (
+      {!isFuture && !alleenMeten && (hasData ? (
         <ExpandSection label="Check-in bijwerken" initialOpen={openCheckIn}>
           <div ref={checkInRef} />
           <CompactCheckIn log={log} saveField={saveField} goToTab={goToTab}

@@ -83,17 +83,27 @@ const tekst = await page.evaluate(() => document.body.innerText);
 const leeg = tekst.trim().length < 60;
 console.log(`  navigatie via: ${hoe || '(niet gevonden)'} · schermtekst: ${tekst.trim().length} tekens`);
 ok('het scherm is niet leeg', !leeg, tekst.slice(0, 120));
-ok('de navigatie staat er nog', /Vandaag/i.test(tekst) && /Progressie/i.test(tekst),
+// Na de herinrichting zijn de vaste tabbladen Vandaag en Lijn; Race komt
+// er alleen bij als er een race binnen zes weken staat, en Progressie,
+// Week, Leven, Coach en Lichaam bestaan niet meer.
+ok('de navigatie staat er nog', /Vandaag/i.test(tekst) && /Lijn/i.test(tekst),
   tekst.slice(0, 160));
 ok('geen JS-fout bij het terugbladeren', errors.length === 0, errors.join(' | '));
 
-// Nu expliciet een dag vóór de start, via de datumkiezer op Lichaam.
-await page.evaluate(() => {
-  const el = [...document.querySelectorAll('button, a, div, span')]
-    .find(e => /^Lichaam$/i.test(e.textContent.trim()) && e.offsetHeight > 0);
-  el?.click();
-});
-await page.waitForTimeout(900);
+// Nu expliciet een dag vóór de start, via de datumkiezer bij de metingen.
+// Die stonden op het tabblad Lichaam; sinds de herinrichting staan ze op
+// Lijn, achter de uitklapper "metingen, foto's en trainingen corrigeren".
+const naarLijn = async (uitklapper) => {
+  await page.evaluate(() => {
+    const el = [...document.querySelectorAll('button, a, div, span')]
+      .find(e => /^Lijn$/i.test(e.textContent.trim()) && e.offsetHeight > 0);
+    el?.click();
+  });
+  await page.waitForTimeout(800);
+  await page.click(uitklapper);
+  await page.waitForTimeout(900);
+};
+await naarLijn('[data-lijn-metingen]');
 await page.evaluate((d) => {
   for (const input of document.querySelectorAll('input[type="date"]')) {
     input.value = d;
@@ -107,13 +117,11 @@ ok('een dag van een week terug geeft ook geen wit scherm', t2.trim().length > 60
   t2.slice(0, 120));
 ok('nog steeds geen JS-fout', errors.length === 0, errors.join(' | '));
 
-// En de kaart op Vandaag voor een dag vóór de start zegt dat netjes.
-await page.evaluate(() => {
-  const el = [...document.querySelectorAll('button, a, div, span')]
-    .find(e => /^Vandaag$/i.test(e.textContent.trim()) && e.offsetHeight > 0);
-  el?.click();
-});
-await page.waitForTimeout(1200);
+// En de 75-dagenkaart zegt voor een dag vóór de start netjes dat de
+// uitdaging toen nog niet liep. Die kaart staat sinds de herinrichting op
+// Lijn, achter zijn eigen uitklapper.
+await naarLijn('[data-lijn-challenge]');
+await page.waitForTimeout(600);
 const soort = await page.getAttribute('[data-challenge]', 'data-challenge').catch(() => null);
 console.log(`  challengekaart op een eerdere dag: ${soort}`);
 ok('de kaart zegt dat de uitdaging toen nog niet liep, of toont die dag',

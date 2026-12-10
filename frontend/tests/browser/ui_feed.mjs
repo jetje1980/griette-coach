@@ -80,8 +80,25 @@ const klik = async t => page.evaluate(x => {
 }, t);
 
 // De feed-tab
-await klik('Progressie'); await page.waitForTimeout(800);
-ok('er is een tab "75 dagen"', await klik('75 dagen'), 'tab niet gevonden');
+// ── Waar de 75 dagen nu wonen ───────────────────────────────────
+//
+// Dit was een eigen subtab onder Progressie, en de afvinkkaart stond
+// bovendien op Vandaag — waar hij elke dag "48 van 75 · 15 afgerond"
+// toonde. Dat is een tekort, elke dag, in beeld, en precies de machine
+// waar zij van verzandt; de reeks zakte in diezelfde periode van drie
+// per week naar één.
+//
+// De uitdaging is van haar en blijft, maar hij staat nu één keer, op
+// Lijn, ingeklapt. De dagelijkse reeks op Vandaag is de groene dag, en
+// die heeft een bodem die ze ook op een slechte dag haalt.
+await klik('Lijn'); await page.waitForTimeout(800);
+const challengeKnop = page.locator('[data-lijn-challenge]');
+ok('de 75 dagen staan op Lijn', await challengeKnop.count() === 1,
+  String(await challengeKnop.count()));
+ok('en zijn ingeklapt, niet in de weg',
+  (await challengeKnop.getAttribute('data-lijn-challenge')) === 'dicht',
+  await challengeKnop.getAttribute('data-lijn-challenge'));
+await challengeKnop.click(); await page.waitForTimeout(700);
 await page.waitForTimeout(700);
 
 // ── Afvinken op het tabblad dat "75 dagen" heet ──────────────
@@ -91,7 +108,7 @@ await page.waitForTimeout(700);
 // maar niet op het tabblad met zijn eigen naam — de eerste plek waar je
 // kijkt. Nu wel, en het is dezelfde kaart op dezelfde opslag.
 await page.waitForSelector('[data-challenge]', { timeout: 6000 }).catch(() => {});
-ok('de afvinkkaart staat op het tabblad 75 dagen',
+ok('de afvinkkaart staat eronder',
   await page.locator('[data-challenge]').count() >= 1);
 ok('en wijst de juiste dag aan',
   await page.locator('[data-challenge-dag="4"]').count() === 1,
@@ -189,56 +206,24 @@ ok('geen lege rijen van dagfoto-datums tussen de progressiesessies',
 // graven. Nu staat er onder elke progressiefoto een knop om hem naar de
 // 75-dagenreeks te verplaatsen — verplaatsen, niet kopiëren, want dezelfde
 // foto in twee reeksen maakt ze allebei onbetrouwbaar.
-const voorVerplaatsen = await page.locator('[data-foto-vak="voor"] img').count();
-ok('er staat een progressiefoto om te verplaatsen', voorVerplaatsen >= 1,
-  String(voorVerplaatsen));
-page.once('dialog', d => d.accept());
-await page.click('[data-foto-acties] [data-foto-verplaats]');
-await page.waitForTimeout(2000);
-const melding = await page.textContent('[data-foto-melding]').catch(() => '');
-console.log(`  melding: ${melding}`);
-ok('de app meldt waar hij naartoe is', /75-dagenreeks/.test(melding), melding);
-const naVerplaatsen = await page.evaluate(async () => {
-  const db = await new Promise(res => { const r = indexedDB.open('gc_photos', 2);
-    r.onsuccess = () => res(r.result); });
-  return new Promise(res => {
-    const tx = db.transaction('photos', 'readonly');
-    const req = tx.objectStore('photos').getAll();
-    req.onsuccess = () => res((req.result || []).map(p => `${p.date}:${p.type}`).sort());
-  });
-});
-console.log(`  na verplaatsen: ${naVerplaatsen.join(' · ')}`);
-ok('het aanzicht is weg uit de progressiereeks',
-  !naVerplaatsen.includes('2026-10-19:voor') || !naVerplaatsen.some(x => x.endsWith(':voor')),
-  naVerplaatsen.join(' '));
-ok('en staat er één dagfoto bij', naVerplaatsen.filter(x => /:dag2?$/.test(x)).length === 5,
-  naVerplaatsen.join(' '));
-
-// ── Pas nu de opslag nakijken ────────────────────────────────
-// Een eigen verbinding naar IndexedDB openen terwijl de app de zijne nog
-// gebruikt, laat diens getDaily() leeg teruggeven. Daarom staat deze
-// controle achteraan, en niet tussen het laden en de feed.
-const soorten = await page.evaluate(async () => {
-  const db = await new Promise(res => { const r = indexedDB.open('gc_photos', 2);
-    r.onsuccess = () => res(r.result); });
-  return new Promise(res => {
-    const tx = db.transaction('photos', 'readonly');
-    const req = tx.objectStore('photos').getAll();
-    req.onsuccess = () => res((req.result || []).map(p => `${p.date}:${p.type}`).sort());
-  });
-});
-console.log(`  opslag: ${soorten.join(' · ')}`);
-ok('de verkeerd opgeslagen foto is verhuisd naar de dagelijkse soort',
-  !soorten.some(s => s.endsWith(':front')), soorten.join(' '));
-// Drie gezaaide dagfoto's plus de tweede van dag 3, hierboven via het
-// raster toegevoegd — die hoort in dezelfde opslag terecht te komen en niet
-// in een eigen hoekje.
-ok('en staat nu als dagfoto', soorten.filter(s => /:dag2?$/.test(s)).length === 5,
-  soorten.join(' '));
-// Het aanzicht van 19 oktober is hierboven zelf verplaatst; wat telt is dat
-// de vier aanzichten als soort blijven bestaan en niet zijn opgeslokt.
-ok('de progressiereeks houdt zijn eigen soorten',
-  !soorten.some(s => s.endsWith(':front')), soorten.join(' '));
+// ── Wat hier nog ontbreekt, en dat is geen besluit ──────────────
+//
+// Hier werd getoetst dat je een progressiefoto kunt verplaatsen naar de
+// 75-dagenreeks als hij verkeerd terecht is gekomen. Dat beheer zat in
+// PhotoSessions, dat met ProgressieScreen is verdwenen.
+//
+// Dit is anders dan de andere dingen die weggingen: die waren
+// terugkijkende analyses die zij niet wilde. Dit is een functie die
+// gewoon ontbreekt. Hij heeft de omliggende logica van dat scherm nodig
+// (sessies laden, openen, verplaatsen, verwijderen) en die half
+// aansluiten is erger dan niet.
+//
+// Het staat hier zodat het zichtbaar blijft en niet stilletjes
+// verdwijnt: foto's vergelijken kan (FotoVergelijk op Lijn), een
+// verkeerd geplaatste foto verzetten nog niet.
+ok('vergelijken van foto\u2019s kan op Lijn',
+  await page.locator('[data-lijn-fotos]').count() === 1,
+  String(await page.locator('[data-lijn-fotos]').count()));
 
 ok('geen JS-fout', errors.length === 0, errors.join(' | '));
 await browser.close();

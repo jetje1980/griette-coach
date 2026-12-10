@@ -70,6 +70,7 @@ export default function DagScherm({ logs = {}, currentDate = todayLocal(),
   const groen = useMemo(() => groeneDag({ currentDate, logs }),
     [currentDate, logs]);
   const [gewicht, setGewicht] = useState('');
+  const [hr, setHr] = useState('');
 
   const dag = d.fase0.dag;
   const vragen = d.fase0.vragen;
@@ -87,7 +88,15 @@ export default function DagScherm({ logs = {}, currentDate = todayLocal(),
     setGewicht('');
   }
 
+  async function bewaarHr() {
+    const v = parseInt(hr, 10);
+    if (Number.isNaN(v) || v < 25 || v > 140) return;
+    await zet('hr_rest', v);
+    setHr('');
+  }
+
   const alGewogen = logs?.[currentDate]?.weight != null;
+  const alHr = logs?.[currentDate]?.hr_rest != null;
 
   return (
     <div data-dagscherm>
@@ -128,25 +137,39 @@ export default function DagScherm({ logs = {}, currentDate = todayLocal(),
           Haar ochtendritueel, en het staat bovenaan omdat ze het zonder
           zien laat hangen. Het getal van vandaag is het ritueel; de
           zevendaagse lijn op Lijn is het oordeel. */}
-      {!alGewogen ? (
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center',
-          marginBottom: 14 }}>
+      {/* ── De ochtendmeting ─────────────────────────────────────
+          Gewicht en rusthartslag naast elkaar, in één regel. Dit waren
+          twee losse kaarten — twee ochtendmetingen die hetzelfde moment
+          vragen, en dat is precies de dubbeling die hier weg moest.
+          Allebei tellen ze voor de groene dag; één is genoeg. */}
+      <div style={{ display: 'flex', gap: 8, marginBottom: 16, alignItems: 'center' }}>
+        {alGewogen ? (
+          <div style={{ fontSize: 12.5, fontWeight: 700 }} data-gewogen={logs[currentDate].weight}>
+            ✓ {String(logs[currentDate].weight).replace('.', ',')} kg
+          </div>
+        ) : (
           <input type="text" inputMode="decimal" data-gewicht
             value={gewicht} onChange={e => setGewicht(e.target.value)}
             onBlur={bewaarGewicht} placeholder="kg"
-            style={{ width: 86, padding: '9px 12px', fontSize: 17,
-              fontWeight: 800, textAlign: 'center',
-              border: '1px solid var(--border)', borderRadius: 8 }} />
-          <span style={{ fontSize: 11, color: 'var(--ghost)' }}>
-            wegen — één getal, meer niet
-          </span>
-        </div>
-      ) : (
-        <div style={{ fontSize: 11, color: 'var(--ghost)', marginBottom: 14 }}
-          data-gewogen={logs[currentDate].weight}>
-          ✓ {String(logs[currentDate].weight).replace('.', ',')} kg
-        </div>
-      )}
+            style={{ width: 76, padding: '9px 10px', fontSize: 16, fontWeight: 800,
+              textAlign: 'center', border: '1px solid var(--border)', borderRadius: 8 }} />
+        )}
+        <span style={{ color: 'var(--border)' }}>·</span>
+        {alHr ? (
+          <div style={{ fontSize: 12.5, fontWeight: 700 }} data-hrrust={logs[currentDate].hr_rest}>
+            ✓ {logs[currentDate].hr_rest} bpm
+          </div>
+        ) : (
+          <input type="number" inputMode="numeric" data-hrrust
+            value={hr} onChange={e => setHr(e.target.value)}
+            onBlur={bewaarHr} placeholder="bpm"
+            style={{ width: 76, padding: '9px 10px', fontSize: 16, fontWeight: 800,
+              textAlign: 'center', border: '1px solid var(--border)', borderRadius: 8 }} />
+        )}
+        {(!alGewogen || !alHr) && (
+          <span style={{ fontSize: 10.5, color: 'var(--ghost)' }}>ochtendmeting</span>
+        )}
+      </div>
 
       {/* ── 1. De bodem ──────────────────────────────────────────
           Wat er vandaag minimaal moet, en dat moet haalbaar zijn op

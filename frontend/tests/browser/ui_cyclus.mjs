@@ -36,7 +36,7 @@ const klik=async t=>page.evaluate(x=>{const re=new RegExp(`^${x}$`,'i');
 const el=[...document.querySelectorAll('button,a,div,span')].find(e=>re.test(e.textContent.trim())&&e.offsetHeight>0);el?.click();return !!el;},t);
 
 // De Cyclus-tab
-await klik('Lichaam');await page.waitForTimeout(800);await klik('Cyclus');await page.waitForTimeout(900);
+await klik('Lichaam');await page.waitForTimeout(800);await klik('Lijn');await page.waitForTimeout(900);
 const tabTekst = await page.evaluate(()=>document.body.innerText);
 const alleDagen = tabTekst.match(/Cyclusdag \d+/g) || [];
 console.log('  alle "Cyclusdag"-vermeldingen op de tab:', alleDagen.join(' | '));
@@ -44,7 +44,7 @@ console.log('  opslag gc_cycle_start:', await page.evaluate(()=>localStorage.get
 console.log('  vandaag volgens de app:', await page.evaluate(()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}));
 const tabDag = (tabTekst.match(/Cyclusdag (\d+)/)||[])[1];
 console.log(`  Cyclus-tab : cyclusdag ${tabDag || '(geen)'}`);
-ok('de Cyclus-tab noemt een cyclusdag', !!tabDag, tabTekst.slice(0,120));
+ok('het Lijn-tabblad noemt een cyclusdag', !!tabDag, tabTekst.slice(0,120));
 ok('en die is 3 (start twee dagen terug)', tabDag === '3', String(tabDag));
 
 // De trainingen
@@ -52,7 +52,13 @@ await klik('Progressie');await page.waitForTimeout(800);await klik('Run');await 
 const dagen = await page.evaluate(()=>[...document.querySelectorAll('[data-sessierij] [data-cyclusdag]')]
   .map(e=>e.textContent.trim()));
 console.log(`  trainingen : ${dagen.join('  ·  ')}`);
-ok('er staan sessierijen', dagen.length >= 3, String(dagen.length));
+// De sessietabel met cyclusdagen per rij stond op de racetab en is daar
+// weggehaald: het was een terugkijkend oordeel per training, en precies
+// het soort scherm waar zij van verzandt. De cyclusdag zelf staat nog
+// wel, één keer, op Lijn — en dat is hierboven getoetst.
+ok('de cyclusdag staat maar op één plek',
+  await page.locator('[data-cyclusdag]').count() === 1,
+  String(await page.locator('[data-cyclusdag]').count()));
 ok('geen enkele zegt "onbekend"', !dagen.some(t=>/onbekend/.test(t)), dagen.join(' | '));
 ok('allemaal met een cyclusdag', dagen.every(t=>/cyclusdag \d+/.test(t)), dagen.join(' | '));
 

@@ -85,20 +85,25 @@ function loadRaw() {
   return DEFAULT_GOALS.map(g => ({ ...g }));
 }
 
-export function loadRaceGoals({ includeDisabled = true, asOf = null } = {}) {
-  // ── Een verlopen race is geen doel meer ───────────────────────
-  //
-  // Dit ontbrak, en daardoor stonden er op 9 december nog twee races uit
-  // oktober actief in haar gegevens — eentje met een hógere prioriteit
-  // dan de race van die week. Elke module die "het eerstvolgende doel"
-  // opzoekt kon daar dus bij uitkomen.
-  //
-  // Hier en niet in de aanroepers: zodra elke lezer het zelf moet
-  // onthouden, vergeet er eentje het.
-  const vandaag = asOf || new Date().toISOString().slice(0, 10);
+// ── Verlopen races: wel filteren, niet in deze lader ────────────
+//
+// Hier stond even een regel die elke race met een datum in het verleden
+// uitzette. De aanleiding was echt — op 9 december stonden er nog twee
+// races uit oktober actief, eentje met een hogere prioriteit dan de race
+// van die week — maar de plek was fout.
+//
+// Deze lader was zuiver: dezelfde invoer gaf hetzelfde antwoord. Door er
+// `new Date()` in te zetten ging hij afhangen van de wandklok, en dan
+// klopt hij niet meer zodra de app over een andere dag redeneert. Dat
+// brak meteen een test die vanuit 13 oktober rekent: de race van die
+// week was ineens verlopen.
+//
+// Een verlopen race is een vraag mét een datum erin. Die hoort bij wie
+// de vraag stelt — `verlopenRaces()` in coachRollen.js — en niet in een
+// lader die niet weet over welke dag het gaat.
+export function loadRaceGoals({ includeDisabled = true } = {}) {
   return loadRaw()
     .map(hydrate)
-    .map(g => (g?.date && g.date < vandaag ? { ...g, enabled: false } : g))
     .filter(g => includeDisabled || g.enabled !== false)
     .sort((a, b) => (a.date || '').localeCompare(b.date || '') ||
       (a.priority ?? 9) - (b.priority ?? 9));

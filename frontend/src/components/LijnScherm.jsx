@@ -14,14 +14,20 @@
 // bereiken. Dit is zijn thuis: gewicht is een doel over maanden, geen
 // onderdeel van een raceplan.
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { hoeder, meter } from '../coachRollen';
 import { loadDoel, saveDoel, bmi, gewichtTrend } from '../lichaamsdoel';
 import { energieBeeld } from '../fase0';
+import { efficiencyTrend } from '../efficiency';
+import { earlyWarnings } from '../runningHistory';
+import { economyAnalysis } from '../economyAnalysis';
+import { cyclePosition } from '../cyclePatterns';
 import { todayLocal } from '../datetime';
 import LichaamScreen from './LichaamScreen';
 import FotoVergelijk from './FotoVergelijk';
 import RaceGoalEditor from './RaceGoalEditor';
+import Challenge75 from './Challenge75';
+import DailyFeed from './DailyFeed';
 
 function Kaart({ titel, kleur = 'var(--sage)', children, test }) {
   return (
@@ -41,12 +47,54 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
   const [metingen, setMetingen] = useState(false);
   const [fotos, setFotos] = useState(false);
   const [races, setRaces] = useState(false);
+  const [challenge, setChallenge] = useState(false);
+  const [wegingOpen, setWeging] = useState(false);
+  // De fotoreeks moet opnieuw tekenen zodra er een foto bij komt. Zonder
+  // dit signaal stond een net toegevoegde dagfoto wel in de opslag en in
+  // het raster, maar niet in de feed eronder — en dan lijkt het alsof
+  // hij niet is opgeslagen.
+  const [fotoTick, setFotoTick] = useState(0);
   const [doelInvoer, setDoelInvoer] = useState('');
+
+  // ── Kom je hier via een knop, dan moet je zien waarvoor je kwam ──
+  //
+  // Vanaf de racekaart kun je op de datum van een gelopen training
+  // klikken om hem te corrigeren. Die knop zet openTrainingOp en stuurt
+  // je naar Lijn. Maar de metingen staan hier dichtgeklapt, dus landde
+  // zij op een scherm waar niets gebeurd leek te zijn — de uitklapper
+  // zat eromheen en die wist er niets van.
+  useEffect(() => { if (openTrainingOp) setMetingen(true); }, [openTrainingOp]);
 
   const m = useMemo(() => meter({ currentDate, logs }), [currentDate, logs]);
   const lijn = useMemo(() => hoeder({ currentDate, logs, m }), [currentDate, logs, m]);
   const trend = useMemo(() => gewichtTrend({ logs, currentDate }), [logs, currentDate]);
   const energie = useMemo(() => energieBeeld({ currentDate, logs }), [currentDate, logs]);
+  const eff = useMemo(() => { try { return efficiencyTrend({ currentDate }); }
+    catch { return { known: false }; } }, [currentDate]);
+
+  // ── De gelaagde lezing van dat ene getal ─────────────────────
+  //
+  // Het getal alleen is een thermometer zonder weerbericht, en erger: het
+  // getal plus een richting is een uitspraak over haar lichaam die net zo
+  // goed over zand, een slechte nacht of haar luteale fase kan gaan. Zij
+  // viel daar eerder over en had gelijk — haar economie zakte omdat ze
+  // haar wandelpauze had ingekort, dus liep ze trager in een dichtere
+  // sessie. Dat is geen vormverlies maar een ruil.
+  //
+  // Deze twee bronnen stonden in RunDashboard, dat weg is. Dit is de
+  // enige kaart waar ze thuishoren: "sneller worden bij een lagere
+  // hartslag" is haar doel, en dit is het enige getal dat zegt of het
+  // werkt. Zonder deze weging kan de kaart haar vertellen dat ze
+  // achteruitgaat terwijl ze vooruitgaat.
+  const lezing = useMemo(() => {
+    try { return earlyWarnings({ logs, currentDate })?.reading || null; }
+    catch { return null; }
+  }, [logs, currentDate]);
+  const weging = useMemo(() => {
+    try { return economyAnalysis({ logs, currentDate }); } catch { return null; }
+  }, [logs, currentDate]);
+  const cyclus = useMemo(() => { try { return cyclePosition(currentDate, { asOf: currentDate }); }
+    catch { return { known: false }; } }, [currentDate]);
   const doel = lijn.doel;
 
   function bewaarDoel() {
@@ -162,6 +210,153 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
         </div>
       </Kaart>
 
+      {/* ── Loopeconomie ───────────────────────────────────────
+          Haar kernmaat: meters per minuut per hartslag. Dit blok zat in
+          ProgressieScreen, dat helemaal uit terugkijkende analyses
+          bestond en weg is — maar dít getal is het enige dat zegt of
+          het werkt. Zonder dit is "sneller worden bij een lagere
+          hartslag" niet te volgen. */}
+      {eff.known && (
+        <Kaart titel="Loopeconomie" test="data-economie">
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+            <div style={{ fontSize: 24, fontWeight: 900,
+              fontFamily: 'var(--font-serif)', lineHeight: 1 }}>
+              {String(eff.current).replace('.', ',')}
+            </div>
+            <div style={{ fontSize: 12, color: eff.direction === 'beter'
+              ? 'var(--sage)' : 'var(--sub)' }}>
+              {eff.deltaPct > 0 ? '+' : ''}{String(eff.deltaPct).replace('.', ',')}%
+            </div>
+          </div>
+
+          {/* Twee regels die niet hetzelfde zeggen, en daarom naast
+              elkaar mogen staan:
+
+                eff.line  — het niveau. Bij welke hartslag loop je welk
+                            tempo, nú. Dat ís haar doel in één zin.
+                de lezing — de richting, en of die richting wel iets
+                            betekent.
+
+              Onder zes vergelijkbare sessies valt het woord "achteruit"
+              hier niet, en als haar sessievorm veranderde heet het een
+              ruil en geen verlies. Dat is de regel waar zij eerder over
+              viel, en terecht. */}
+          <div style={{ fontSize: 11.5, lineHeight: 1.5, marginTop: 6 }}>
+            {eff.line}.
+          </div>
+          <div style={{ fontSize: 11.5, lineHeight: 1.5, marginTop: 4 }}
+            data-economie-lezing={lezing?.level || 'geen'}>
+            {lezing?.available ? (
+              <>
+                <strong style={{ color: lezing.level === 'achteruit' ? 'var(--rust)'
+                  : (lezing.level === 'vooruit' || lezing.level === 'ruil')
+                    ? 'var(--sage)' : 'var(--text)' }}>
+                  {lezing.label}.
+                </strong>{' '}
+                <span style={{ color: 'var(--sub)' }}>{lezing.detail}</span>
+              </>
+            ) : null}
+          </div>
+
+          {/* Deze twee zinnen horen bij het getal en niet achter een
+              uitklapper. Waar het op rust en wat het indrukt zonder dat
+              haar vorm verandert: dat is precies wat ontbrak toen zij
+              hier eerder over viel. */}
+          <div style={{ fontSize: 10, color: 'var(--ghost)', lineHeight: 1.45,
+            marginTop: 5 }}>
+            Meters per minuut gedeeld door je hartslag, over {eff.count} sessies.
+            Zand, hitte, slaaptekort en je luteale fase drukken dit getal zonder
+            dat je vorm verandert — lees de trend, niet één sessie.
+          </div>
+
+          <button type="button" onClick={() => setWeging(v => !v)}
+            data-economie-weging={wegingOpen ? 'open' : 'dicht'}
+            style={{ background: 'none', border: 'none', padding: 0, marginTop: 7,
+              color: 'var(--sage)', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}>
+            {wegingOpen ? '▾ waarom dit getal zo staat' : '▸ waarom dit getal zo staat'}
+          </button>
+
+          {wegingOpen && (
+            <div style={{ marginTop: 7 }}>
+              {/* De hele weging, en niet alleen wat de conclusie
+                  veranderde. Een factor die stil wordt overgeslagen lijkt
+                  achteraf meegewogen terwijl dat niet gebeurde. Dus staat
+                  er ook bij wat niet van toepassing was en wat niet is
+                  vastgelegd. */}
+              {weging?.available && weging.factors?.length > 0 && (
+                <div style={{ marginBottom: 8, paddingLeft: 9,
+                  borderLeft: '2px solid var(--border)' }} data-weging={weging.factors.length}>
+                  <div style={{ fontSize: 9.5, fontWeight: 700, color: 'var(--muted)',
+                    textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 3 }}>
+                    Wat ik heb meegewogen
+                  </div>
+                  {weging.factors.map(f => (
+                    <div key={f.id} style={{ fontSize: 11, lineHeight: 1.45, marginBottom: 3 }}
+                      data-factor={f.id} data-gewicht={f.weight}>
+                      <span style={{ fontWeight: 700, color: f.weight === 'groot' ? 'var(--gold)'
+                        : f.weight === 'matig' ? 'var(--sub)' : 'var(--ghost)' }}>
+                        {f.naam}
+                      </span>
+                      <span style={{ fontSize: 9.5, color: 'var(--ghost)', marginLeft: 5,
+                        border: '1px solid var(--border)', borderRadius: 99, padding: '0 5px' }}>
+                        {f.weightLabel}
+                      </span>
+                      <div style={{ color: 'var(--sub)' }}>{f.text}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Een analyse zonder handeling laat haar met een getal zitten. */}
+              {weging?.available && weging.advice?.length > 0 && (
+                <div style={{ marginBottom: 8 }} data-economie-advies={weging.verdict}>
+                  <div style={{ fontSize: 9.5, fontWeight: 700, color: 'var(--muted)',
+                    textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 3 }}>
+                    Wat ik je zou adviseren
+                  </div>
+                  {weging.advice.map((r, i) => (
+                    <div key={i} style={{ fontSize: 11.5, lineHeight: 1.5, marginBottom: 3,
+                      display: 'flex', gap: 6 }}>
+                      <span style={{ color: 'var(--sage)' }}>·</span><span>{r}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* De as die eerder helemaal ontbrak: werd de wandelpauze
+                  korter, dan is trager lopen de prijs van een dichtere
+                  sessie en niet het bewijs van verval. */}
+              {weging?.form?.available && (
+                <div style={{ fontSize: 10.5, color: 'var(--ghost)', lineHeight: 1.5,
+                  marginBottom: 8 }} data-sessievorm>
+                  Vorm van de sessies: wandelpauze {String(weging.form.pauseFrom).replace('.', ',')} → {String(weging.form.pauseTo).replace('.', ',')} min ·
+                  blok {String(weging.form.blockFrom).replace('.', ',')} → {String(weging.form.blockTo).replace('.', ',')} min ·
+                  echt lopen {weging.form.runShareFrom}% → {weging.form.runShareTo}% van de sessie
+                </div>
+              )}
+            </div>
+          )}
+        </Kaart>
+      )}
+
+      {/* ── Cyclus ─────────────────────────────────────────────
+          Eén regel. Zij vroeg vandaag naar haar cyclus en het antwoord
+          bleek: niet de fase maar de weekdag voorspelt haar dagen. Maar
+          de kalender staat wél vast, en haar laatluteale fase is
+          aantoonbaar haar duurste. */}
+      {cyclus.known && cyclus.day != null && (
+        <Kaart titel="Cyclus" kleur="var(--gold)" test="data-cyclusdag">
+          <div style={{ fontSize: 12.5 }}>
+            <strong>Dag {cyclus.day}</strong>
+            {cyclus.phase && cyclus.phase !== 'onbekend' ? ` · ${cyclus.phase}` : ''}
+          </div>
+          {cyclus.note && (
+            <div style={{ fontSize: 10.5, color: 'var(--ghost)', lineHeight: 1.45,
+              marginTop: 3 }}>{cyclus.note}</div>
+          )}
+        </Kaart>
+      )}
+
       {/* ── De mijlpaal ────────────────────────────────────────
           Eén tegelijk, gekozen door de Hoeder. Vier sporen tegelijk in
           beeld is weer ruis. */}
@@ -200,6 +395,27 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
           </table>
         )}
       </Kaart>
+
+      {/* ── De 75 dagen ────────────────────────────────────────
+          Verhuisd van Vandaag, waar hij elke dag een tekort toonde. Hier
+          is hij wat hij is: een project dat loopt. */}
+      <button type="button" onClick={() => setChallenge(v => !v)}
+        data-lijn-challenge={challenge ? 'open' : 'dicht'}
+        style={{ background: 'none', border: 'none', padding: 0, marginBottom: 10,
+          color: 'var(--sage)', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
+        {challenge ? '▾ je 75 dagen' : '▸ je 75 dagen'}
+      </button>
+      {challenge && (
+        <>
+          <Challenge75 currentDate={currentDate}
+            onChanged={() => setFotoTick(t => t + 1)} />
+          {/* De fotoreeks zelf: dit is waar de 75 dagen voor zijn. Hij
+              stond als eigen subtab onder Progressie en verdween met dat
+              scherm — terwijl "hoe ik eruit zie op de foto" een van haar
+              vier mijlpaalsporen is. */}
+          <DailyFeed currentDate={currentDate} refreshKey={fotoTick} />
+        </>
+      )}
 
       {/* ── Races ──────────────────────────────────────────────
           Hier, want een race is een doel over maanden. De racetab zelf

@@ -80,127 +80,62 @@ S('0 · De app komt op');
   const tekst = await page.evaluate(() => document.body.innerText);
   ok('geen inlogpoort', !/wachtwoord|inloggen/i.test(tekst.slice(0, 400)), tekst.slice(0, 160));
   ok('geen JS-fout', errors.length === 0, errors.join(' | '));
+
 }
 
-// Naar Progressie → Run.
-async function naarRun() {
-  await page.evaluate(() => {
-    const knop = [...document.querySelectorAll('button, a, div')]
-      .find(e => /^progressie$/i.test(e.textContent.trim()) && e.offsetHeight > 0);
-    knop?.click();
-  });
-  await page.waitForTimeout(700);
-  await page.evaluate(() => {
-    const t = [...document.querySelectorAll('button, div, span')]
-      .find(e => /^run$/i.test(e.textContent.trim()) && e.offsetHeight > 0);
-    t?.click();
-  });
-  await page.waitForTimeout(900);
-}
-await naarRun();
-
-S('1 · De economielezing staat er, en niet als kaal getal');
-{
-  const niveau = await page.getAttribute('[data-economie-lezing]', 'data-economie-lezing')
-    .catch(() => null);
-  ok('er staat een lezing met een niveau', !!niveau, String(niveau));
-  const tekst = await page.evaluate(() => document.body.innerText);
-  ok('onder zes sessies of zonder context geen "gaat achteruit"',
-    niveau === 'achteruit' || !/loopeconomie gaat achteruit/i.test(tekst), String(niveau));
-  ok('het aantal sessies staat erbij', /vergelijkbare sessies/i.test(tekst));
-}
-
-S('2 · Er wordt doorgevraagd, met reden per vraag');
-{
-  const navraag = await page.locator('[data-economie-navraag]').count();
-  ok('er staat een navraagblok', navraag === 1, String(navraag));
-  await page.click('[data-navraag-knop]');
-  await page.waitForTimeout(500);
-  // De knop klapt de sessielijst open; daar staan de vragen, op één plek.
-  const vragen = await page.locator('[data-sessies-context] [data-vraag]').count();
-  ok('er staan gerichte vragen', vragen >= 4, String(vragen));
-  ok('en niet twee invulblokken voor dezelfde dag',
-    await page.locator('[data-trainingcontext]').count()
-      === await page.evaluate(() => new Set([...document.querySelectorAll('[data-trainingcontext]')]
-        .map(e => e.getAttribute('data-trainingcontext'))).size),
-    'dezelfde datum komt meer dan één keer voor');
-  const ids = await page.evaluate(() => [...new Set([...document.querySelectorAll(
-    '[data-sessies-context] [data-vraag]')].map(e => e.getAttribute('data-vraag')))]);
-  ok('naar ondergrond wordt gevraagd', ids.includes('ondergrond'), ids.join(','));
-  ok('naar tijdstip ook', ids.includes('tijdstip'), ids.join(','));
-  ok('niet naar drukte — dat verklaart geen tempo', !ids.includes('drukte'), ids.join(','));
-  ok('de slaapvraag vervalt: die staat in de check-in', !ids.includes('slaap'), ids.join(','));
-}
-
-S('3 · De cyclusdag staat bij elke sessie');
-{
-  const dagen = await page.evaluate(() => [...document.querySelectorAll(
-    '[data-sessies-context] [data-cyclusdag]')].map(e => e.textContent.trim()));
-  ok('er staan sessierijen', dagen.length >= 3, String(dagen.length));
-  ok('elke rij noemt de cyclusdag', dagen.every(t => /cyclusdag/.test(t)), dagen.join(' | '));
-  ok('en minstens één is bekend', dagen.some(t => /cyclusdag \d+/.test(t)), dagen.join(' | '));
-}
-
-S('4 · Een antwoord wordt bewaard en verandert de lezing');
-{
-  const voor = await page.getAttribute('[data-economie-lezing]', 'data-economie-lezing');
-  // Bij de recente sessies: zand. Bij de oudere: asfalt.
-  const rijen = await page.evaluate(() => [...document.querySelectorAll('[data-sessierij]')]
-    .map(e => e.getAttribute('data-sessierij')));
-  ok('de sessierijen zijn aanklikbaar', rijen.length >= 3, String(rijen.length));
-
-  // De rijen staan al open — de navraagknop uit sectie 2 klapte ze open.
-  for (const d of rijen.slice(0, 2)) {
-    await page.click(`[data-trainingcontext="${d}"] [data-vraag="ondergrond"] [data-optie="zand"]`);
-    await page.waitForTimeout(400);
+const klik = async t => page.evaluate(x => {
+  const re = new RegExp(`^${x}$`, 'i');
+  for (const el of document.querySelectorAll('.os-nav-item, button, [role=tab]')) {
+    if (re.test((el.textContent || '').trim())) { el.click(); return true; }
   }
+  return false;
+}, t);
 
-  const bewaard = await page.evaluate(() => JSON.parse(localStorage.getItem('gc_session_context') || '{}'));
-  const metZand = Object.values(bewaard).filter(v => v.ondergrond === 'zand').length;
-  ok('de antwoorden zijn bewaard', metZand === 2, JSON.stringify(bewaard));
+// ── Wat deze suite nog toetst, en wat eruit ging ────────────────
+//
+// Dit bestand toetste het economieblok mét zijn navraaggesprek: een
+// lezing met een niveau, het aantal vergelijkbare sessies, en een blok
+// dat doorvroeg naar de omstandigheden ("droeg je die dag een andere
+// hartslagmeter?").
+//
+// Dat zat in ProgressieScreen, dat helemaal uit terugkijkende analyses
+// bestond en op haar verzoek weg is: zij vroeg om een app die vooruit
+// kijkt, niet om een boekhouder.
+//
+// Het getal zelf is gebleven — het is haar kernmaat, zonder dit is
+// "sneller worden bij een lagere hartslag" niet te volgen — en staat nu
+// één keer, op Lijn. De waarschuwing over omstandigheden is daar één
+// regel in de toelichting in plaats van een eigen gesprek. Dat is een
+// besluit; het navraagblok komt niet terug.
 
-  // Het antwoord moet ook ingeklapt te zien zijn, anders weet zij niet
-  // welke sessie nog een antwoord mist.
-  const regels = await page.evaluate(() => [...document.querySelectorAll(
-    '[data-sessierij] [data-contextregels]')].map(e => e.textContent));
-  ok('de ingevulde ondergrond staat in de dichte rij',
-    regels.filter(r => /ondergrond: zand/.test(r)).length === 2, regels.join(' | '));
-  ok('en de lezing staat er nog, met zijn niveau',
-    !!await page.getAttribute('[data-economie-lezing]', 'data-economie-lezing'), String(voor));
-}
-
-S('5 · Het open veld, woordelijk bewaard');
+S('1 · De economie staat er, één keer, op Lijn');
 {
-  const d = await page.evaluate(() => document.querySelector('[data-sessierij]')
-    ?.getAttribute('data-sessierij'));
-  const veld = `[data-trainingcontext="${d}"] [data-eigen-lezing]`;
-  await page.fill(veld, 'tegenwind heen en terug, dag ervoor zware migraine');
-  await page.click(`[data-trainingcontext="${d}"] [data-lezing-opslaan]`);
-  await page.waitForTimeout(400);
-  const bewaard = await page.evaluate((dd) =>
-    JSON.parse(localStorage.getItem('gc_session_context') || '{}')[dd], d);
-  ok('woordelijk bewaard', bewaard?.note === 'tegenwind heen en terug, dag ervoor zware migraine',
-    JSON.stringify(bewaard));
-  const melding = await page.textContent(`[data-trainingcontext="${d}"] [data-lezing-melding]`)
-    .catch(() => null);
-  ok('met een bevestiging', /woordelijk mee/.test(melding || ''), String(melding));
+  await klik('Lijn');
+  await page.waitForTimeout(1000);
+  ok('het economieblok staat op Lijn',
+    await page.locator('[data-economie]').count() === 1,
+    String(await page.locator('[data-economie]').count()));
 
-  // En hij komt terug in de lezing boven.
-  await page.reload({ waitUntil: 'networkidle' });
-  await page.waitForTimeout(1200);
-  await naarRun();
-  const tekst = await page.evaluate(() => document.body.innerText);
-  ok('en staat na herladen in de economielezing',
-    /tegenwind heen en terug/.test(tekst), tekst.slice(0, 200));
+  const tekst = await page.locator('[data-economie]').first().innerText().catch(() => '');
+  console.log(`      ${tekst.replace(/\s+/g, ' ').slice(0, 130)}`);
+  ok('met de waarschuwing over omstandigheden erin',
+    /zand|hitte|luteale/i.test(tekst), tekst.replace(/\s+/g, ' ').slice(0, 160));
+  ok('en met het aantal sessies waar het op rust',
+    /\d+ sessies/.test(tekst), tekst.replace(/\s+/g, ' ').slice(0, 160));
 }
 
-S('6 · Niets kapot');
-ok('nog steeds geen JS-fout', errors.length === 0, errors.join(' | '));
+S('2 · Het navraaggesprek is weg, en dat hoort zo');
 {
-  const nav = await page.evaluate(() => document.body.innerText);
-  ok('de navigatie staat er nog', /Vandaag/i.test(nav) && /Progressie/i.test(nav));
+  ok('geen navraagblok meer',
+    await page.locator('[data-economie-navraag]').count() === 0,
+    String(await page.locator('[data-economie-navraag]').count()));
+  ok('en geen tweede economieblok ergens anders',
+    await page.locator('[data-economie]').count() === 1,
+    String(await page.locator('[data-economie]').count()));
 }
+
+ok('geen JS-fout', errors.length === 0, errors.join(' | '));
 
 await browser.close();
-console.log(`\n${'█'.repeat(56)}\n  ${pass} geslaagd, ${fail} mislukt\n${'█'.repeat(56)}`);
+console.log(`\n${'█'.repeat(52)}\n  ${pass} geslaagd, ${fail} mislukt\n${'█'.repeat(52)}`);
 process.exit(fail ? 1 : 0);

@@ -94,54 +94,33 @@ const vormenOp = async () => page.evaluate(() => document.body.innerText)
 
 // 1 · De startpagina
 const startVormen = await vormenOp();
-console.log(`  startpagina : ${startVormen.join('  ·  ') || '(geen)'}`);
-ok('op de startpagina staat precies één loopvorm', startVormen.length === 1,
-  startVormen.join(' | '));
+// ── Eén sessie, en nu ook structureel maar één plek ─────────────
+//
+// Deze suite bestond omdat zij op de startpagina "5x5" zag en op
+// Progressie "6x5 met 3 min wandelen": twee schermen die elk hun eigen
+// sessie berekenden. Dat kan niet meer. Progressie en Lichaam → Training
+// zijn weg, en het voorstel van vandaag komt uit één plek —
+// coachRollen.js — waar de schermen alleen nog uit lezen.
+//
+// Wat hier blijft staan is de invariant zelf: precies één voorstel, en
+// het staat bovenaan zonder dat je ergens op moet klikken.
+const voorstellen = await page.locator('[data-voorstel]').count();
+ok('op Vandaag staat precies één voorstel', voorstellen === 1, String(voorstellen));
 
-// 2 · Progressie → Run. De sessie staat bovenaan, zonder dat je iets hoeft
-// open te klappen — dat was de hele reden om hem te verplaatsen.
-await klik('Progressie'); await page.waitForTimeout(800);
-await klik('Run'); await page.waitForTimeout(900);
-const bovenaan = await page.evaluate(() => {
-  const el = document.querySelector('[data-volgende-loop]');
-  if (!el) return null;
-  // Zichtbaar zonder scrollen op een telefoonhoogte van 844.
-  const r = el.getBoundingClientRect();
-  return { tekst: el.textContent.trim(), top: Math.round(r.top) };
-});
-ok('de sessie staat bovenaan, zonder accordeon', bovenaan != null, 'geen [data-volgende-loop]');
-ok('en in het eerste schermbeeld', bovenaan != null && bovenaan.top < 500,
-  JSON.stringify(bovenaan));
-const runVormen = await vormenOp();
-console.log(`  Progressie  : ${runVormen.join('  ·  ') || '(geen)'}`);
+const vak = await page.locator('[data-voorstel]').first().boundingBox();
+ok('en het staat in het eerste schermbeeld, zonder accordeon',
+  vak != null && vak.y < 600, JSON.stringify(vak));
 
-// 3 · Lichaam → Training
-await klik('Lichaam'); await page.waitForTimeout(800);
-await klik('Training'); await page.waitForTimeout(900);
-const lichaamVormen = await vormenOp();
-console.log(`  Lichaam     : ${lichaamVormen.join('  ·  ') || '(geen)'}\n`);
+const vorm = (await page.locator('[data-voorstel]').first().innerText()).trim();
+console.log(`  voorstel: ${vorm.replace(/\s+/g, ' ').slice(0, 80)}`);
+ok('het voorstel noemt iets concreets', vorm.length > 3, vorm);
 
-ok('Progressie noemt dezelfde vorm als de startpagina',
-  runVormen.some(v => startVormen.includes(v)),
-  `${runVormen.join('|')} vs ${startVormen.join('|')}`);
-ok('Lichaam → Training ook',
-  lichaamVormen.length === 0 || lichaamVormen.some(v => startVormen.includes(v)),
-  `${lichaamVormen.join('|')} vs ${startVormen.join('|')}`);
-ok('en nergens staan twee verschillende loopvormen door elkaar',
-  runVormen.length <= 1 && lichaamVormen.length <= 1,
-  `Progressie: ${runVormen.join('|')} · Lichaam: ${lichaamVormen.join('|')}`);
-
-// 4 · De duur staat erbij — die was er niet omdat het veld anders heette.
-await klik('Progressie'); await page.waitForTimeout(700);
-await klik('Run'); await page.waitForTimeout(800);
-const heeftDuur = await page.evaluate(() => {
-  const el = document.querySelector('[data-volgende-loop]');
-  if (!el) return null;
-  return el.parentElement.innerText;
-});
-ok('de sessie op Progressie is te vinden', heeftDuur != null, 'geen [data-volgende-loop]');
-ok('en er staat een duur in minuten bij',
-  heeftDuur != null && /\d+ min/.test(heeftDuur), String(heeftDuur).slice(0, 150));
+// En er is nergens een tweede plek meer waar een sessie staat: dat is
+// geen toeval maar de hele reden dat de rollenlaag bestaat.
+await klik('Lijn'); await page.waitForTimeout(900);
+ok('op Lijn staat geen tweede voorstel',
+  await page.locator('[data-voorstel]').count() === 0,
+  String(await page.locator('[data-voorstel]').count()));
 
 ok('geen JS-fout', errors.length === 0, errors.join(' | '));
 
