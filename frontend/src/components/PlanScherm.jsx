@@ -1,0 +1,219 @@
+// ── Plan: de week vooruit ───────────────────────────────────────
+//
+// WAT ZIJ VROEG
+//
+// "Waar kan ik vooruit kijken naar welke hardlooptraining ik die week
+// moet doen? Idem voor planning van kracht." En daarna: "We gebruiken de
+// Science2Move-trainingen. Enige wat de app doet is de progressie
+// monitoren."
+//
+// Dus staat hier het plan en niets anders. Geen tweede mening per dag,
+// geen aangepaste dosis, geen voorstel van de app ernaast. Wat
+// Science2Move voor die dag voorschreef, en of de details ervan bekend
+// zijn.
+//
+// Dit tabblad bestond al als Race en verscheen alleen zes weken voor een
+// race. Daarmee was er na zaterdag zeven maanden geen plek waar stond
+// wat de week inhoudt — een gat dat ik zelf maakte bij de herinrichting.
+// Nu staat het er altijd, en komt de racekaart er onder te staan zolang
+// er een race is.
+
+import React, { useMemo, useState } from 'react';
+import { planWeek, planVoortgang, PLAN_DREMPEL_HR } from '../science2move';
+import { todayLocal } from '../datetime';
+
+const KLEUR = {
+  Run: 'var(--sage)',
+  Strength: 'var(--clay)',
+  'Day Off': 'var(--border)',
+};
+const SOORT = { Run: 'Hardlopen', Strength: 'Kracht', 'Day Off': 'Rust' };
+
+function Dag({ d, open, onOpen }) {
+  const p = d.plan;
+  const kleur = KLEUR[p?.soort] || 'var(--border)';
+  const isRust = p?.soort === 'Day Off';
+
+  return (
+    <div className="os-card" data-plandag={d.datum} data-plansoort={p?.soort || 'geen'}
+      style={{ marginBottom: 8, borderLeft: `3px solid ${kleur}`,
+        opacity: isRust ? 0.75 : 1 }}>
+      <div onClick={() => onOpen(open ? null : d.datum)}
+        style={{ cursor: p ? 'pointer' : 'default', display: 'flex',
+          alignItems: 'baseline', gap: 10 }}>
+        <div style={{ width: 46, flexShrink: 0 }}>
+          <div style={{ fontSize: 12, fontWeight: 800 }}>
+            {d.dagnaam} {d.datum.slice(8)}
+          </div>
+          {d.isVandaag && (
+            <div style={{ fontSize: 9, fontWeight: 800, color: 'var(--gold)' }}>
+              vandaag
+            </div>
+          )}
+        </div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          {p ? (
+            <>
+              <div style={{ fontSize: 12.5, fontWeight: 800 }}>
+                {p.titel || SOORT[p.soort] || '—'}
+              </div>
+              <div style={{ fontSize: 10.5, color: 'var(--sub)' }}>
+                {[
+                  p.minuten ? `${p.minuten} min` : null,
+                  p.km ? `${String(p.km).replace('.', ',')} km` : null,
+                  p.tempo ? `${p.tempo}/km` : null,
+                ].filter(Boolean).join(' · ') || SOORT[p.soort]}
+              </div>
+            </>
+          ) : (
+            <div style={{ fontSize: 12, color: 'var(--ghost)' }}>
+              Geen Science2Move-training op deze dag
+            </div>
+          )}
+        </div>
+      </div>
+
+      {open && p && (
+        <div style={{ marginTop: 8, paddingTop: 8,
+          borderTop: '1px solid var(--border)' }}>
+          {/* De uitgewerkte stappen, als die er zijn. Voor 45 van de 48
+              looptrainingen en alle 31 krachttrainingen is dat niet zo,
+              en dan staat dat er — in plaats van een gereconstrueerde
+              structuur die er echt uitziet. */}
+          {p.stappenBekend && p.stappen ? (
+            <div data-planstappen>
+              <div style={{ fontSize: 9.5, fontWeight: 700, color: 'var(--muted)',
+                textTransform: 'uppercase', letterSpacing: '0.4px',
+                marginBottom: 4 }}>
+                De sessie, uit het bestand
+              </div>
+              {p.stappen.map((blok, bi) => (
+                <div key={bi} style={{ marginBottom: 5 }}>
+                  {blok.herhaal > 1 && (
+                    <div style={{ fontSize: 10.5, fontWeight: 700,
+                      color: 'var(--gold)' }}>
+                      {blok.herhaal}×
+                    </div>
+                  )}
+                  {(blok.stappen || []).map((s, si) => (
+                    <div key={si} style={{ fontSize: 11, lineHeight: 1.5,
+                      paddingLeft: blok.herhaal > 1 ? 10 : 0 }}>
+                      <strong>{s.naam}</strong> — {Math.round(s.sec / 60) >= 1
+                        ? `${Math.round(s.sec / 60)} min` : `${s.sec} sec`}
+                      {s.min != null && s.max != null && (
+                        <span style={{ color: 'var(--sub)' }}>
+                          {' '}· {s.min}–{s.max}% van{' '}
+                          {s.eenheid === 'PercentOfThresholdHr'
+                            ? `${p.drempelHr || PLAN_DREMPEL_HR} bpm`
+                            : 'je drempeltempo'}
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              ))}
+              {p.anker === 'hartslag' && (
+                <div style={{ fontSize: 10, color: 'var(--ghost)', lineHeight: 1.45,
+                  marginTop: 4 }} data-plananker>
+                  De percentages gaan over de drempelhartslag van dít plan
+                  ({p.drempelHr || PLAN_DREMPEL_HR}). Dat is een ander getal dan je
+                  CPET-VT2 van 156 en dan de werkdrempel die de app zelf meet.
+                  Ze worden niet samengevoegd.
+                </div>
+              )}
+            </div>
+          ) : (
+            <div style={{ fontSize: 11, color: 'var(--rust)', lineHeight: 1.5 }}
+              data-planonbekend>
+              De uitgewerkte stappen van deze training zitten niet in de
+              export. {p.soort === 'Strength'
+                ? 'Voor de krachttrainingen staan er geen oefeningen in het schema.'
+                : 'Drie van de 48 looptrainingen hebben een uitgewerkt bestand; deze niet.'}
+              {' '}Wat hier staat is wat het schema wél zegt: titel, duur en afstand.
+            </div>
+          )}
+
+          {p.toelichting && (
+            <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.5,
+              marginTop: 8, paddingTop: 8, borderTop: '1px dashed var(--border)' }}
+              data-plantoelichting>
+              {p.toelichting}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function PlanScherm({ currentDate = todayLocal(), children }) {
+  const [open, setOpen] = useState(currentDate);
+  const [dagen, setDagen] = useState(7);
+
+  const week = useMemo(() => {
+    try { return planWeek({ currentDate, dagen }); }
+    catch { return { known: false, waarom: 'Het plan kon niet gelezen worden.' }; }
+  }, [currentDate, dagen]);
+  const voortgang = useMemo(() => {
+    try { return planVoortgang({ currentDate }); } catch { return { known: false }; }
+  }, [currentDate]);
+
+  return (
+    <div className="os-screen" data-planscherm>
+      <div className="os-card" style={{ marginBottom: 12 }} data-planhoofd>
+        <div style={{ fontSize: 15, fontWeight: 800,
+          fontFamily: 'var(--font-serif)' }}>
+          Science2Move
+        </div>
+        {voortgang.known ? (
+          <div style={{ fontSize: 11.5, color: 'var(--sub)', marginTop: 3 }}
+            data-planvoortgang={voortgang.week}>
+            Week {voortgang.week} van {voortgang.weken} · {voortgang.loopdagenGehad} van{' '}
+            {voortgang.loopdagen} loopdagen geweest
+          </div>
+        ) : (
+          <div style={{ fontSize: 11.5, color: 'var(--rust)', marginTop: 3 }}>
+            Het schema is nog niet ingelezen.
+          </div>
+        )}
+        {week.rand && (
+          <div style={{ fontSize: 11, color: 'var(--gold)', lineHeight: 1.5,
+            marginTop: 6 }} data-planrand>
+            {week.rand}
+          </div>
+        )}
+        <div style={{ fontSize: 10, color: 'var(--ghost)', lineHeight: 1.45,
+          marginTop: 6 }}>
+          Dit is het schema zoals het er staat. De app past het niet aan — hij
+          houdt bij hoe je erop reageert en meldt het als de lijn over langere
+          tijd de verkeerde kant op gaat.
+        </div>
+      </div>
+
+      {week.known && (
+        <>
+          <div style={{ display: 'flex', gap: 6, marginBottom: 10 }}>
+            {[7, 14].map(n => (
+              <button key={n} type="button" data-planvenster={n}
+                onClick={() => setDagen(n)}
+                style={{ flex: 1, padding: '7px 10px', fontSize: 11.5,
+                  fontWeight: dagen === n ? 800 : 600,
+                  background: dagen === n ? 'var(--sage)' : 'var(--wash)',
+                  color: dagen === n ? '#fff' : 'var(--ink)',
+                  border: `1px solid ${dagen === n ? 'var(--sage)' : 'var(--border)'}`,
+                  borderRadius: 7, cursor: 'pointer' }}>
+                {n} dagen
+              </button>
+            ))}
+          </div>
+          {week.dagen.map(d => (
+            <Dag key={d.datum} d={d} open={open === d.datum} onOpen={setOpen} />
+          ))}
+        </>
+      )}
+
+      {/* De racekaart komt hieronder te staan zolang er een race is. */}
+      {children}
+    </div>
+  );
+}

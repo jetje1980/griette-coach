@@ -11,6 +11,7 @@ import { backfillFromHistory, scorePredictions } from './predictionLog';
 import VandaagScreen   from './components/VandaagScreen';
 import DagScherm       from './components/DagScherm';
 import LijnScherm      from './components/LijnScherm';
+import PlanScherm      from './components/PlanScherm';
 import { loadRaceGoals } from './raceGoalModel';
 import RacePlanScreen from './components/RacePlanScreen';
 import Settings        from './components/Settings';
@@ -34,7 +35,9 @@ import { ingestStravaWorkouts, enrichRecentSegments, deriveSegmentsFromStreams }
 // Lichaam blijft bereikbaar vanuit Lijn, want daar worden trainingen
 // gecorrigeerd en metingen ingevuld.
 const TABS_BASIS = ['Vandaag', 'Lijn'];
-const TAB_RACE = 'Race';
+// Het derde tabblad. Heette Race en verscheen alleen bij een race; nu is
+// Science2Move het leidende schema en staat het er altijd.
+const TAB_PLAN = 'Plan';
 const MAX_FUTURE_DAYS = 90;
 
 // Kalenderdag in Europe/Amsterdam — nooit de UTC-datum, die rond
@@ -64,7 +67,14 @@ export default function App() {
         .some(g => g?.date && g.date >= vandaag && g.date <= over6w);
     } catch { return false; }
   }, []);
-  const TABS = raceNabij ? [...TABS_BASIS, TAB_RACE] : TABS_BASIS;
+  // ── Het derde tabblad heet nu Plan, en blijft staan ───────────
+  //
+  // Het heette Race en verscheen zes weken voor een race. Daarmee was er
+  // na zaterdag zeven maanden geen plek waar stond wat de week inhoudt —
+  // en dat was precies haar vraag. Science2Move is nu het leidende
+  // schema, dus staat dat hier altijd; de racekaart komt eronder zolang
+  // er een race is.
+  const TABS = [...TABS_BASIS, TAB_PLAN];
   // Vanaf welke training is er "wijzig" geklikt? Dat gaat mee naar het
   // lichaamsscherm, zodat de juiste dag openstaat en de juiste regel
   // eruit springt. Zonder dit beland je op een dichtgeklapte lijst van
@@ -281,7 +291,7 @@ export default function App() {
           beeldmateriaal. Een mislukte schrijfactie mag niet stil verdwijnen. */}
       <SyncStatus />
 
-      {/* Screens — drie in plaats van zeven. Zie TABS_BASIS. */}
+      {/* Screens — drie in plaats van zeven: Vandaag, Lijn, Plan. */}
       {tab === 0 && (
         <>
           {/* De dagloop komt uit coachRollen.js; dit scherm rekent niets
@@ -320,13 +330,17 @@ export default function App() {
         />
       )}
 
-      {tab === 2 && raceNabij && (
-        <RacePlanScreen logs={logs} currentDate={currentDate} saveField={saveField}
-          onWijzigTraining={(datum) => {
-            setCurrentDate(datum);
-            setWijzigTraining(datum);
-            setTab(1);
-          }} />
+      {tab === 2 && (
+        <PlanScherm currentDate={currentDate}>
+          {raceNabij && (
+            <RacePlanScreen logs={logs} currentDate={currentDate} saveField={saveField}
+              onWijzigTraining={(datum) => {
+                setCurrentDate(datum);
+                setWijzigTraining(datum);
+                setTab(1);
+              }} />
+          )}
+        </PlanScherm>
       )}
     </>
   );
