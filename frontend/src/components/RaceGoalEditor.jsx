@@ -3,6 +3,7 @@ import { loadRaceGoals, saveRaceGoal, deleteRaceGoal, resetRaceGoals,
   validateRaceGoal, previewGoal, GOAL_TYPES, GOAL_TYPE } from '../raceGoalModel';
 import { raceFeasibility } from '../raceFeasibility';
 import { todayLocal, addDays } from '../datetime';
+import { focusConflict, huidigeFocus, saveFocus, SOORT } from '../focus';
 
 // Racedoelen invoeren zoals je ze denkt: afstand, gewenste eindtijd, datum.
 // Het tempo rekent de app uit. Jij hoeft nooit 35 door 5 te delen.
@@ -140,7 +141,31 @@ export default function RaceGoalEditor({ logs = {}, currentDate = todayLocal() }
     .filter(g => g.enabled !== false && g.date >= currentDate)
     .map(g => raceFeasibility(g, { logs, currentDate })), [goals, logs, currentDate]);
 
+  // ── Eén focus per blok ────────────────────────────────────────
+  //
+  // De regel van Cathelijne: snelle 5 km en halve marathon niet tegelijk
+  // trainen. Hij staat hier en niet op Vandaag, want het is geen vraag
+  // over vandaag maar over welke twee doelen tegelijk in de kalender
+  // staan. Zie focus.js en export/06-VIJF-KM-OF-HALVE.md.
+  const conflict = useMemo(() => focusConflict({ races: goals, currentDate }),
+    [goals, currentDate]);
+  const focus = useMemo(() => huidigeFocus({ races: goals, currentDate }),
+    [goals, currentDate, tick]);
+
   const refresh = () => { setEditing(null); setTick(t => t + 1); };
+
+  // Kiezen betekent twee dingen tegelijk, en het tweede is het punt: de
+  // andere race blijft staan maar wordt een checkpoint. Alleen een keuze
+  // bewaren zou de app laten zeggen dat er één focus is terwijl de
+  // opbouw nog naar twee kanten mikt.
+  const kies = (soort) => {
+    saveFocus(soort);
+    for (const r of conflict.races) {
+      const hoort = (r.distanceKm <= 6 ? SOORT.SNELHEID.id : SOORT.DUUR.id);
+      if (hoort !== soort) saveRaceGoal({ id: r.id, type: 'CHECKPOINT' });
+    }
+    setTick(t => t + 1);
+  };
 
   return (
     <div>
@@ -149,6 +174,36 @@ export default function RaceGoalEditor({ logs = {}, currentDate = todayLocal() }
           display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--border)' }}>
         <span>Racedoelen ({goals.length})</span><span>{open ? '▲' : '▼'}</span>
       </div>
+          {/* Het conflict eerst, want het gaat over alle races samen en
+          niet over één. */}
+      {conflict.conflict && (
+        <div className="os-card" data-focusconflict
+          style={{ marginBottom: 10, borderLeft: '3px solid var(--rust)' }}>
+          <div style={{ fontSize: 12.5, fontWeight: 800, lineHeight: 1.4 }}>
+            {conflict.kop}
+          </div>
+          <div style={{ fontSize: 11, lineHeight: 1.5, marginTop: 5,
+            color: 'var(--sub)' }}>
+            {conflict.waarom}
+          </div>
+          <div style={{ fontSize: 11, lineHeight: 1.5, marginTop: 5 }}>
+            {conflict.uitweg}
+          </div>
+          <div style={{ display: 'flex', gap: 8, marginTop: 9 }}>
+            <button type="button" data-focuskeuze={SOORT.SNELHEID.id}
+              onClick={() => kies(SOORT.SNELHEID.id)}
+              style={{ flex: 1, padding: '8px 10px', fontSize: 11.5 }}>
+              Snelheid: {SOORT.SNELHEID.wat}
+            </button>
+            <button type="button" data-focuskeuze={SOORT.DUUR.id}
+              onClick={() => kies(SOORT.DUUR.id)}
+              style={{ flex: 1, padding: '8px 10px', fontSize: 11.5 }}>
+              Duur: {SOORT.DUUR.wat}
+            </button>
+          </div>
+        </div>
+      )}
+
 
       {open && (
         <div style={{ marginBottom: 12 }}>
@@ -156,6 +211,13 @@ export default function RaceGoalEditor({ logs = {}, currentDate = todayLocal() }
             Vul afstand, gewenste eindtijd en datum in. Het tempo rekent de app uit —
             en je racetempo staat los van het rustige tempo waarop je nu traint.
           </div>
+
+          {!conflict.conflict && focus.soort && (
+            <div style={{ fontSize: 11, color: 'var(--sage)', marginBottom: 10 }}
+              data-focus={focus.soort}>
+              Focus: {SOORT[focus.soort].label}. {focus.waarom}
+            </div>
+          )}
 
           {feas.map(f => (
             <div key={f.goal.id} className="os-card" style={{ marginBottom: 8 }}>

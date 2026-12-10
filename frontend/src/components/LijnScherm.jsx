@@ -20,14 +20,78 @@ import { loadDoel, saveDoel, bmi, gewichtTrend } from '../lichaamsdoel';
 import { energieBeeld } from '../fase0';
 import { efficiencyTrend } from '../efficiency';
 import { earlyWarnings } from '../runningHistory';
+import { series, rollingMean, latest } from '../timeline';
+import { slaapWeek } from '../trendalarm';
+import { reeks as groeneReeks } from '../groenedag';
+import { loadChallenge, dayNumber as challengeDag } from '../challenge75';
+import { photoStore } from '../photoStore';
 import { economyAnalysis } from '../economyAnalysis';
 import { cyclePosition } from '../cyclePatterns';
-import { todayLocal } from '../datetime';
+import { todayLocal, addDays as addDagen, daysBetween } from '../datetime';
 import LichaamScreen from './LichaamScreen';
 import FotoVergelijk from './FotoVergelijk';
 import RaceGoalEditor from './RaceGoalEditor';
 import Challenge75 from './Challenge75';
 import DailyFeed from './DailyFeed';
+
+// ── Eén getal, met zijn richting in woorden ─────────────────────
+//
+// Zij vroeg om één dashboard waar de voortgang op staat: gewicht, foto's,
+// metingen, de acht minuten, hardlopen, HRV, slaap. Dit is de bouwsteen
+// ervan.
+//
+// Twee regels die hier met opzet gelden. De richting staat in wóórden en
+// niet alleen in een kleur — kleur alleen is geen informatie voor wie hem
+// niet ziet, en bij haar gaat het om verschillen van een halve kilo waar
+// groen of grijs te weinig over zegt. En het getal draagt de tekstkleur
+// van de app, niet de kleur van zijn eigen reeks: de kleur hoort bij het
+// streepje ernaast, niet bij het cijfer.
+function Tegel({ label, waarde, eenheid, richting, kleur = 'var(--sage)', test }) {
+  return (
+    <div style={{ flex: '1 1 86px', minWidth: 86 }} {...(test ? { [test]: '1' } : {})}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+        <span style={{ width: 3, height: 10, borderRadius: 2, background: kleur,
+          flexShrink: 0 }} />
+        <span style={{ fontSize: 9, color: 'var(--ghost)', fontWeight: 700,
+          textTransform: 'uppercase', letterSpacing: '0.4px' }}>{label}</span>
+      </div>
+      <div style={{ fontSize: 19, fontWeight: 800, fontFamily: 'var(--font-serif)',
+        lineHeight: 1.15, marginTop: 1 }}>
+        {waarde ?? '—'}
+        {waarde != null && eenheid
+          ? <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--ghost)' }}>
+            {' '}{eenheid}</span>
+          : null}
+      </div>
+      <div style={{ fontSize: 9.5, color: 'var(--sub)', lineHeight: 1.35,
+        minHeight: 13 }}>{richting || ''}</div>
+    </div>
+  );
+}
+
+// Een lijntje van veertien dagen. Geen assen en geen raster: dit toont de
+// vórm, en het getal ernaast is de meting. Het laatste punt is dik, want
+// dat is waar zij staat.
+function Lijntje({ punten, kleur = 'var(--clay)', hoogte = 26 }) {
+  if (!punten || punten.length < 2) return null;
+  const w = 100, h = hoogte;
+  const min = Math.min(...punten), max = Math.max(...punten);
+  const spreiding = max - min || 1;
+  const xy = punten.map((v, i) => [
+    (i / (punten.length - 1)) * w,
+    h - 2 - ((v - min) / spreiding) * (h - 4),
+  ]);
+  const d = xy.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
+  const [lx, ly] = xy[xy.length - 1];
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} width="100%" height={h} preserveAspectRatio="none"
+      style={{ display: 'block', overflow: 'visible' }} aria-hidden="true">
+      <path d={d} fill="none" stroke={kleur} strokeWidth="2"
+        strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      <circle cx={lx} cy={ly} r="3" fill={kleur} />
+    </svg>
+  );
+}
 
 function Kaart({ titel, kleur = 'var(--sage)', children, test }) {
   return (
@@ -97,6 +161,84 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
     catch { return { known: false }; } }, [currentDate]);
   const doel = lijn.doel;
 
+  // ── Het dashboard ────────────────────────────────────────────
+  //
+  // Zij vroeg: ik mis de progressie in één dashboard met foto's, metingen
+  // en de dagelijkse acht minuten, inclusief hardloopprogressie, HRV en
+  // slaap.
+  //
+  // Dat staat hier en niet op een vierde tabblad, want dat is precies wat
+  // Lijn is: waar sta ik, over weken en maanden. De onderdelen stonden er
+  // al — alleen zaten ze achter vier uitklappers, en dan is het geen
+  // dashboard maar een archief. Dus komen de getallen bovenaan en blijven
+  // de uitklappers voor het invullen en corrigeren.
+  //
+  // Alles komt uit timeline.js: één bron, dezelfde die de rest van de app
+  // leest. Geen tweede berekening voor het dashboard — dat was de ziekte
+  // waar deze herinrichting over ging.
+  const paneel = useMemo(() => {
+    const getal = (metric, dagen = 7) => {
+      try { return { nu: latest(metric, { asOf: currentDate })?.value ?? null,
+        gem: rollingMean(metric, dagen, { asOf: currentDate }) }; }
+      catch { return { nu: null, gem: null }; }
+    };
+    const reeks = (metric, dagen = 14) => {
+      try {
+        return series(metric, { asOf: currentDate,
+          since: addDagen(currentDate, -(dagen - 1)) })
+          .map(o => o.value).filter(v => typeof v === 'number');
+      } catch { return []; }
+    };
+    const slaap = (() => {
+      try { return slaapWeek({ currentDate, logs }); }
+      catch { return { slecht: 0, gemeten: 0 }; }
+    })();
+    return {
+      gewicht: getal('weight'), gewichtLijn: reeks('weight'),
+      rust: getal('hr_rest'), rustLijn: reeks('hr_rest'),
+      hrv: getal('hrv'), hrvLijn: reeks('hrv'),
+      slaapUur: rollingMean('sleep_hours', 7, { asOf: currentDate }),
+      slaap,
+    };
+  }, [currentDate, logs]);
+
+  // De uitdaging: het dagnummer en of vandaag af is. De reeks staat al in
+  // de groene dag op Vandaag; hier gaat het om de acht minuten zelf.
+  const uitdaging = useMemo(() => {
+    try {
+      const st = loadChallenge();
+      if (!st?.startDate) return { loopt: false };
+      const dag = challengeDag(currentDate, st);
+      const vandaag = st.days?.[currentDate] || null;
+      const gedaan = Object.keys(st.days || {}).length;
+      return { loopt: dag != null && dag >= 1, dag, vandaag, gedaan };
+    } catch { return { loopt: false }; }
+  }, [currentDate, fotoTick]);
+
+  // De oudste en de nieuwste progressiefoto van hetzelfde aanzicht, naast
+  // elkaar. Dat is wat "progressie met foto's" betekent: niet een album
+  // maar twee beelden en de tijd ertussen.
+  const [fotoPaar, setFotoPaar] = useState(null);
+  useEffect(() => {
+    let af = false;
+    photoStore.getAll?.().then(sessies => {
+      if (af || !Array.isArray(sessies) || !sessies.length) return;
+      const metVoor = sessies.filter(x => x.views?.voor);
+      const bron = metVoor.length >= 2 ? metVoor : sessies;
+      const nieuw = bron[0];
+      const oud = bron[bron.length - 1];
+      const kies = (ses) => ses?.views?.voor || Object.values(ses?.views || {})[0] || null;
+      if (nieuw && oud && nieuw.date !== oud.date) {
+        setFotoPaar({ nieuw: { ...kies(nieuw), date: nieuw.date },
+          oud: { ...kies(oud), date: oud.date }, aantal: sessies.length });
+      } else if (nieuw) {
+        setFotoPaar({ nieuw: { ...kies(nieuw), date: nieuw.date }, oud: null,
+          aantal: sessies.length });
+      }
+    }).catch(() => {});
+    return () => { af = true; };
+  }, [fotoTick]);
+
   function bewaarDoel() {
     const v = parseFloat(String(doelInvoer).replace(',', '.'));
     if (Number.isNaN(v) || v < 40 || v > 120) return;
@@ -105,8 +247,115 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
     showFlash?.({ icon: '✓', text: `Doel op ${String(v).replace('.', ',')} kg` });
   }
 
+  const nl = (v, d = 1) => (v == null ? null : String(Number(v).toFixed(d)).replace('.', ','));
+
   return (
     <div data-lijnscherm>
+
+      {/* ── Het dashboard ──────────────────────────────────────
+          Vijf getallen, de foto's en de acht minuten — alles wat zij
+          "progressie" noemt, boven de vouw en zonder te klikken.
+
+          De richting staat in woorden naast elk getal. Een pijl of een
+          kleur alleen zegt bij haar te weinig: het gaat om verschillen
+          van een halve kilo of drie slagen, en dan moet er staan hoeveel
+          en over hoeveel tijd. */}
+      <Kaart titel="Waar je staat" kleur="var(--sage)" test="data-paneel">
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+          <Tegel label="gewicht" eenheid="kg" kleur="var(--clay)" test="data-tegel-gewicht"
+            waarde={nl(paneel.gewicht.gem ?? paneel.gewicht.nu, 1)}
+            richting={trend.known
+              ? `${trend.perWeek < 0 ? '−' : '+'}${nl(Math.abs(trend.perWeek), 2)} per week`
+              : 'nog geen lijn'} />
+          <Tegel label="rusthartslag" eenheid="bpm" kleur="var(--rust)" test="data-tegel-rust"
+            waarde={paneel.rust.gem != null ? Math.round(paneel.rust.gem) : null}
+            richting={paneel.rust.nu != null
+              ? `vandaag ${Math.round(paneel.rust.nu)}` : 'niet gemeten'} />
+          <Tegel label="hrv" eenheid="ms" kleur="var(--gold)" test="data-tegel-hrv"
+            waarde={paneel.hrv.gem != null ? Math.round(paneel.hrv.gem) : null}
+            richting={paneel.hrv.nu != null
+              ? `vandaag ${Math.round(paneel.hrv.nu)}` : 'niet gemeten'} />
+          <Tegel label="slaap" eenheid="u" kleur="var(--sage)" test="data-tegel-slaap"
+            waarde={nl(paneel.slaapUur, 1)}
+            richting={paneel.slaap.gemeten
+              ? `${paneel.slaap.slecht} van ${paneel.slaap.gemeten} nachten slecht`
+              : 'niet ingevuld'} />
+          {eff.known && (
+            <Tegel label="economie" kleur="var(--sage)" test="data-tegel-economie"
+              waarde={nl(eff.current, 3)}
+              richting={`${eff.deltaPct > 0 ? '+' : ''}${nl(eff.deltaPct, 1)}% over ${eff.count} sessies`} />
+          )}
+        </div>
+
+        {/* De vorm van de laatste veertien dagen. Het getal hierboven is
+            de meting; dit is alleen de vorm, dus geen assen. */}
+        {paneel.gewichtLijn.length >= 2 && (
+          <div style={{ marginTop: 10 }} data-paneel-lijn={paneel.gewichtLijn.length}>
+            <div style={{ fontSize: 9, color: 'var(--ghost)', fontWeight: 700,
+              textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 2 }}>
+              gewicht, laatste veertien dagen
+            </div>
+            <Lijntje punten={paneel.gewichtLijn} kleur="var(--clay)" />
+          </div>
+        )}
+      </Kaart>
+
+      {/* ── Progressie in beeld ────────────────────────────────
+          Twee foto's en de tijd ertussen. Dat is wat zij mist: niet een
+          album maar het verschil. De hele reeks staat onder "foto's". */}
+      {fotoPaar?.nieuw && (
+        <Kaart titel="Progressie in beeld" kleur="var(--clay)" test="data-paneel-fotos">
+          <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+            {fotoPaar.oud && (
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 9, color: 'var(--ghost)', fontWeight: 700,
+                  textTransform: 'uppercase', letterSpacing: '0.4px' }}>toen</div>
+                <img src={fotoPaar.oud.base64} alt={`Progressiefoto ${fotoPaar.oud.date}`}
+                  style={{ width: '100%', borderRadius: 8, display: 'block',
+                    border: '1px solid var(--border)' }} />
+                <div style={{ fontSize: 10, color: 'var(--sub)' }}>{fotoPaar.oud.date}</div>
+              </div>
+            )}
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 9, color: 'var(--ghost)', fontWeight: 700,
+                textTransform: 'uppercase', letterSpacing: '0.4px' }}>nu</div>
+              <img src={fotoPaar.nieuw.base64} alt={`Progressiefoto ${fotoPaar.nieuw.date}`}
+                style={{ width: '100%', borderRadius: 8, display: 'block',
+                  border: '1px solid var(--border)' }} />
+              <div style={{ fontSize: 10, color: 'var(--sub)' }}>{fotoPaar.nieuw.date}</div>
+            </div>
+          </div>
+          <div style={{ fontSize: 10.5, color: 'var(--ghost)', lineHeight: 1.45,
+            marginTop: 6 }}>
+            {fotoPaar.oud
+              ? `${daysBetween(fotoPaar.oud.date, fotoPaar.nieuw.date)} dagen ertussen, `
+                + `${fotoPaar.aantal} fotomomenten in totaal.`
+              : `Eén fotomoment. Met een tweede wordt dit een vergelijking.`}
+          </div>
+        </Kaart>
+      )}
+
+      {/* ── De acht minuten ────────────────────────────────────
+          De bodem van haar dag, en het enige dat ze aantoonbaar
+          volhoudt. Het rooster van 75 dagen staat eronder. */}
+      {uitdaging.loopt && (
+        <Kaart titel="De acht minuten" kleur="var(--gold)" test="data-paneel-acht">
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
+            <div style={{ fontSize: 19, fontWeight: 800,
+              fontFamily: 'var(--font-serif)' }}>
+              dag {uitdaging.dag}
+            </div>
+            <div style={{ fontSize: 11.5, color: uitdaging.vandaag
+              ? 'var(--sage)' : 'var(--sub)' }}>
+              {uitdaging.vandaag ? 'vandaag gedaan' : 'vandaag nog niet'}
+            </div>
+          </div>
+          <div style={{ fontSize: 10.5, color: 'var(--ghost)', marginTop: 3 }}>
+            {uitdaging.gedaan} dagen afgevinkt. Afvinken en de foto van vandaag
+            staan onder “75 dagen”.
+          </div>
+        </Kaart>
+      )}
 
       {/* ── Gewicht ────────────────────────────────────────────
           Het getal van vandaag is haar ritueel — zonder dagelijks wegen
