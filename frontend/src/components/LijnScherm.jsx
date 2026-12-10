@@ -339,7 +339,12 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
           De bodem van haar dag, en het enige dat ze aantoonbaar
           volhoudt. Het rooster van 75 dagen staat eronder. */}
       {uitdaging.loopt && (
-        <Kaart titel="De acht minuten" kleur="var(--gold)" test="data-paneel-acht">
+        /* Deze kaart heette "De acht minuten". Dat is ook de naam van de
+           uitklapbare oefeningenlijst in de 75-dagenkaart hieronder, en
+           dan staan er op één scherm twee klikbare dingen met dezelfde
+           naam — verwarrend voor haar, en de testsuite klikte meteen de
+           verkeerde. De kaart heet nu naar wat hij toont: de reeks. */
+        <Kaart titel="Jouw reeks" kleur="var(--gold)" test="data-paneel-acht">
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
             <div style={{ fontSize: 19, fontWeight: 800,
               fontFamily: 'var(--font-serif)' }}>
