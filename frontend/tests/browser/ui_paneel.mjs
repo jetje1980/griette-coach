@@ -170,7 +170,13 @@ console.log('\n████ De trendalarmen ████\n');
     voorstel === 1, String(voorstel));
   const watStaatEr = (await page.locator('[data-voorstel]').first().innerText()
     .catch(() => '')).replace(/\s+/g, ' ');
-  const keuzes = await page.locator('[data-voorstel] [data-keuze]')
+  // De keuzerij van het voorstel heeft zijn eigen marker. Eerst zocht
+  // deze test op [data-voorstel] [data-keuze] — maar data-voorstel zit op
+  // de titelregel en de knoppen zijn daar een broer van, dus vond hij
+  // niets en slaagde "geen avondkeuze" omdat er helemaal niets stond.
+  // Daarna zocht hij op [data-keuze] zonder meer, en toen telde hij de
+  // alleen-vraag mee. Twee keer dezelfde fout: te ruim of te nauw kijken.
+  const keuzes = await page.locator('[data-voorstel-keuzes] [data-keuze]')
     .evaluateAll(els => els.map(e => e.textContent.trim()));
   console.log(`  voorstel: ${watStaatEr.slice(0, 120)}`);
   console.log(`  keuzes  : ${JSON.stringify(keuzes)}`);

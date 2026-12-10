@@ -203,6 +203,13 @@ export default function RaceGoalEditor({ logs = {}, currentDate = todayLocal() }
           </div>
         </div>
       )}
+          {!conflict.conflict && focus.soort && (
+        <div style={{ fontSize: 11, color: 'var(--sage)', marginBottom: 10 }}
+          data-focus={focus.soort}>
+          Focus: {SOORT[focus.soort].label}. {focus.waarom}
+        </div>
+      )}
+
 
 
       {open && (
@@ -211,13 +218,6 @@ export default function RaceGoalEditor({ logs = {}, currentDate = todayLocal() }
             Vul afstand, gewenste eindtijd en datum in. Het tempo rekent de app uit —
             en je racetempo staat los van het rustige tempo waarop je nu traint.
           </div>
-
-          {!conflict.conflict && focus.soort && (
-            <div style={{ fontSize: 11, color: 'var(--sage)', marginBottom: 10 }}
-              data-focus={focus.soort}>
-              Focus: {SOORT[focus.soort].label}. {focus.waarom}
-            </div>
-          )}
 
           {feas.map(f => (
             <div key={f.goal.id} className="os-card" style={{ marginBottom: 8 }}>

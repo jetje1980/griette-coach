@@ -245,8 +245,15 @@ export default function DagScherm({ logs = {}, currentDate = todayLocal(),
           {d.voorstel.reden}
         </div>
 
-        {d.voorstel.keuzes.length === 2 && (
-          <div style={{ marginTop: 8 }}>
+        {/* Eén keuze is ook een keuze.
+            Hier stond `length === 2`, en dat klopte zolang elk voorstel
+            er twee had. Zodra een trendalarm er een afhaalt — geen
+            avondtraining deze week — bleef er één over en verdween de
+            hele rij. Dan kan zij niet meer vastleggen wat ze koos, en
+            lijkt het of het alarm de keuze heeft afgepakt in plaats van
+            hem te beperken. */}
+        {d.voorstel.keuzes.length >= 1 && (
+          <div style={{ marginTop: 8 }} data-voorstel-keuzes={d.voorstel.keuzes.length}>
             <Keuze opties={d.voorstel.keuzes}
               waarde={logs?.[currentDate]?.voorstel_keuze}
               onKies={v => zet('voorstel_keuze', v)} />
