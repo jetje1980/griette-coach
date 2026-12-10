@@ -158,10 +158,23 @@ function soortVan(naam) {
   return LEGACY_TYPES[naam] || naam;
 }
 
+// ── Soorten met een eigen naam per beeld ────────────────────────
+//
+// De koelkast slaat elk beeld op onder een eigen soort (koelkast_<id>),
+// omdat er meerdere op één dag bij kunnen komen en de sleutel datum+soort
+// is. Die namen staan per definitie niet in een vaste lijst.
+//
+// Zonder deze regel sloeg de restore ze over: de bestanden stonden wél in
+// de cloud, maar kwamen op geen enkel toestel meer terug. Dat is dezelfde
+// fout als eerder met 'front' — en hij is hier erger, want een koelkast
+// is juist bedoeld om te blijven.
+const OPEN_SOORTEN = ['koelkast_'];
+
 // Herkent de restore deze mapnaam? Oude namen horen erbij, anders blijven
 // ze onzichtbaar.
 function herkend(naam) {
-  return ALL_TYPES.includes(naam) || !!LEGACY_TYPES[naam];
+  return ALL_TYPES.includes(naam) || !!LEGACY_TYPES[naam]
+    || OPEN_SOORTEN.some(p => typeof naam === 'string' && naam.startsWith(p));
 }
 
 function newPhotoId() {

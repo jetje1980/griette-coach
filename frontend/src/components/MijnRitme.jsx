@@ -39,6 +39,19 @@ const KLEUR = {
 
 const DAGLETTER = ['M', 'D', 'W', 'D', 'V', 'Z', 'Z'];
 
+// Wat er in de cirkel staat. Nooit een kruis: een dag waarop niets
+// gebeurde is geen fout, en een dag die nog moet komen al helemaal niet.
+function TEKEN(d, gedaan) {
+  if (d.toekomst) return '·';
+  if (gedaan) {
+    if (d.soort === DAGSOORT.LOOP) return '✓';
+    if (d.soort === DAGSOORT.KRACHT) return '✓';
+    return '✓';
+  }
+  if (d.soort === DAGSOORT.RUST) return '☾';
+  return '–';
+}
+
 export default function MijnRitme({ currentDate, logs }) {
   const planSoort = useMemo(() => (d) => {
     try { return planOp(d)?.soort || null; } catch { return null; }
@@ -66,30 +79,45 @@ export default function MijnRitme({ currentDate, logs }) {
         Mijn ritme
       </div>
 
-      <div style={{ display: 'flex', gap: 6, alignItems: 'flex-end' }}
+      {/* ── Zeven cirkels, zoals zij het liet zien ─────────────
+          Mijn eerste versie waren staafjes. Zij tekende cirkels met een
+          teken erin: een vinkje voor gedaan, een maan voor een rustdag,
+          een streepje voor wat nog komt. Dat leest in één oogopslag en
+          het belangrijkste: een streepje is geen kruis. Een dag die nog
+          moet komen en een dag waarop niets gebeurde zien er allebei
+          rustig uit, want geen van beide is een fout. */}
+      <div style={{ display: 'flex', gap: 4, alignItems: 'flex-start' }}
         data-ritme-week={w.start}>
-        {w.dagen.map((d, i) => (
-          <div key={d.datum} style={{ flex: 1, textAlign: 'center' }}
-            data-ritme-dag={d.datum} data-ritme-soort={d.soort}
-            data-ritme-toekomst={d.toekomst ? 'ja' : 'nee'}
-            title={`${d.datum} — ${d.toekomst ? 'komt nog' : DAGLABEL[d.soort]}`}>
-            <div style={{
-              height: 34, borderRadius: 6,
-              background: d.toekomst ? 'transparent' : KLEUR[d.soort],
-              border: d.toekomst
-                ? '1px dashed var(--border)'
-                : (d.soort === DAGSOORT.LEEG ? '1px solid var(--border)' : 'none'),
-              // De dag van vandaag krijgt een rand, niet een kleur: zijn
-              // inhoud hoort nog te kunnen veranderen.
-              outline: d.isVandaag ? '2px solid var(--ink)' : 'none',
-              outlineOffset: 1,
-            }} />
-            <div style={{ fontSize: 9, color: 'var(--ghost)', marginTop: 3,
-              fontWeight: d.isVandaag ? 800 : 500 }}>
-              {DAGLETTER[i]}
+        {w.dagen.map((d, i) => {
+          const gedaan = [DAGSOORT.LOOP, DAGSOORT.KRACHT, DAGSOORT.HERSTEL]
+            .includes(d.soort) && !d.toekomst;
+          return (
+            <div key={d.datum} style={{ flex: 1, textAlign: 'center' }}
+              data-ritme-dag={d.datum} data-ritme-soort={d.soort}
+              data-ritme-toekomst={d.toekomst ? 'ja' : 'nee'}
+              title={`${d.datum} — ${d.toekomst ? 'komt nog' : DAGLABEL[d.soort]}`}>
+              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--sub)',
+                marginBottom: 4 }}>
+                {DAGLETTER[i]}
+              </div>
+              <div style={{
+                width: 34, height: 34, borderRadius: 17, margin: '0 auto',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontSize: 13, lineHeight: 1,
+                background: gedaan ? KLEUR[d.soort]
+                  : (d.soort === DAGSOORT.RUST && !d.toekomst
+                    ? 'var(--border)' : 'transparent'),
+                border: gedaan || (d.soort === DAGSOORT.RUST && !d.toekomst)
+                  ? 'none' : '1px solid var(--border)',
+                color: gedaan ? '#F6F1E7' : 'var(--ghost)',
+                outline: d.isVandaag ? '2px solid var(--ink)' : 'none',
+                outlineOffset: 2,
+              }}>
+                {TEKEN(d, gedaan)}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* Een legenda van alleen wat er deze week in staat. Een legenda met

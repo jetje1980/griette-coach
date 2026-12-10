@@ -139,6 +139,19 @@ const { b, page, errors } = await open(vol);
   ok('geen tekort in de tekst', !/te gaan|achterstand|je moet/i.test(tekst || ''),
     tekst?.slice(0, 160));
 
+  // De bovenregel boven de kop, zoals zij het liet zien.
+  ok('er staat een bovenregel boven de kop',
+    (await page.textContent('[data-futureself-boven]'))?.trim().length > 1,
+    await page.textContent('[data-futureself-boven]'));
+
+  // Zonder beeld: geen nepfoto maar een uitnodiging om er zelf een te
+  // zetten. Zij vroeg daar expliciet om.
+  ok('zonder foto staat er een plek om er zelf een te kiezen',
+    await page.locator('[data-futureself-leegbeeld]').count() === 1,
+    String(await page.locator('[data-futureself-leegbeeld]').count()));
+  ok('en dat is een echte bestandskiezer',
+    await page.locator('[data-futureself-leegbeeld] input[type="file"]').count() === 1);
+
   // ── En het beeld ────────────────────────────────────────────
   // Deze kaart is uitdrukkelijk fotografisch bedoeld. Een <img> die er
   // staat maar niets laadt, is precies de fout die hier eerder zat: de
@@ -157,6 +170,21 @@ const { b, page, errors } = await open(vol);
     !!beeld && beeld.src.startsWith('data:image'), JSON.stringify(beeld));
 }
 
+// ── 2b · Vier tabbladen ─────────────────────────────────────────
+console.log('\n── 2b · De tabbladen ──');
+{
+  // Het tandwiel is geen tabblad maar de instellingenknop; die hoort niet
+  // in deze telling.
+  const tabs = await page.evaluate(() => [...document.querySelectorAll('nav button, nav a')]
+    .map(e => e.textContent.trim())
+    .filter(t => t && /^[A-Za-zÀ-ÿ ]+$/.test(t)));
+  ok('er zijn vier tabbladen', tabs.length === 4, JSON.stringify(tabs));
+  ok('en Verlangen staat ertussen', tabs.includes('Verlangen'), JSON.stringify(tabs));
+  ok('in de volgorde Vandaag, Lijn, Verlangen, Plan',
+    JSON.stringify(tabs) === JSON.stringify(['Vandaag', 'Lijn', 'Verlangen', 'Plan']),
+    JSON.stringify(tabs));
+}
+
 // ── 3 · Mijn Ritme ──────────────────────────────────────────────
 console.log('\n── 3 · Mijn Ritme ──');
 {
@@ -169,6 +197,12 @@ console.log('\n── 3 · Mijn Ritme ──');
     Number(dagen) > 0, String(dagen));
   const weken = await page.getAttribute('[data-ritme-weken]', 'data-ritme-weken');
   ok('actieve weken ook', Number(weken) > 0, String(weken));
+  // Geen kruisjes: een dag waarop niets gebeurde is geen fout.
+  const tekens = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-ritme-dag]')]
+      .map(e => e.textContent.replace(/[A-Z]/g, '').trim()));
+  ok('nergens een kruis in de week', !tekens.some(t => /[x×✗✘]/i.test(t)),
+    JSON.stringify(tekens));
   const rtekst = await page.textContent('[data-mijnritme]');
   ok('geen streak die kan breken',
     !/op rij|streak|gebroken|nog \d+ deze week/i.test(rtekst || ''),
@@ -181,17 +215,17 @@ console.log('\n── 3 · Mijn Ritme ──');
     toekomst >= 0 && toekomst <= 6, String(toekomst));
 }
 
-// ── 4 · Mijn Bewijs op Lijn ─────────────────────────────────────
+// ── 4 · Mijn Bewijs op het tabblad Verlangen ────────────────────
 console.log('\n── 4 · Mijn Bewijs ──');
 {
   await page.evaluate(() => {
-    const re = /^Lijn$/i;
+    const re = /^Verlangen$/i;
     const el = [...document.querySelectorAll('button,a,div,span')]
       .find(e => re.test(e.textContent.trim()) && e.offsetHeight > 0);
     el?.click();
   });
   await page.waitForTimeout(1600);
-  ok('de kaart staat op Lijn',
+  ok('de kaart staat op Verlangen',
     await page.locator('[data-lijn-bewijs]').count() === 1,
     String(await page.locator('[data-lijn-bewijs]').count()));
   const n = await page.locator('[data-bewijs]').count();
@@ -217,7 +251,7 @@ console.log('\n── 4 · Mijn Bewijs ──');
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForTimeout(1600);
   await page.evaluate(() => {
-    const re = /^Lijn$/i;
+    const re = /^Verlangen$/i;
     const el = [...document.querySelectorAll('button,a,div,span')]
       .find(e => re.test(e.textContent.trim()) && e.offsetHeight > 0);
     el?.click();
@@ -234,7 +268,7 @@ console.log('\n── 4 · Mijn Bewijs ──');
 // ── 5 · Toen & Nu ───────────────────────────────────────────────
 console.log('\n── 5 · Toen & Nu ──');
 {
-  ok('de kaart staat op Lijn',
+  ok('de kaart staat op Verlangen',
     await page.locator('[data-lijn-toennu]').count() === 1);
   const oordeel = await page.getAttribute('[data-toennu]', 'data-toennu');
   ok('er staat een oordeel', !!oordeel, String(oordeel));
@@ -261,7 +295,7 @@ console.log('\n── 5 · Toen & Nu ──');
 // ── 6 · De digitale koelkast ────────────────────────────────────
 console.log('\n── 6 · De koelkast ──');
 {
-  ok('de kaart staat op Lijn',
+  ok('de kaart staat op Verlangen',
     await page.locator('[data-lijn-koelkast]').count() === 1);
   ok('en is leeg bij aanvang',
     await page.getAttribute('[data-koelkast]', 'data-koelkast') === '0',
@@ -275,18 +309,50 @@ console.log('\n── 6 · De koelkast ──');
 
   await page.click('[data-koelkast-toevoegen]');
   await page.waitForTimeout(300);
+  await page.fill('[data-koelkast-label-invoer]', 'Vrijheid');
   await page.selectOption('[data-koelkast-thema-keuze]', 'vrijheid');
-  await page.fill('[data-koelkast-formulier] input[type="text"]',
-    'Zondagochtend, niemand wakker, het strand leeg');
   await page.click('[data-koelkast-alleen-tekst]');
   await page.waitForTimeout(700);
-  ok('een zin erop zetten werkt',
-    /Zondagochtend/.test(await page.textContent('[data-lijn-koelkast]') || ''));
-  ok('onder het gekozen thema',
-    await page.locator('[data-koelkast-thema="vrijheid"]').count() === 1);
-  ok('en alleen dat thema wordt getoond',
-    await page.locator('[data-koelkast-thema]').count() === 1,
-    String(await page.locator('[data-koelkast-thema]').count()));
+  ok('een tegel erop zetten werkt',
+    /Vrijheid/.test(await page.textContent('[data-lijn-koelkast]') || ''));
+  ok('hij staat in het raster',
+    await page.locator('[data-koelkast-raster] [data-koelkast-item]').count() === 1,
+    String(await page.locator('[data-koelkast-raster] [data-koelkast-item]').count()));
+  ok('met een label eronder',
+    await page.locator('[data-koelkast-label]').count() === 1);
+  // Een tegel zonder beeld is geen leeg vak maar een koelkastbriefje.
+  ok('en een tegel zonder foto is een tekstvlak',
+    await page.locator('[data-koelkast-tekstvlak]').count() === 1);
+
+  // ── Een tegel die naar een ontbrekend beeld wijst ───────────
+  // Dit is exact wat bij haar misging: drie tegels met een foto die
+  // nergens werd opgezocht, en dus drie onzichtbare vakjes.
+  await page.evaluate(() => {
+    const r = JSON.parse(localStorage.getItem('gc_koelkast') || '{}');
+    r.items = [...(r.items || []), { id: 'kk_test', thema: 'hardlopen',
+      label: null, tekst: null, fotoDatum: '2026-12-11',
+      fotoType: 'koelkast_bestaatniet', toegevoegd: '2026-12-11' }];
+    localStorage.setItem('gc_koelkast', JSON.stringify(r));
+  });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(1600);
+  await page.evaluate(() => {
+    const re = /^Verlangen$/i;
+    const el = [...document.querySelectorAll('button,a,div,span')]
+      .find(e => re.test(e.textContent.trim()) && e.offsetHeight > 0);
+    el?.click();
+  });
+  await page.waitForTimeout(1200);
+  ok('een tegel met een ontbrekend beeld blijft zichtbaar',
+    await page.locator('[data-koelkast-item="kk_test"]').count() === 1);
+  ok('en zegt dat het beeld nog opgehaald wordt',
+    await page.locator('[data-koelkast-wacht]').count() === 1,
+    await page.textContent('[data-lijn-koelkast]'));
+  // Het thema ordent, maar staat niet als kopje op het scherm.
+  const kk = await page.textContent('[data-lijn-koelkast]');
+  ok('het thema staat niet als kopje boven de tegels',
+    !/^vrijheid$/im.test((kk || '').split('\n').map(x => x.trim()).join('\n')),
+    kk?.slice(0, 120));
 }
 
 ok('geen JS-fout', errors.length === 0, errors.join(' | '));

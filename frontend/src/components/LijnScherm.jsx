@@ -36,9 +36,6 @@ import RaceGoalEditor from './RaceGoalEditor';
 import Challenge75 from './Challenge75';
 import DailyFeed from './DailyFeed';
 import WeekFotos from './WeekFotos';
-import MijnBewijs from './MijnBewijs';
-import ToenNu from './ToenNu';
-import Koelkast from './Koelkast';
 
 // ── Eén getal, met zijn richting in woorden ─────────────────────
 //
@@ -846,30 +843,11 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
         </Kaart>
       )}
 
-      {/* ── VERLANGEN · Toen & Nu ──────────────────────────────
-          Tegelijk de langetermijnmonitoring waar zij eerder om vroeg:
-          hetzelfde tempo, een stijgende hartslag, over maanden. Dat is
-          het patroon dat in december 2023 begon en pas een jaar later
-          werd opgemerkt. Zie toennu.js. */}
-      <Kaart titel="Toen & nu" kleur="var(--sage)" test="data-lijn-toennu">
-        <ToenNu currentDate={currentDate} logs={logs} />
-      </Kaart>
-
-      {/* ── VERLANGEN · De digitale koelkast ───────────────────
-          Haar eigen beelden en zinnen, per thema. Eén ervan komt elke dag
-          op Vandaag terecht via Future Self. */}
-      <Kaart titel="Mijn koelkast" kleur="var(--gold)" test="data-lijn-koelkast">
-        <Koelkast currentDate={currentDate}
-          onChanged={() => setFotoTick(t => t + 1)} />
-      </Kaart>
-
-      {/* ── VERLANGEN · Mijn Bewijs ────────────────────────────
-          Wat er aantoonbaar gebeurd is, uit haar eigen gegevens, plus wat
-          zij er zelf bij zet. Vier soorten, waarvan er drie géén prestatie
-          zijn — zie bewijs.js voor waarom dat zo moet. */}
-      <Kaart titel="Mijn bewijs" kleur="var(--sage)" test="data-lijn-bewijs">
-        <MijnBewijs currentDate={currentDate} logs={logs} />
-      </Kaart>
+      {/* ── Verhuisd naar het tabblad Verlangen ────────────────
+          Hier stonden Toen & nu, de koelkast en Mijn bewijs. Ze maakten
+          Lijn vijftien blokken lang en ze beantwoorden een andere vraag
+          dan dit scherm: niet "waar sta ik" maar "waar ga ik heen".
+          Zie VerlangenScherm.jsx. */}
 
       {/* ── De mijlpaal ────────────────────────────────────────
           Eén tegelijk, gekozen door de Hoeder. Vier sporen tegelijk in

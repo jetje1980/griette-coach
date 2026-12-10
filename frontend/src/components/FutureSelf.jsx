@@ -35,7 +35,10 @@ import { loadDoelfoto } from '../streefbeeld';
 import { photoStore, fotoUrl } from '../photoStore';
 import { loadRaceGoals } from '../raceGoalModel';
 import { loadDoel } from '../lichaamsdoel';
-import { vandaag as kiesKoelkast, FOTO_TYPE, THEMA } from '../koelkast';
+import { vandaag as kiesKoelkast, voegToe as koelkastToe, FOTO_TYPE, THEMA }
+  from '../koelkast';
+import { downscaleForStorage } from '../imageDownscale';
+import { todayLocal } from '../datetime';
 import { SOORT } from '../futureself';
 
 // Welk koelkastthema past bij welk perspectief. Een beeld over vrijheid
@@ -52,6 +55,23 @@ const THEMA_BIJ_SOORT = {
 };
 
 export default function FutureSelf({ currentDate, logs, fotoTick = 0 }) {
+  // ── Zelf een beeld kiezen, hier, op deze kaart ──────────────
+  //
+  // Zij vroeg: "bij vandaag een foto die ik er zelf in kan zetten of een
+  // mooie stockfoto van een hardlopende vrouw of buitenzwembad."
+  //
+  // Stockfoto's meeleveren kan ik niet: deze omgeving mag geen beelden
+  // ophalen, en een plaatje dat ik niet heb gezien wil ik niet in haar
+  // app zetten. Maar het tweede deel van haar vraag lost het eerste op:
+  // een beeld dat zij mooi vindt en op haar telefoon bewaart, is met één
+  // tik hier te zetten. Dat werkt voor een eigen finishfoto net zo goed
+  // als voor iets wat ze ergens vond.
+  //
+  // Het beeld gaat naar de koelkast onder het thema dat bij dit
+  // perspectief hoort, zodat het daar ook terugkomt en niet een losse
+  // foto is die alleen vandaag bestaat.
+  const [eigenBezig, setEigenBezig] = useState(false);
+  const [eigenTick, setEigenTick] = useState(0);
   const keuze = useMemo(() => {
     try {
       return futureSelf({ currentDate, logs,
@@ -116,62 +136,129 @@ export default function FutureSelf({ currentDate, logs, fotoTick = 0 }) {
       if (levend) setBeeld(gekozen);
     })();
     return () => { levend = false; };
-  }, [keuze, fotoTick]);
+  }, [keuze, fotoTick, eigenTick]);
+
+  async function kiesEigenBeeld(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setEigenBezig(true);
+    try {
+      const klein = await downscaleForStorage(file);
+      const datum = todayLocal();
+      const type = `${FOTO_TYPE}_${Date.now().toString(36)}`;
+      await photoStore.save(datum, type, klein.base64, klein.mimeType,
+        { source: 'koelkast' });
+      koelkastToe({
+        thema: THEMA_BIJ_SOORT[keuze.gekozen?.soort] || THEMA.PLEZIER,
+        label: keuze.gekozen?.boven || null,
+        fotoDatum: datum, fotoType: type,
+      });
+      setEigenTick(t => t + 1);
+    } catch { /* een mislukte keuze laat de kaart zoals hij was */ }
+    finally { setEigenBezig(false); }
+  }
 
   const k = keuze.gekozen;
   if (!k) return null;
 
+  // Het soort als chip op de foto, zoals zij het liet zien ("hardlopen"
+  // linksonder in het beeld).
+  const chip = { race: 'hardlopen', hardlopen: 'hardlopen', lichaam: 'kracht',
+    zelfzorg: 'zelfzorg', ritme: 'ritme', mijlpaal: 'mijlpaal',
+    plan: 'schema' }[k.soort] || null;
+
   return (
     <div data-futureself={k.soort} data-futureself-reden={keuze.reden}
-      style={{
-        position: 'relative', borderRadius: 14, overflow: 'hidden',
-        marginBottom: 12, minHeight: beeld ? 220 : 0,
-        // Zand als ondergrond wanneer er geen foto is: rustig, warm, en
-        // duidelijk een vlak en geen plaatje.
-        background: beeld ? 'var(--ink)' : 'var(--card)',
-        border: beeld ? 'none' : '1px solid var(--border)',
-      }}>
+      style={{ borderRadius: 14, overflow: 'hidden', marginBottom: 12,
+        border: '1px solid var(--border)', background: 'var(--card)' }}>
+
+      {/* ── Beeld boven, tekst eronder ──────────────────────────
+          Mijn eerste versie legde de tekst óver de foto met een verloop
+          erachter. Zij liet iets anders zien: de foto onaangetast, en
+          daaronder een rustig gekleurd vlak met de woorden. Dat leest
+          beter én het laat de foto de foto. */}
+      {!beeld && (
+        // Geen nepfoto als er nog geen beeld is. Een warm vlak met een
+        // uitnodiging: dan is zichtbaar dat hier iets hoort en wat.
+        <label data-futureself-leegbeeld
+          style={{ display: 'flex', alignItems: 'center',
+            justifyContent: 'center', height: 150, cursor: 'pointer',
+            background: 'linear-gradient(135deg, var(--sage-l) 0%, '
+              + 'var(--gold-l) 100%)' }}>
+          <div style={{ textAlign: 'center', padding: 16 }}>
+            <div style={{ fontSize: 22 }}>{eigenBezig ? '…' : '📷'}</div>
+            <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--sage)',
+              marginTop: 4 }}>
+              {eigenBezig ? 'bezig…' : 'zet hier je eigen beeld'}
+            </div>
+            <div style={{ fontSize: 10, color: 'var(--sub)', marginTop: 2,
+              lineHeight: 1.4 }}>
+              Je finishfoto, of iets wat je ergens vond en bewaarde
+            </div>
+          </div>
+          <input type="file" accept="image/*" disabled={eigenBezig}
+            onChange={kiesEigenBeeld} style={{ display: 'none' }} />
+        </label>
+      )}
+
       {beeld && (
-        <>
+        <div style={{ position: 'relative' }}>
           <img src={fotoUrl(beeld)} alt=""
             data-futureself-beeld={beeld.date || ''}
-            style={{ width: '100%', height: 260, objectFit: 'cover',
+            style={{ width: '100%', height: 212, objectFit: 'cover',
               display: 'block' }} />
-          {/* Een verloop, geen matte deklaag: de foto blijft een foto en
-              de tekst blijft leesbaar. */}
-          <div style={{ position: 'absolute', inset: 0,
-            background: 'linear-gradient(to top, rgba(28,26,23,0.86) 0%, '
-              + 'rgba(28,26,23,0.45) 42%, rgba(28,26,23,0) 72%)' }} />
-        </>
+          <label data-futureself-vervang
+            style={{ position: 'absolute', right: 10, bottom: 10,
+              fontSize: 10.5, fontWeight: 700, color: '#F6F1E7',
+              background: 'rgba(28,26,23,0.45)', padding: '3px 9px',
+              borderRadius: 999, cursor: 'pointer', backdropFilter: 'blur(3px)' }}>
+            {eigenBezig ? 'bezig…' : 'ander beeld'}
+            <input type="file" accept="image/*" disabled={eigenBezig}
+              onChange={kiesEigenBeeld} style={{ display: 'none' }} />
+          </label>
+          {chip && (
+            <div data-futureself-chip style={{ position: 'absolute',
+              left: 10, bottom: 10, fontSize: 10.5, fontWeight: 700,
+              color: '#F6F1E7', background: 'rgba(28,26,23,0.45)',
+              padding: '3px 9px', borderRadius: 999,
+              backdropFilter: 'blur(3px)' }}>
+              {chip}
+            </div>
+          )}
+        </div>
       )}
-      <div style={{
-        position: beeld ? 'absolute' : 'static',
-        left: 0, right: 0, bottom: 0, padding: beeld ? '16px 16px 14px' : 14,
-      }}>
+
+      <div style={{ padding: '13px 15px 14px',
+        background: beeld ? 'var(--sage-l)' : 'transparent' }}>
+        {k.boven && (
+          <div data-futureself-boven style={{ fontSize: 10.5, fontWeight: 700,
+            letterSpacing: '0.09em', textTransform: 'uppercase',
+            color: 'var(--sub)' }}>
+            {k.boven}
+          </div>
+        )}
         <div data-futureself-kop style={{
-          fontSize: 19, fontWeight: 700, lineHeight: 1.22,
-          letterSpacing: '-0.015em',
-          color: beeld ? '#F6F1E7' : 'var(--ink)',
+          fontSize: 22, fontWeight: 800, lineHeight: 1.2, marginTop: 3,
+          fontFamily: 'var(--font-serif)', color: 'var(--sage)',
           textWrap: 'balance',
         }}>
           {k.kop}
         </div>
         <div data-futureself-regel style={{
-          fontSize: 12.5, lineHeight: 1.5, marginTop: 6,
-          color: beeld ? 'rgba(246,241,231,0.84)' : 'var(--sub)',
+          fontSize: 13, lineHeight: 1.5, marginTop: 5, color: 'var(--ink)',
         }}>
           {k.regel}
         </div>
         {/* Waar deze zin op rust. Klein, altijd, en niet weg te klikken:
             dit is wat het verschil maakt tussen een coach en een poster. */}
         <div data-futureself-bewijs style={{
-          fontSize: 9.5, marginTop: 7, letterSpacing: '0.4px',
-          textTransform: 'uppercase', fontWeight: 700,
-          color: beeld ? 'rgba(246,241,231,0.55)' : 'var(--ghost)',
+          fontSize: 9.5, marginTop: 8, letterSpacing: '0.4px',
+          textTransform: 'uppercase', fontWeight: 700, color: 'var(--ghost)',
         }}>
           {k.bewijs}
         </div>
       </div>
     </div>
   );
+
 }

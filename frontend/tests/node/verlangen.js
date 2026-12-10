@@ -89,8 +89,18 @@ console.log('\n── 2 · Wat dichtbij is, kleurt de dag ──');
   ok('een race over twee dagen wint', k.gekozen?.soort === SOORT.RACE,
     k.gekozen?.soort);
   ok('en de reden staat erbij', k.reden === 'nabij', k.reden);
-  ok('de kop noemt de race', /Ameland/.test(k.gekozen?.kop || ''),
+  // De naam staat op de bovenregel, niet in de kop: zo liet zij het zien
+  // ("BERENLOOP 2027" boven "Sterk over de finish.").
+  ok('de bovenregel noemt de race', /Ameland/.test(k.gekozen?.boven || ''),
+    k.gekozen?.boven);
+  ok('en de kop is een toekomstbeeld, geen belofte',
+    !!k.gekozen?.kop && !/\d+:\d\d|gegarandeerd/.test(k.gekozen.kop),
     k.gekozen?.kop);
+  ok('elke kandidaat heeft een bovenregel',
+    kandidaten({ currentDate: VANDAAG, logs: LOGS, doel: DOEL, races: dichtbij })
+      .every(x => !!x.boven),
+    JSON.stringify(kandidaten({ currentDate: VANDAAG, logs: LOGS, doel: DOEL,
+      races: dichtbij }).map(x => [x.id, x.boven])));
 
   const ver = [{ id: 'r3', name: 'Berenloop', date: addDays(VANDAAG, 300),
     distanceKm: 21.1, enabled: true, type: 'TARGET' }];

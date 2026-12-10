@@ -13,6 +13,7 @@ import DagScherm       from './components/DagScherm';
 import DagFotoKaart    from './components/DagFotoKaart';
 import FutureSelf      from './components/FutureSelf';
 import MijnRitme       from './components/MijnRitme';
+import VerlangenScherm from './components/VerlangenScherm';
 import LijnScherm      from './components/LijnScherm';
 import PlanScherm      from './components/PlanScherm';
 import { loadRaceGoals } from './raceGoalModel';
@@ -38,7 +39,25 @@ import { ingestStravaWorkouts, enrichRecentSegments, deriveSegmentsFromStreams }
 // Lichaam blijft bereikbaar vanuit Lijn, want daar worden trainingen
 // gecorrigeerd en metingen ingevuld.
 const TABS_BASIS = ['Vandaag', 'Lijn'];
-// Het derde tabblad. Heette Race en verscheen alleen bij een race; nu is
+// ── Het derde tabblad: Verlangen ────────────────────────────────
+//
+// Zij liet een ontwerp zien met vier tabbladen: Vandaag, Lijn, Verlangen,
+// Plan. Een vierde tabblad gaat in tegen de herinrichting van eerder
+// (zeven terug naar drie) en toch is dit de goede kant op, om twee
+// redenen.
+//
+// Ten eerste gaat het niet om een vierde categorie maar om een verhuizing:
+// de koelkast, Mijn Bewijs en Toen & Nu stonden op Lijn, en Lijn was al
+// het scherm dat in de UX-toets als te vol uit de bus kwam — vijftien
+// blokken, de zeven-tabbladenklacht één niveau hoger. Ze daar weghalen
+// maakt Lijn lichter in plaats van de app zwaarder.
+//
+// Ten tweede beantwoorden ze een andere vraag. Vandaag is "wat doe ik
+// nu", Lijn is "waar sta ik", Plan is "wat staat er", en dit is "waar ga
+// ik heen". Dat is geen variant op het tweede; het is de reden voor de
+// andere drie.
+const TAB_VERLANGEN = 'Verlangen';
+// Het vierde tabblad. Heette Race en verscheen alleen bij een race; nu is
 // Science2Move het leidende schema en staat het er altijd.
 const TAB_PLAN = 'Plan';
 const MAX_FUTURE_DAYS = 90;
@@ -86,7 +105,7 @@ export default function App() {
   // en dat was precies haar vraag. Science2Move is nu het leidende
   // schema, dus staat dat hier altijd; de racekaart komt eronder zolang
   // er een race is.
-  const TABS = [...TABS_BASIS, TAB_PLAN];
+  const TABS = [...TABS_BASIS, TAB_VERLANGEN, TAB_PLAN];
   // Vanaf welke training is er "wijzig" geklikt? Dat gaat mee naar het
   // lichaamsscherm, zodat de juiste dag openstaat en de juiste regel
   // eruit springt. Zonder dit beland je op een dichtgeklapte lijst van
@@ -328,11 +347,14 @@ export default function App() {
           {!isFuture && (
             <FutureSelf currentDate={currentDate} logs={logs} fotoTick={fotoTick} />
           )}
-          <DagScherm logs={logs} currentDate={currentDate} saveField={saveField} />
           {/* ── VERLANGEN · Mijn Ritme ──────────────────────────
-              De week in kleur en drie getallen die alleen stijgen. Geen
-              gebroken reeks, geen inhaalverplichting. */}
+              De week in cirkels en drie getallen die alleen stijgen. Geen
+              gebroken reeks, geen inhaalverplichting.
+              Hij staat vóór het dagadvies en niet erna: zo liet zij het
+              zien, en het klopt ook — eerst waar je heen gaat, dan waar
+              je staat, dan pas wat je vandaag doet. */}
           <MijnRitme currentDate={currentDate} logs={logs} />
+          <DagScherm logs={logs} currentDate={currentDate} saveField={saveField} />
           {/* ── De fotoinvoer hoort op Vandaag ──────────────────
               Zij vroeg: "waar kan ik elke dag mn foto's invoeren van mn
               8 min challenge?" Dat de vraag gesteld wordt, is het bewijs
@@ -373,7 +395,15 @@ export default function App() {
         />
       )}
 
+      {/* ── Verlangen: waar je heen gaat ────────────────────────
+          De koelkast, je bewijs en de vergelijking over langere periodes.
+          Ze stonden op Lijn en maakten dat scherm te vol; hier vormen ze
+          samen één vraag in plaats van drie losse blokken. */}
       {tab === 2 && (
+        <VerlangenScherm currentDate={currentDate} logs={logs} />
+      )}
+
+      {tab === 3 && (
         <PlanScherm currentDate={currentDate}>
           {raceNabij && (
             <RacePlanScreen logs={logs} currentDate={currentDate} saveField={saveField}

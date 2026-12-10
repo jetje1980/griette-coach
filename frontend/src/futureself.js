@@ -88,9 +88,17 @@ function dagenWoord(n) {
 
 // ── De kandidaten ───────────────────────────────────────────────
 //
-// Elke kandidaat is {id, soort, kop, regel, bewijs}. `kop` is het
-// toekomstbeeld (waar zij naartoe gaat), `regel` de datagedragen zin
-// eronder, `bewijs` waar die zin op rust. Zonder bewijs geen kandidaat.
+// Elke kandidaat is {id, soort, boven, kop, regel, bewijs}.
+//
+//   boven   het onderwerp, klein en in kapitalen boven de kop — zoals zij
+//           het liet zien: "BERENLOOP 2027" boven "Sterk over de finish."
+//   kop     het toekomstbeeld zelf, één korte zin
+//   regel   de datagedragen zin eronder
+//   bewijs  waar die zin op rust
+//
+// Zonder bewijs geen kandidaat. En `kop` is nooit een belofte: "Sterk
+// over de finish" mag, een eindtijd die een jaar vooruit wordt beloofd
+// niet.
 export function kandidaten({ currentDate = todayLocal(), logs = {},
   doel = null, races = null, mijlpalen = null } = {}) {
   const uit = [];
@@ -110,11 +118,10 @@ export function kandidaten({ currentDate = todayLocal(), logs = {},
     uit.push({
       id: `race:${race.id || race.name}`,
       soort: SOORT.RACE,
-      kop: `${race.name}, ${dagenWoord(dagen)}`,
-      regel: race.distanceKm
-        ? `${race.distanceKm} km. Je staat straks aan die start omdat je er nu `
-          + 'al aan werkt.'
-        : 'Je staat straks aan die start omdat je er nu al aan werkt.',
+      boven: race.name,
+      kop: 'Sterk over de finish.',
+      regel: [race.distanceKm ? `${race.distanceKm} km` : null,
+        dagenWoord(dagen)].filter(Boolean).join(' · '),
       bewijs: `race op ${race.date}`,
       dagen,
     });
@@ -129,7 +136,9 @@ export function kandidaten({ currentDate = todayLocal(), logs = {},
     uit.push({
       id: `mijlpaal:${volgende.datum}:${volgende.titel}`,
       soort: SOORT.MIJLPAAL,
-      kop: `${volgende.titel}, ${dagenWoord(dagen)}`,
+      boven: volgende.titel,
+      kop: dagenWoord(dagen) === 'vandaag' ? 'Vandaag is het zover.'
+        : `Het komt ${dagenWoord(dagen)}.`,
       regel: veilig(() => coachRegel(volgende), null)
         || 'Dit staat in je eigen jaar, niet in dat van de app.',
       bewijs: `Trello, ${volgende.datum}`,
@@ -144,7 +153,8 @@ export function kandidaten({ currentDate = todayLocal(), logs = {},
     uit.push({
       id: 'lichaam:gewicht',
       soort: SOORT.LICHAAM,
-      kop: `Jij op ${gewicht.doel}`,
+      boven: 'Rank en slank',
+      kop: `Jij op ${gewicht.doel}.`,
       // Bewust het getal van nu en het getal van straks naast elkaar,
       // zonder het verschil als tekort te benoemen.
       regel: `Nu ${gewicht.nu}. Dat getal beweegt mee met wat je elke dag doet.`,
@@ -156,7 +166,8 @@ export function kandidaten({ currentDate = todayLocal(), logs = {},
     uit.push({
       id: 'lichaam:figuur',
       soort: SOORT.LICHAAM,
-      kop: 'Slank én sterk, niet alleen kleiner',
+      boven: 'Sterker worden',
+      kop: 'Slank én sterk, niet alleen kleiner.',
       regel: `Je maten nu: ${figuur.nu}. Blijven die staan, dan is het gelukt.`,
       bewijs: figuur.nu,
     });
@@ -168,7 +179,8 @@ export function kandidaten({ currentDate = todayLocal(), logs = {},
     uit.push({
       id: 'hardlopen:tempo',
       soort: SOORT.HARDLOPEN,
-      kop: `Jij op ${hard.doel}`,
+      boven: 'Jouw tempo',
+      kop: `Jij op ${hard.doel}.`,
       regel: `Je loopt nu ${hard.nu}.`,
       bewijs: hard.nu,
     });
@@ -189,7 +201,8 @@ export function kandidaten({ currentDate = todayLocal(), logs = {},
     uit.push({
       id: 'zelfzorg',
       soort: SOORT.ZELFZORG,
-      kop: zorg.doel ? `Zelfzorg: ${zorg.doel}` : 'Zelfzorg',
+      boven: 'Zelfzorg',
+      kop: zorg.doel ? `${zorg.doel}.` : 'Elke dag iets voor jezelf.',
       regel: `${zorg.nu}.${zorg.onderweg ? ` ${zorg.onderweg}` : ''}`,
       bewijs: zorg.nu,
     });
@@ -204,7 +217,8 @@ export function kandidaten({ currentDate = todayLocal(), logs = {},
     uit.push({
       id: 'ritme',
       soort: SOORT.RITME,
-      kop: `${r.groeneDagen} dagen waarop je iets voor jezelf deed`,
+      boven: 'Jouw ritme',
+      kop: `${r.groeneDagen} dagen waarop je iets voor jezelf deed.`,
       regel: 'Dat getal gaat nooit terug naar nul.',
       bewijs: `${r.groeneDagen} dagen geteld`,
     });
@@ -217,9 +231,8 @@ export function kandidaten({ currentDate = todayLocal(), logs = {},
     uit.push({
       id: 'plan',
       soort: SOORT.PLAN,
-      kop: vandaagPlan?.titel
-        ? `Vandaag in je schema: ${vandaagPlan.titel}`
-        : 'Je schema loopt',
+      boven: 'Science2Move',
+      kop: vandaagPlan?.titel ? `${vandaagPlan.titel}.` : 'Je schema loopt.',
       regel: `${v.loopdagenGehad} van ${v.loopdagen} looptrainingen staan achter je.`,
       bewijs: `${v.loopdagenGehad}/${v.loopdagen}`,
     });

@@ -75,13 +75,24 @@ export function saveKoelkast(items) {
 
 // Een item is een foto, een tekst, of allebei. Alledrie zijn geldig: een
 // zin op de koelkast is net zo goed een koelkastbriefje als een foto.
-export function voegToe({ thema, tekst = null, fotoDatum = null,
+// ── Een label onder de tegel, en een thema erachter ─────────────
+//
+// Zij liet zien wat zij voor zich ziet: een raster van grote beelden met
+// een kort label eronder — "Mijn finish", "Sterker worden", "Vrijheid",
+// "Mijn waarom". Dat label is háár woord voor dit beeld en niet de naam
+// van het thema; twee tegels kunnen best allebei onder "hardlopen" vallen
+// en toch iets heel anders zeggen.
+//
+// Daarom twee velden. `label` staat onder de tegel. `thema` ordent, en
+// bepaalt welk beeld bij welk perspectief op Vandaag terechtkomt.
+export function voegToe({ thema, label = null, tekst = null, fotoDatum = null,
   fotoType = null } = {}) {
   if (!THEMAS.includes(thema)) return null;
-  if (!tekst && !fotoDatum) return null;
+  if (!label && !tekst && !fotoDatum) return null;
   const item = {
     id: `kk_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
     thema,
+    label: label || null,
     tekst: tekst || null,
     // Verwijzing naar de foto in photoStore, niet de foto zelf: anders
     // staat hetzelfde beeld twee keer in de opslag en lopen ze uit elkaar.
