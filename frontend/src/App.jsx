@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { USER } from './config';
 import { store } from './store';
 import { restoreFromCloud } from './sync';
+import { importeerTrainingPeaks } from './tpImport';
 import { photoStore } from './photoStore';
 import { dreamStore } from './dreamStore';
 import { workoutImages } from './workoutImages';
@@ -114,6 +115,27 @@ export default function App() {
     (async () => {
       const count = await restoreFromCloud().catch(() => 0);
       if (count > 0) loadLog(currentDate);
+
+      // ── Vier jaar Garmin-geschiedenis, één keer ──────────────
+      //
+      // Ná de cloud en vóór het laden van de dagboeken: eerst moet
+      // bekend zijn wat zij zelf heeft ingevuld, want haar invoer wint.
+      // Draaide dit ervóór, dan zou de import op een leeg toestel
+      // Garmins getallen neerzetten en daarna haar eigen getallen uit de
+      // cloud ernaast — en dan is de vraag welke de app leest.
+      //
+      // Hij markeert zichzelf als gedaan, dus dit kost alleen de eerste
+      // keer iets. Zie tpImport.js voor de samenvoegregel.
+      try {
+        const tp = await importeerTrainingPeaks();
+        if (tp.gedaan && tp.dagen > 0) {
+          console.info(`TrainingPeaks-import: ${tp.samenvatting}`);
+          showFlash('📈', `${tp.velden} metingen uit je Garmin-geschiedenis erbij`);
+        }
+      } catch (e) {
+        console.warn('TrainingPeaks-import overgeslagen:', e?.message);
+      }
+
       const map = await loadLogs();
 
       // Strava-activiteiten omzetten naar trainingen. Zonder deze stap
@@ -153,7 +175,21 @@ export default function App() {
     // een oude padindeling staat overzetten. In die volgorde: eerst compleet
     // maken, dan pas opruimen.
     (async () => {
-      await photoStore.restoreFromCloud().catch(() => 0);
+      const terug = await photoStore.restoreFromCloud().catch(() => 0);
+      // ── Zeggen dat er foto's bij zijn ────────────────────────
+      //
+      // Zij meldde: "de foto's laden niet bij Lijn." Ze laadden wél,
+      // alleen te laat: de kaarten bovenaan Lijn lezen IndexedDB bij het
+      // binnenkomen, en op dat moment staan de foto's nog in de cloud.
+      // De oude fotoschermen zaten achter een uitklapper en kwamen dus
+      // ná deze stap — daarom viel het daar niet op.
+      //
+      // Eén signaal, zodat elk scherm dat foto's toont opnieuw kan
+      // kijken in plaats van dat elk scherm zijn eigen timer bouwt.
+      if (terug > 0) {
+        try { window.dispatchEvent(new CustomEvent('gc-fotos-vernieuwd',
+          { detail: { aantal: terug } })); } catch { /* geen window */ }
+      }
       // Eenmalige verhuizing van de challengefoto's die als 'front' waren
       // opgeslagen — mijn fout in de eerste versie van de 75-dagenkaart.
       // Doet niets als er niets te verhuizen is.

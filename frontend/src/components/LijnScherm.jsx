@@ -120,6 +120,14 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
   // het raster, maar niet in de feed eronder — en dan lijkt het alsof
   // hij niet is opgeslagen.
   const [fotoTick, setFotoTick] = useState(0);
+  // Komen er foto's uit de cloud terug nadat dit scherm al stond, dan
+  // opnieuw kijken. Zonder dit bleef de fotokaart leeg op een toestel dat
+  // net is ingelogd — zie de uitleg in App.jsx.
+  useEffect(() => {
+    const opnieuw = () => setFotoTick(t => t + 1);
+    window.addEventListener('gc-fotos-vernieuwd', opnieuw);
+    return () => window.removeEventListener('gc-fotos-vernieuwd', opnieuw);
+  }, []);
   const [doelInvoer, setDoelInvoer] = useState('');
 
   // ── Kom je hier via een knop, dan moet je zien waarvoor je kwam ──
