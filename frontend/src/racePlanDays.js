@@ -72,6 +72,7 @@ import { restingDrift } from './restingDrift';
 import { pemFreeWeeks } from './symptoms';
 import { dayNumber as challengeDayNumber } from './challenge75';
 import { loadStrengthSessions } from './data/strengthSchema';
+import { spierpijnBeeld, krachtKeuze } from './spierpijn';
 import { fuelLine, weightPlan, FASE as GEWICHT } from './weightPhase';
 import { easyRunPace, prescribedPace } from './easyPace';
 import { nextSession as liveSessie } from './coachPlan';
@@ -685,6 +686,39 @@ const KRACHT_B = {
   waarom: 'Een romp die niet meebeweegt, verspilt geen energie bij elke pas.',
 };
 
+// ── Welke krachtsessie hoort bij deze dag? ──────────────────────
+//
+// Het weekpatroon heeft een voorkeur (woensdag benen, anders romp), maar
+// twee regels van Cathelijne gaan daarvoor:
+//
+//   geen kracht op een spiergroep die nog spierpijn heeft
+//   geen zware beentraining op de dag voor een duurloop
+//
+// Beide staan in spierpijn.js, zodat Vandaag en deze kaart hetzelfde
+// antwoord geven. In de taperweek blijft het de lichte versie — die
+// regel is strenger en gaat voor.
+//
+// Alleen voor vandaag en eerder wordt de spierpijn gelezen: op een dag
+// in de toekomst is nog niet bekend wat er pijn doet, en een plan dat
+// vooruit doet alsof dat wél bekend is, verzint iets.
+function krachtVoorDag({ datum, currentDate, logs, fase,
+  voorkeur = 'B', morgenDuurloop = false }) {
+  if (fase === FASE.TAPER.id) return KRACHT_TAPER;
+  const pijn = datum === currentDate
+    ? (() => { try { return spierpijnBeeld({ currentDate, logs }); }
+      catch { return null; } })()
+    : null;
+  const keuze = krachtKeuze({ spierpijn: pijn, morgenDuurloop, voorkeur });
+  if (keuze.licht) {
+    return { ...KRACHT_TAPER, naam: 'Kracht zonder gewicht',
+      waarom: keuze.waarom || KRACHT_TAPER.waarom };
+  }
+  const basis = keuze.kant === 'A' ? KRACHT_A : KRACHT_B;
+  return keuze.waarom
+    ? { ...basis, waarom: `${keuze.waarom} ${basis.waarom}` }
+    : basis;
+}
+
 // ── Slaap, eten en rust per dag ─────────────────────────────────
 function dagdoelen({ kind, rol, fase, drift, dagVoorSleutel, brandstof }) {
   const slaap = dagVoorSleutel || kind === DAG.RUN ? 8.5 : 8;
@@ -1243,6 +1277,11 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
     const volgendeBron = ruilen.get(volgende) || volgende;
     const volgendeIsSleutel = patroonVoor(volgendeBron)?.rol === 'sleutel'
       && fase === FASE.OPBOUW.id;
+    // Staat morgen de langste loop van de week? Dan geen zware benen
+    // vandaag — een regel van Cathelijne, en de reden is meetbaar: zware
+    // beenkracht geeft 24 tot 72 uur spierpijn, en een duurloop op zulke
+    // benen meet niets en kost wel.
+    const volgendeIsDuurloop = patroonVoor(volgendeBron)?.rol === 'lang';
     const gisteren = addDays(datum, -1);
     const gisterenBron = ruilen.get(gisteren) || gisteren;
     const dagNaLoop = gelopenOp.has(gisteren)
@@ -1460,8 +1499,16 @@ export function racePlan({ currentDate = todayLocal(), logs = {}, raceDate = nul
             + 'loopminuten onverantwoord stijgen.'
           : null,
       } : null,
+      // ── Welke krachtsessie, en waarom die ──────────────────
+      //
+      // Hier stond alleen de dag van de week: woensdag A, anders B. Dat
+      // negeerde twee regels van haar coach die de app wél kon weten —
+      // geen kracht op een spiergroep die nog spierpijn heeft, en geen
+      // zware benen de dag voor een duurloop. De keuze komt nu uit
+      // spierpijn.js, zodat Vandaag en deze kaart dezelfde kant kiezen.
       strength: (kind === DAG.KRACHT || kind === DAG.RUN_KRACHT)
-        ? (fase === FASE.TAPER.id ? KRACHT_TAPER : (wd === 3 ? KRACHT_A : KRACHT_B))
+        ? krachtVoorDag({ datum, currentDate, logs, fase,
+          voorkeur: wd === 3 ? 'A' : 'B', morgenDuurloop: volgendeIsDuurloop })
         : null,
       challengeDay: challengeDayNumber(datum),
       cycleDay: cycleDayOf(datum, { asOf: currentDate }),

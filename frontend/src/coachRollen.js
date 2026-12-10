@@ -33,6 +33,7 @@ import { restDayDecision, trainingLoad } from './restday';
 import { blokken } from './raceDag';
 import { fase0Dag, voortgang as fase0Voortgang, watVragen } from './fase0';
 import { loadDoel } from './lichaamsdoel';
+import { spierpijnBeeld } from './spierpijn';
 
 // Nederlandse getallen en meervouden. Dit staat hier omdat elke rol
 // zinnen maakt en "1 krachtsessies per week" of "1.5 sessies" de hele
@@ -119,6 +120,11 @@ export function poortwachter({ currentDate = todayLocal(), logs = {}, coach = {}
     open: p.action === 'RUN_TODAY',
     actie: p.action,
     redenen,
+    // De trendalarmen van Cathelijne. Geen slot maar een grens: rustig
+    // lopen mag, hard niet. Zie restday.js voor waarom ze daar wonen en
+    // niet hier.
+    grenzen: p.grenzen || { geenIntensiteit: false, geenAvond: false,
+      minderVolume: false, alarmen: [] },
     teOpenen: zelfTeOpenen >= 0 ? redenen[0] : null,
     vrijVanaf: p.earliestRunDate && p.earliestRunDate > currentDate ? p.earliestRunDate : null,
     kop: p.action === 'RUN_TODAY'
@@ -172,16 +178,50 @@ export const REGEL = [
   { nr: 4, vraag: 'Wat heb je het langst niet gedaan?', uitleg: 'Bij gelijke stand wint wat verwaarloosd is.' },
 ];
 
-export function bouwer({ m, poort, rekening, alleen = null } = {}) {
+export function bouwer({ m, poort, rekening, alleen = null,
+  spierpijn = null } = {}) {
   const kan = id => {
     const item = MENU.find(x => x.id === id);
     if (!item) return false;
     if (item.eis === 'poort_open' && !poort.open) return false;
     return true;
   };
-  const kies = (id, reden, regel) => ({
-    ...MENU.find(x => x.id === id), reden, regel,
-  });
+  const g = poort?.grenzen || {};
+  const kies = (id, reden, regel) => {
+    const item = { ...MENU.find(x => x.id === id), reden, regel };
+    // ── Wat een trendalarm met het voorstel doet ────────────────
+    //
+    // Niet het voorstel wegnemen — dat zegt haar coach ook niet — maar
+    // hem binnen de grens brengen, met de reden erbij. Een voorstel dat
+    // stilletjes korter wordt is een voorstel dat zij niet kan narekenen.
+    if (g.minderVolume && item.soort === 'loop' && item.id !== 'loop_kort') {
+      const kort = MENU.find(x => x.id === 'loop_kort');
+      Object.assign(item, kort, { reden: `${reden} Korter dan normaal, want `
+        + 'je had deze twee weken twee keer klachten na het lopen.', regel });
+    }
+    if (g.geenAvond && Array.isArray(item.keuzes)) {
+      item.keuzes = item.keuzes.filter(k => !/vanavond|avond/i.test(k));
+      if (!item.keuzes.length) item.keuzes = ['nu'];
+    }
+    // ── Spierpijn kiest de kant, niet de dag van de week ────────
+    //
+    // De regel van Cathelijne: geen kracht op een spiergroep die nog
+    // spierpijn heeft. Het voorstel blijft "kracht", maar de twee keuzes
+    // worden één — de kant die niet zeurt — met erbij waaróm, want een
+    // keuze die zonder uitleg verdwijnt is een app die iets voor haar
+    // besluit. Zie spierpijn.js voor hoe de kant wordt bepaald.
+    if (item.soort === 'kracht' && spierpijn?.pijn) {
+      if (spierpijn.type === 'diffuse') {
+        const licht = MENU.find(x => x.id === 'kracht_licht');
+        Object.assign(item, licht, { reden: spierpijn.waarom, regel });
+      } else if (spierpijn.vermijd) {
+        const houden = spierpijn.vermijd === 'A' ? 'B: romp' : 'A: benen';
+        item.keuzes = [houden];
+        item.reden = `${reden} ${spierpijn.waarom}`;
+      }
+    }
+    return item;
+  };
 
   // Op een dag met mensen staat er niets. Expliciet nul: een nul die je
   // haalt is een groene dag, een één die je mist is schuld. Zie het
@@ -320,12 +360,24 @@ export function coachVandaag({ currentDate = todayLocal(), logs = {},
   const poort = poortwachter({ currentDate, logs, coach });
   const reken = rekenmeester({ m });
   const alleen = m.fase0.alleen;
-  const voorstel = bouwer({ m, poort, rekening: reken, alleen });
+  // Welke spiergroep doet nog pijn? Dat bepaalt de kant van de
+  // krachtsessie; zie spierpijn.js.
+  const pijn = (() => {
+    try { return spierpijnBeeld({ currentDate, logs, workouts }); }
+    catch { return null; }
+  })();
+  const voorstel = bouwer({ m, poort, rekening: reken, alleen, spierpijn: pijn });
   const vooruit = aanjager({ m, voorstel });
   const lijn = hoeder({ currentDate, logs, m });
   const vragen = watVragen({ dag: m.fase0, nu, isVandaag: currentDate === todayLocal() });
 
   return { meter: m, poort, rekenmeester: reken, voorstel, vooruitblik: vooruit,
     hoeder: lijn, fase0: { dag: m.fase0, vragen, voortgang: m.fase0Voortgang },
+    // De trendalarmen staan apart en bovenaan. Het zijn de enige
+    // meldingen in de app die niet over trainen gaan maar over de vraag
+    // of er iets anders aan de hand is; zij horen dus niet tussen de
+    // voorstellen maar erboven.
+    alarmen: poort.grenzen?.alarmen || [],
+    spierpijn: pijn,
     regel: REGEL };
 }

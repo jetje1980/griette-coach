@@ -101,6 +101,36 @@ export default function DagScherm({ logs = {}, currentDate = todayLocal(),
   return (
     <div data-dagscherm>
 
+      {/* ── De trendalarmen ──────────────────────────────────────
+          Boven alles, ook boven de groene dag. Dit zijn de enige vier
+          meldingen in de app die niet over trainen gaan maar over de
+          vraag of er iets anders aan de hand is — en bij drie van de
+          vier zegt haar coach: bel je arts of revalidatieteam.
+
+          Met de getallen erbij, zodat zij de optelsom kan nalopen. Een
+          alarm dat zij niet kan narekenen leert ze wegklikken, en dan is
+          het de volgende keer geen alarm meer. */}
+      {d.alarmen.map(a => (
+        <div key={a.id} className="os-card" data-alarm={a.id}
+          style={{ marginBottom: 10, borderLeft: '3px solid var(--rust)' }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}>
+            <div style={{ fontSize: 14 }}>{a.arts ? '🩺' : '⚠'}</div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 12.5, fontWeight: 800, lineHeight: 1.4 }}>
+                {a.kop}
+              </div>
+              <div style={{ fontSize: 11.5, lineHeight: 1.5, marginTop: 4 }}>
+                {a.advies}
+              </div>
+              <div style={{ fontSize: 10, color: 'var(--ghost)', lineHeight: 1.45,
+                marginTop: 4 }} data-alarm-basis>
+                {a.basis}
+              </div>
+            </div>
+          </div>
+        </div>
+      ))}
+
       {/* ── De groene dag ────────────────────────────────────────
           Bovenaan, want dit is het enige mechanisme dat zij aantoonbaar
           volhoudt — en de bodem is met opzet laag: één meting. Een

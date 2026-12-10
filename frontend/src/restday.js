@@ -22,6 +22,7 @@ import { goalTarget } from './goals';
 // hieronder lokaal en blijven zoals ze zijn — ze worden elders uit dit
 // bestand geïmporteerd.
 import { startOfWeek, loadWeekStart, WEEK_START_LABELS } from './datetime';
+import { trendalarmen } from './trendalarm';
 
 // ── Kaders ──────────────────────────────────────────────────────
 // Minimaal één volledige niet-loopdag tussen twee runs. Bij long COVID
@@ -277,7 +278,39 @@ export function progressionLevers(load, logs, currentDate, freq) {
 
 // ── De poort ────────────────────────────────────────────────────
 // coach = het resultaat van computeHeadCoach (decision + adaptiveState).
-export function restDayDecision({ log = {}, logs = {}, currentDate, coach = {} }) {
+export function restDayDecision({ log = {}, logs = {}, currentDate, coach = {},
+  alarm = undefined }) {
+  // ── De trendalarmen: grenzen, geen blokkades ──────────────────
+  //
+  // Cathelijne's trendalarmen zeggen alle vier iets anders dan "niet
+  // lopen". Ze zeggen: minder hard, minder lang, niet in de avond. Dus
+  // horen ze niet bij de blockers — dan zou lopen op slot gaan terwijl
+  // haar coach juist zegt dat rustig lopen mag — maar bij de grenzen.
+  //
+  // En ze staan hier, in restDayDecision, omdat dit de plek is waar
+  // zowel Vandaag als de racekaart hun poort ophalen. Eén bron: zou ik
+  // ze in het Vandaag-scherm zetten, dan staat er morgen een
+  // intervalsessie op de racekaart terwijl Vandaag zegt dat intensiteit
+  // uit staat. Dat is precies de fout die deze hele herinrichting moest
+  // opruimen.
+  const grenzen = (() => {
+    if (alarm === null) return { geenIntensiteit: false, geenAvond: false,
+      minderVolume: false, alarmen: [] };
+    try {
+      const a = alarm || trendalarmen({ currentDate, logs });
+      return {
+        geenIntensiteit: !!a.geenIntensiteit,
+        geenAvond: !!a.geenAvond,
+        minderVolume: !!a.minderVolume,
+        naarDeArts: !!a.naarDeArts,
+        alarmen: a.alarmen || [],
+      };
+    } catch {
+      return { geenIntensiteit: false, geenAvond: false, minderVolume: false,
+        alarmen: [] };
+    }
+  })();
+
   const load = trainingLoad(logs, currentDate);
   const freq = frequencyVerdict(load, logs, currentDate);
   const levers = progressionLevers(load, logs, currentDate, freq);
@@ -573,7 +606,7 @@ export function restDayDecision({ log = {}, logs = {}, currentDate, coach = {} }
 
   return {
     action, ...META[action],
-    blockers, released,
+    blockers, released, grenzen,
     earliestRunDate: action === 'RUN_TODAY' ? currentDate : earliestRunDate,
     daysUntilRun,
     // De blokkade die de datum werkelijk zet, en wat hem opheft.

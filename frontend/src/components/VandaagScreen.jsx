@@ -511,6 +511,11 @@ const KLACHT_CHIPS = [
   { id: 'symptom_exhaustion', label: 'Moeheid' },
   { id: 'symptom_brainfog',   label: 'Hersenmist' },
   { id: 'symptom_pain',       label: 'Pijn' },
+  // Misselijkheid stond in de regels van Cathelijne als signaal na het
+  // lopen, maar er was geen veld voor — dus kon het derde trendalarm het
+  // nooit zien. Nu wel, vanaf vandaag; over het verleden blijft dat
+  // alarm hoofdpijn en uitputting lezen.
+  { id: 'symptom_nausea',     label: 'Misselijk' },
 ];
 
 // ── Rusthartslag ───────────────────────────────────────────────────
