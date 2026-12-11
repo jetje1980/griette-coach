@@ -75,7 +75,7 @@ export default function MijnRitme({ currentDate, logs }) {
 
   return (
     <div className="os-card" data-mijnritme style={{ marginBottom: 10 }}>
-      <div style={{ fontSize: 12.5, fontWeight: 800, marginBottom: 8 }}>
+      <div style={{ fontSize: 12.5, fontWeight: 800, marginBottom: 6 }}>
         Mijn ritme
       </div>
 
@@ -101,7 +101,7 @@ export default function MijnRitme({ currentDate, logs }) {
                 {DAGLETTER[i]}
               </div>
               <div style={{
-                width: 34, height: 34, borderRadius: 17, margin: '0 auto',
+                width: 30, height: 30, borderRadius: 15, margin: '0 auto',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 fontSize: 13, lineHeight: 1,
                 background: gedaan ? KLEUR[d.soort]
@@ -124,7 +124,7 @@ export default function MijnRitme({ currentDate, logs }) {
           vier soorten waarvan er één voorkomt, leest als een lijst van
           wat je niet deed. */}
       {soortenInWeek.length > 0 && (
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 8 }}
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 6 }}
           data-ritme-legenda>
           {soortenInWeek.map(s => (
             <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 4,
@@ -138,12 +138,19 @@ export default function MijnRitme({ currentDate, logs }) {
       )}
 
       {totaal && totaal.groeneDagen > 0 && (
-        <div style={{ display: 'flex', gap: 14, marginTop: 10, paddingTop: 9,
+        <div style={{ display: 'flex', gap: 14, marginTop: 8, paddingTop: 7,
           borderTop: '1px solid var(--border)' }} data-ritme-totalen>
-          <Getal n={totaal.groeneDagen} woord="dagen"
+          {/* ── Zeggen wat er geteld is ──────────────────────
+              Hier stond "1163 dagen" onder het kopje van een reeks. Dat
+              getal klopt — het is elke dag waarop iets is vastgelegd —
+              maar het grootste deel komt uit haar geïmporteerde
+              Garmin-geschiedenis en niet uit iets wat zij die dag deed.
+              Een getal dat klopt en toch iets anders suggereert, is
+              hetzelfde probleem als een getal dat niet klopt. */}
+          <Getal n={totaal.groeneDagen} woord="dagen bijgehouden"
             test="data-ritme-dagen" />
           <Getal n={totaal.actieveWeken} woord={
-            totaal.actieveWeken === 1 ? 'actieve week' : 'actieve weken'}
+            totaal.actieveWeken === 1 ? 'week' : 'weken'}
             test="data-ritme-weken" />
           {totaal.loopdagen > 0 && (
             <Getal n={totaal.loopdagen} woord="keer gelopen"
@@ -152,9 +159,9 @@ export default function MijnRitme({ currentDate, logs }) {
         </div>
       )}
       {totaal && totaal.groeneDagen > 0 && (
-        <div style={{ fontSize: 9.5, color: 'var(--ghost)', marginTop: 6,
-          lineHeight: 1.45 }}>
-          Deze getallen gaan nooit terug naar nul.
+        <div style={{ fontSize: 9, color: 'var(--ghost)', marginTop: 4,
+          lineHeight: 1.4 }}>
+          Nooit terug naar nul — inclusief je ingelezen geschiedenis.
         </div>
       )}
     </div>

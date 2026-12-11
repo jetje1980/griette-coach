@@ -55,10 +55,20 @@ export const DAGSOORT = {
   LEEG: 'leeg',
 };
 
+// ── Noem een dag waarop zij woog geen "bewust herstel" ──────────
+//
+// Dat stond er eerst, en op haar scherm kleurden daardoor vier van de
+// vijf dagen als herstel terwijl zij alleen op de weegschaal had gestaan.
+// Een label dat meer claimt dan er gebeurd is, maakt de hele week
+// onbetrouwbaar: als "bewust herstel" niets betekent, wat betekent
+// "hardlopen" dan nog.
+//
+// Wat deze dag is: zij heeft iets gemeten. Dat is genoeg om te tellen —
+// het is de bodem van de groene dag — maar het heet wat het is.
 export const DAGLABEL = {
   [DAGSOORT.LOOP]: 'hardlopen',
   [DAGSOORT.KRACHT]: 'kracht',
-  [DAGSOORT.HERSTEL]: 'bewust herstel',
+  [DAGSOORT.HERSTEL]: 'gemeten',
   [DAGSOORT.RUST]: 'rustdag',
   [DAGSOORT.LEEG]: 'niets genoteerd',
 };
@@ -77,8 +87,8 @@ export function dagSoort(log, plan = null) {
   const kracht = !!l.strength_done || Number(l.strength_minutes) > 0
     || l.activity === 'strength';
   if (kracht) return DAGSOORT.KRACHT;
-  // Bewust herstel: zij heeft iets voor zichzelf gedaan zonder te trainen.
-  // Dat is in deze app de bodem van de groene dag.
+  // Gemeten: zij heeft iets vastgelegd zonder te trainen — gewogen,
+  // rusthartslag, batterij. Dat is de bodem van de groene dag.
   if (bodemGehaald(l).groen) return DAGSOORT.HERSTEL;
   // Een geplande rustdag is een dag met een opdracht, niet zonder.
   if (plan === 'Day Off') return DAGSOORT.RUST;

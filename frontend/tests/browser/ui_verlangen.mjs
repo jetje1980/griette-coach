@@ -7,7 +7,7 @@
 // een kaart die zichzelf vult op een lege dag verzint vooruitgang.
 
 import { chromium } from 'playwright';
-const BASE = 'http://127.0.0.1:4173/griette-coach/';
+const BASE = process.env.TEST_URL || 'http://127.0.0.1:4173/griette-coach/';
 let pass = 0, fail = 0;
 const ok = (n, c, e = '') => { if (c) { pass++; console.log(`  ✓ ${n}`); }
   else { fail++; console.log(`  ✗ ${n}${e ? ' — ' + String(e).slice(0, 220) : ''}`); } };
@@ -168,6 +168,76 @@ const { b, page, errors } = await open(vol);
   ok('met haar eigen foto erin', !!beeld && beeld.w > 0, JSON.stringify(beeld));
   ok('en die foto is een data-URL',
     !!beeld && beeld.src.startsWith('data:image'), JSON.stringify(beeld));
+}
+
+// ── 2c · Een beeld dat zij zelf kiest, blijft staan ─────────────
+//
+// Zij meldde: "het beeld bij vandaag als ik dat wil aanpassen lukt niet
+// en schiet weer naar bestaande foto." De keuze werd wél opgeslagen en
+// daarna overruled door de voorkeurslijst, waarin de koelkast bij dit
+// onderwerp achteraan staat. Dit is de test die dat had moeten vangen.
+console.log('\n── 2c · Een zelfgekozen beeld blijft ──');
+{
+  const voor = await page.evaluate(() => {
+    const i = document.querySelector('[data-futureself] img');
+    return i ? String(i.currentSrc || i.src).length : 0;
+  });
+  ok('er staat nu een beeld uit de voorkeurslijst', voor > 0, String(voor));
+
+  // Zij kiest een eigen beeld voor dít onderwerp.
+  const soort = await page.getAttribute('[data-futureself]', 'data-futureself');
+  await page.evaluate(async ([j, s]) => {
+    const db = await new Promise((res, rej) => {
+      const r = indexedDB.open('gc_photos');
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+    await new Promise((res, rej) => {
+      const tx = db.transaction('photos', 'readwrite');
+      tx.objectStore('photos').put({ id: '2026-12-11_koelkast_gekozen',
+        photoId: 'g', date: '2026-12-11', type: 'koelkast_gekozen',
+        base64: j, mimeType: 'image/jpeg', savedAt: '2026-12-11T08:00:00Z' });
+      tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+    });
+    localStorage.setItem('gc_futureself_beeld', JSON.stringify({
+      perSoort: { [s]: { fotoDatum: '2026-12-11', fotoType: 'koelkast_gekozen' } },
+      bijgewerkt: new Date().toISOString(),
+    }));
+  }, [JPEG, soort]);
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(2200);
+
+  const na = await page.evaluate(() => {
+    const i = document.querySelector('[data-futureself] img');
+    return i ? { w: i.naturalWidth, src: String(i.currentSrc || i.src) } : null;
+  });
+  ok('het gekozen beeld laadt', !!na && na.w > 0, JSON.stringify(na?.w));
+  ok('en het onderwerp is niet veranderd',
+    await page.getAttribute('[data-futureself]', 'data-futureself') === soort,
+    `${soort} → ${await page.getAttribute('[data-futureself]', 'data-futureself')}`);
+  // De kern: de knop om terug te gaan verschijnt alleen bij een eigen keuze.
+  ok('er staat een knop om de app weer te laten kiezen',
+    await page.locator('[data-futureself-terug]').count() === 1,
+    String(await page.locator('[data-futureself-terug]').count()));
+
+  // Op een telefoon moet je hem kunnen raken. Een doelwit van tien pixels
+  // hoog is niet te onderscheiden van een knop die niet werkt.
+  const maten = await page.evaluate(() => ['[data-futureself-terug]',
+    '[data-futureself-vervang]'].map(sel => {
+    const el = document.querySelector(sel);
+    return el ? Math.round(el.getBoundingClientRect().height) : 0;
+  }));
+  ok('en beide knoppen zijn groot genoeg voor een vinger',
+    maten.every(h => h >= 40), JSON.stringify(maten));
+
+  await page.click('[data-futureself-terug]');
+  await page.waitForTimeout(900);
+  ok('en daarmee is de keuze teruggedraaid',
+    await page.locator('[data-futureself-terug]').count() === 0);
+  ok('de opslag is ook echt leeg',
+    await page.evaluate(() => {
+      const r = JSON.parse(localStorage.getItem('gc_futureself_beeld') || '{}');
+      return Object.keys(r.perSoort || {}).length === 0;
+    }));
 }
 
 // ── 2b · Vier tabbladen ─────────────────────────────────────────

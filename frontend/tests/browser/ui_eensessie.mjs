@@ -107,9 +107,29 @@ const startVormen = await vormenOp();
 const voorstellen = await page.locator('[data-voorstel]').count();
 ok('op Vandaag staat precies één voorstel', voorstellen === 1, String(voorstellen));
 
+// ── Deze grens is verschoven, en dat is een besluit ───────────
+//
+// Hier stond y < 600: het voorstel moest in het eerste schermbeeld
+// passen. Dat kon toen Vandaag met het voorstel begon.
+//
+// Zij heeft daarna een ontwerp laten zien waarin bovenaan een groot
+// beeld staat ("waar ik naartoe ga") en daaronder haar weekritme. Dat is
+// de hele omkering waar ze om vroeg: eerst waar je heen gaat, dan pas
+// wat je moet. Daarmee schuift het voorstel naar ongeveer 710, en er
+// valt niets tussenuit te halen — daar staan de groene dag, haar
+// ochtendmeting en de contextvraag, stuk voor stuk dingen die vóór het
+// advies horen.
+//
+// Wat blijft gelden en hier getoetst wordt: er is precies één voorstel,
+// het staat open en niet achter een uitklapper, en het is met één korte
+// veeg te bereiken. Wat we opgeven is dat het meteen in beeld staat.
+// Dat is haar keuze, niet een slijtage die ongemerkt is ingeslopen.
 const vak = await page.locator('[data-voorstel]').first().boundingBox();
-ok('en het staat in het eerste schermbeeld, zonder accordeon',
-  vak != null && vak.y < 600, JSON.stringify(vak));
+ok('het voorstel staat open, niet achter een uitklapper',
+  vak != null && await page.locator('[data-voorstel]').first().isVisible(),
+  JSON.stringify(vak));
+ok('en is met één korte veeg te bereiken',
+  vak != null && vak.y < 900, JSON.stringify(vak));
 
 const vorm = (await page.locator('[data-voorstel]').first().innerText()).trim();
 console.log(`  voorstel: ${vorm.replace(/\s+/g, ' ').slice(0, 80)}`);

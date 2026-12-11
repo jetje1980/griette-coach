@@ -30,7 +30,7 @@
 // ─────────────────────────────────────────────────────────────────
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { futureSelf } from '../futureself';
+import { futureSelf, beeldkeuzeVan, saveBeeldkeuze } from '../futureself';
 import { loadDoelfoto } from '../streefbeeld';
 import { photoStore, fotoUrl } from '../photoStore';
 import { loadRaceGoals } from '../raceGoalModel';
@@ -72,6 +72,7 @@ export default function FutureSelf({ currentDate, logs, fotoTick = 0 }) {
   // foto is die alleen vandaag bestaat.
   const [eigenBezig, setEigenBezig] = useState(false);
   const [eigenTick, setEigenTick] = useState(0);
+  const [eigenKeuze, setEigenKeuze] = useState(false);
   const keuze = useMemo(() => {
     try {
       return futureSelf({ currentDate, logs,
@@ -107,13 +108,9 @@ export default function FutureSelf({ currentDate, logs, fotoTick = 0 }) {
           const s = sessies.find(x => x.date === doelfoto.date);
           return s?.views?.[doelfoto.type || 'voor'] || null;
         },
-        // Haar meest recente progressiefoto.
-        nieuwste: () => {
-          const s = sessies[0];
-          if (!s) return null;
-          return s.views?.voor || s.views?.zij || s.views?.achter
-            || Object.values(s.views || {})[0] || null;
-        },
+        // 'nieuwste' bestaat hier niet meer. Haar progressiefoto's zijn
+        // metingen en horen niet paginabreed op het beginscherm; zie de
+        // uitleg bij BEELDVOORKEUR in futureself.js.
         // Een beeld van haar koelkast, bij voorkeur uit het thema dat bij
         // het perspectief van vandaag past. Staat daar niets, dan pakt
         // koelkast.vandaag() iets uit de rest; is de koelkast leeg, dan
@@ -128,12 +125,29 @@ export default function FutureSelf({ currentDate, logs, fotoTick = 0 }) {
         },
       };
 
+      // ── Haar eigen keuze gaat vóór alles ────────────────────
+      //
+      // Hier ging het mis: een beeld dat zij koos belandde in de
+      // koelkast, en 'koelkast' staat bij de meeste onderwerpen
+      // achteraan in de voorkeurslijst. De keuze werd dus opgeslagen en
+      // meteen overruled door haar nieuwste progressiefoto.
+      //
+      // Een voorkeurslijst kiest wanneer zij niets koos. Koos zij wel,
+      // dan is er niets meer te kiezen.
+      const eigen = beeldkeuzeVan(keuze.gekozen?.soort);
       let gekozen = null;
-      for (const naam of volgorde) {
-        gekozen = kandidaat[naam]?.();
-        if (gekozen) break;
+      if (eigen?.fotoDatum) {
+        const s = sessies.find(x => x.date === eigen.fotoDatum);
+        gekozen = s?.views?.[eigen.fotoType]
+          || losseFotos[`${eigen.fotoDatum}_${eigen.fotoType}`] || null;
       }
-      if (levend) setBeeld(gekozen);
+      if (!gekozen) {
+        for (const naam of volgorde) {
+          gekozen = kandidaat[naam]?.();
+          if (gekozen) break;
+        }
+      }
+      if (levend) { setBeeld(gekozen); setEigenKeuze(!!eigen && !!gekozen); }
     })();
     return () => { levend = false; };
   }, [keuze, fotoTick, eigenTick]);
@@ -153,6 +167,9 @@ export default function FutureSelf({ currentDate, logs, fotoTick = 0 }) {
         label: keuze.gekozen?.boven || null,
         fotoDatum: datum, fotoType: type,
       });
+      // En vastleggen dát zij dit beeld voor dit onderwerp wil zien.
+      // Zonder deze regel verdwijnt haar keuze achter de voorkeurslijst.
+      saveBeeldkeuze(keuze.gekozen?.soort, { fotoDatum: datum, fotoType: type });
       setEigenTick(t => t + 1);
     } catch { /* een mislukte keuze laat de kaart zoals hij was */ }
     finally { setEigenBezig(false); }
@@ -205,20 +222,41 @@ export default function FutureSelf({ currentDate, logs, fotoTick = 0 }) {
         <div style={{ position: 'relative' }}>
           <img src={fotoUrl(beeld)} alt=""
             data-futureself-beeld={beeld.date || ''}
-            style={{ width: '100%', height: 212, objectFit: 'cover',
+            style={{ width: '100%', height: 168, objectFit: 'cover',
               display: 'block' }} />
           <label data-futureself-vervang
-            style={{ position: 'absolute', right: 10, bottom: 10,
-              fontSize: 10.5, fontWeight: 700, color: '#F6F1E7',
-              background: 'rgba(28,26,23,0.45)', padding: '3px 9px',
+            // Raakvlak van minstens 40 px hoog. Hier stond 10,5 px tekst
+            // met 3 px lucht eromheen: op een telefoon is dat een doelwit
+            // van een kwart vingertop, en een knop die je net naast raakt
+            // is niet te onderscheiden van een knop die niet werkt.
+            style={{ position: 'absolute', right: 8, bottom: 8,
+              display: 'inline-flex', alignItems: 'center', minHeight: 40,
+              fontSize: 12, fontWeight: 700, color: '#F6F1E7',
+              background: 'rgba(28,26,23,0.5)', padding: '0 16px',
               borderRadius: 999, cursor: 'pointer', backdropFilter: 'blur(3px)' }}>
             {eigenBezig ? 'bezig…' : 'ander beeld'}
             <input type="file" accept="image/*" disabled={eigenBezig}
               onChange={kiesEigenBeeld} style={{ display: 'none' }} />
           </label>
+          {/* Een keuze die je niet kunt terugdraaien is geen keuze. */}
+          {eigenKeuze && (
+            <button type="button" data-futureself-terug
+              onClick={() => {
+                saveBeeldkeuze(keuze.gekozen?.soort, null);
+                setEigenTick(t => t + 1);
+              }}
+              style={{ position: 'absolute', right: 8, top: 8,
+                display: 'inline-flex', alignItems: 'center', minHeight: 40,
+                fontSize: 12, fontWeight: 700, color: '#F6F1E7',
+                background: 'rgba(28,26,23,0.5)', padding: '0 16px',
+                borderRadius: 999, cursor: 'pointer', border: 'none',
+                backdropFilter: 'blur(3px)' }}>
+              laat de app kiezen
+            </button>
+          )}
           {chip && (
             <div data-futureself-chip style={{ position: 'absolute',
-              left: 10, bottom: 10, fontSize: 10.5, fontWeight: 700,
+              left: 10, bottom: 18, fontSize: 10.5, fontWeight: 700,
               color: '#F6F1E7', background: 'rgba(28,26,23,0.45)',
               padding: '3px 9px', borderRadius: 999,
               backdropFilter: 'blur(3px)' }}>
@@ -228,7 +266,7 @@ export default function FutureSelf({ currentDate, logs, fotoTick = 0 }) {
         </div>
       )}
 
-      <div style={{ padding: '13px 15px 14px',
+      <div style={{ padding: '11px 15px 12px',
         background: beeld ? 'var(--sage-l)' : 'transparent' }}>
         {k.boven && (
           <div data-futureself-boven style={{ fontSize: 10.5, fontWeight: 700,
@@ -238,7 +276,7 @@ export default function FutureSelf({ currentDate, logs, fotoTick = 0 }) {
           </div>
         )}
         <div data-futureself-kop style={{
-          fontSize: 22, fontWeight: 800, lineHeight: 1.2, marginTop: 3,
+          fontSize: 20, fontWeight: 800, lineHeight: 1.2, marginTop: 2,
           fontFamily: 'var(--font-serif)', color: 'var(--sage)',
           textWrap: 'balance',
         }}>

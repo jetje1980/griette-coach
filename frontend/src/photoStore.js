@@ -221,11 +221,39 @@ async function uploadToCloud(date, type, base64, mimeType, photoId = null) {
       contentType: mimeType,
     });
     if (error) throw error;
-    // Teruglezen: een upload zonder readback is geen bewijs.
-    const { data: check, error: readErr } = await supabase.storage.from(BUCKET)
-      .list(`${prefix}/${date}/${type}`, { search: `${id}.${ext}` });
+
+    // ── Teruglezen, en wel op twee manieren ─────────────────
+    //
+    // Een upload zonder readback is geen bewijs; die regel blijft. Maar
+    // de readback zelf was een bewijs dat te vaak nee zei.
+    //
+    // Zij kreeg "7 foto's staan nog niet in de cloud" terwijl drie
+    // daarvan aantoonbaar in de opslag stonden — ik heb ze opgezocht.
+    // Het gevolg stapelt op: een geslaagde upload die als mislukt
+    // terugkomt, zet cloudOk niet, dus probeert de app hem bij elke
+    // start opnieuw, en elke keer komt dezelfde melding terug. Een
+    // waarschuwing die onterecht is en niet weggaat, leert je om alle
+    // waarschuwingen te negeren — ook de terechte.
+    //
+    // Daarom nu: eerst de gerichte zoekopdracht, en als die niets
+    // oplevert de hele map aflopen en op naam vergelijken. Pas als
+    // beide niets vinden, is het echt misgegaan.
+    const map = `${prefix}/${date}/${type}`;
+    const bestand = `${id}.${ext}`;
+    let gevonden = false;
+
+    const { data: gericht, error: readErr } = await supabase.storage.from(BUCKET)
+      .list(map, { search: bestand });
     if (readErr) throw readErr;
-    if (!check?.length) throw new Error('bestand niet terug te vinden na uploaden');
+    gevonden = (gericht || []).some(f => f.name === bestand);
+
+    if (!gevonden) {
+      const { data: alles } = await supabase.storage.from(BUCKET)
+        .list(map, { limit: 1000 });
+      gevonden = (alles || []).some(f => f.name === bestand);
+    }
+    if (!gevonden) throw new Error('bestand niet terug te vinden na uploaden');
+
     mediaUploadDone(path, null);
     return { ok: true, path, photoId: id };
   } catch (e) {

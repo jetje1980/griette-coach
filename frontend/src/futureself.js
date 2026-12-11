@@ -58,14 +58,81 @@ export const SOORT = {
 // slaap is decoratie; een finishfoto onder een regel over de race is het
 // punt. Dit is de voorkeursvolgorde per soort; het scherm pakt de eerste
 // die bestaat en valt anders terug op wat er wél is.
+// ── Wat zij zelf kiest, wint ────────────────────────────────────
+//
+// WAT ER MIS WAS
+//
+// Zij meldde: "het beeld bij vandaag als ik dat wil aanpassen lukt niet
+// en schiet weer naar bestaande foto." Dat klopte, en het lag aan de
+// lijst hieronder.
+//
+// Een gekozen beeld belandde in de koelkast, en 'koelkast' staat bij vijf
+// van de zeven onderwerpen áchteraan. Omdat zij altijd progressiefoto's
+// heeft ('nieuwste') en een doelfoto, won er altijd eentje van haar
+// keuze. De handeling deed wél iets — het beeld werd opgeslagen — maar je
+// zag het nooit terug. Dat is de vervelendste soort stuk: het lijkt alsof
+// de knop niets doet, terwijl hij werkt.
+//
+// Een voorkeurslijst is bedoeld om te kiezen wanneer zíj niets heeft
+// gekozen. Zodra zij wel kiest, hoort er niets meer te kiezen.
+//
+// Per onderwerp, niet één voor alles: de kaart wisselt van onderwerp, en
+// een finishfoto onder een regel over je slaap is weer decoratie. Kiest
+// zij een beeld terwijl de kaart over haar gewicht gaat, dan hoort dat
+// beeld bij dát onderwerp.
+export const BEELD_KEY = 'gc_futureself_beeld';
+
+export function loadBeeldkeuzes() {
+  try {
+    const r = JSON.parse(localStorage.getItem(BEELD_KEY) || 'null');
+    return (r && typeof r === 'object' && r.perSoort) ? r.perSoort : {};
+  } catch { return {}; }
+}
+
+export function saveBeeldkeuze(soort, keuze) {
+  if (!soort) return false;
+  const alle = loadBeeldkeuzes();
+  if (keuze) alle[soort] = { fotoDatum: keuze.fotoDatum, fotoType: keuze.fotoType };
+  else delete alle[soort];
+  try {
+    localStorage.setItem(BEELD_KEY, JSON.stringify({
+      perSoort: alle, bijgewerkt: new Date().toISOString(),
+    }));
+    return true;
+  } catch { return false; }
+}
+
+export function beeldkeuzeVan(soort) {
+  return loadBeeldkeuzes()[soort] || null;
+}
+
+// ── Nooit een progressiefoto als hoofdbeeld ─────────────────────
+//
+// Hier stond 'nieuwste' in elke rij: haar meest recente progressiefoto.
+// Het gevolg zag zij op haar eigen scherm — een foto van haar lichaam in
+// ondergoed, paginabreed, bovenaan het eerste scherm dat opengaat. En zij
+// kon hem niet weg krijgen, want de knop om hem te vervangen was stuk.
+//
+// Die foto hoort daar niet. Een progressiefoto is een meting: gemaakt op
+// een vaste plek, in vast licht, om te vergelijken. Hem tot
+// motivatiebeeld promoveren is twee dingen tegelijk verkeerd. Het maakt
+// van haar lichaam het onderwerp van elke ochtend — precies het soort
+// dagelijkse beoordeling dat zij uit deze app wilde hebben. En het zet
+// een privéfoto op het scherm dat zij misschien in de trein openklapt.
+//
+// Wat wél mag: een beeld dat zij zelf heeft aangewezen. De doelfoto, of
+// iets van haar koelkast. Dat zijn beide keuzes van haar.
+//
+// Staat er geen van beide, dan komt er geen beeld maar een uitnodiging
+// om er een te kiezen. Leeg is hier beter dan ongevraagd.
 export const BEELDVOORKEUR = {
-  [SOORT.RACE]: ['doelfoto', 'nieuwste', 'koelkast'],
-  [SOORT.MIJLPAAL]: ['koelkast', 'doelfoto', 'nieuwste'],
-  [SOORT.LICHAAM]: ['nieuwste', 'doelfoto', 'koelkast'],
-  [SOORT.HARDLOPEN]: ['doelfoto', 'nieuwste', 'koelkast'],
-  [SOORT.ZELFZORG]: ['koelkast', 'nieuwste', 'doelfoto'],
-  [SOORT.RITME]: ['nieuwste', 'koelkast', 'doelfoto'],
-  [SOORT.PLAN]: ['doelfoto', 'koelkast', 'nieuwste'],
+  [SOORT.RACE]: ['doelfoto', 'koelkast'],
+  [SOORT.MIJLPAAL]: ['koelkast', 'doelfoto'],
+  [SOORT.LICHAAM]: ['koelkast', 'doelfoto'],
+  [SOORT.HARDLOPEN]: ['doelfoto', 'koelkast'],
+  [SOORT.ZELFZORG]: ['koelkast', 'doelfoto'],
+  [SOORT.RITME]: ['koelkast', 'doelfoto'],
+  [SOORT.PLAN]: ['koelkast', 'doelfoto'],
 };
 
 function dagGetal(datum) {

@@ -19,7 +19,9 @@
 // ─────────────────────────────────────────────────────────────────
 
 import './_storage-stub.js';
-import { futureSelf, kandidaten, SOORT, NABIJ_DAGEN } from '../../src/futureself.js';
+import { futureSelf, kandidaten, SOORT, NABIJ_DAGEN,
+  BEELDVOORKEUR, loadBeeldkeuzes, saveBeeldkeuze, beeldkeuzeVan }
+  from '../../src/futureself.js';
 import { ritme, week, dagSoort, weekStart, DAGSOORT } from '../../src/ritme.js';
 import { bewijs, afgeleid, voegEigenToe, loadEigen, saveEigen, SOORT as BSOORT,
   MINIMAAL_VOOR_RECORD, ONDERBREKING_DAGEN } from '../../src/bewijs.js';
@@ -296,6 +298,54 @@ console.log('\n── 8 · Mijn Bewijs: niets zonder bron ──');
     met.items.every((x, i, arr) => i === 0 || arr[i - 1].datum >= x.datum),
     JSON.stringify(met.items.map(x => x.datum)));
   saveEigen([]);
+}
+
+// ── 9 · Een gekozen beeld blijft het gekozen beeld ─────────────
+console.log('\n── 9 · Haar eigen keuze wint ──');
+{
+  // Zij meldde: "het beeld bij vandaag als ik dat wil aanpassen lukt niet
+  // en schiet weer naar bestaande foto." De oorzaak zat hier: 'koelkast'
+  // staat bij de meeste onderwerpen achteraan in de voorkeurslijst, dus
+  // won haar nieuwste progressiefoto altijd van wat zij net koos.
+  // ── Nooit een progressiefoto als hoofdbeeld ──────────────
+  // Zij zag een foto van haar lichaam in ondergoed paginabreed op haar
+  // beginscherm, en kon hem niet weg krijgen. Die bron is weg: alleen
+  // beelden die zij zelf heeft aangewezen komen hier nog in aanmerking.
+  const bronnen = new Set(Object.values(BEELDVOORKEUR).flat());
+  ok('progressiefotos zijn geen bron voor het hoofdbeeld',
+    !bronnen.has('nieuwste'), JSON.stringify([...bronnen]));
+  ok('alleen beelden die zij zelf aanwees',
+    [...bronnen].every(b => b === 'doelfoto' || b === 'koelkast'),
+    JSON.stringify([...bronnen]));
+
+  saveBeeldkeuze(SOORT.LICHAAM, null);
+  ok('zonder keuze is er geen keuze',
+    beeldkeuzeVan(SOORT.LICHAAM) === null,
+    JSON.stringify(beeldkeuzeVan(SOORT.LICHAAM)));
+
+  saveBeeldkeuze(SOORT.LICHAAM, { fotoDatum: '2026-12-11', fotoType: 'koelkast_x' });
+  const k = beeldkeuzeVan(SOORT.LICHAAM);
+  ok('een gekozen beeld wordt bewaard',
+    k?.fotoDatum === '2026-12-11' && k?.fotoType === 'koelkast_x',
+    JSON.stringify(k));
+
+  // Per onderwerp, niet één voor alles: de kaart wisselt van onderwerp en
+  // een finishfoto onder een regel over je slaap is weer decoratie.
+  ok('en geldt alleen voor dat onderwerp',
+    beeldkeuzeVan(SOORT.RACE) === null, JSON.stringify(beeldkeuzeVan(SOORT.RACE)));
+  saveBeeldkeuze(SOORT.RACE, { fotoDatum: '2026-12-11', fotoType: 'koelkast_y' });
+  ok('twee onderwerpen houden hun eigen beeld',
+    beeldkeuzeVan(SOORT.LICHAAM)?.fotoType === 'koelkast_x'
+    && beeldkeuzeVan(SOORT.RACE)?.fotoType === 'koelkast_y',
+    JSON.stringify(loadBeeldkeuzes()));
+
+  // Een keuze die je niet kunt terugdraaien is geen keuze.
+  saveBeeldkeuze(SOORT.LICHAAM, null);
+  ok('en je kunt hem terugdraaien',
+    beeldkeuzeVan(SOORT.LICHAAM) === null
+    && beeldkeuzeVan(SOORT.RACE)?.fotoType === 'koelkast_y',
+    JSON.stringify(loadBeeldkeuzes()));
+  saveBeeldkeuze(SOORT.RACE, null);
 }
 
 console.log(`\n${'█'.repeat(54)}`);
