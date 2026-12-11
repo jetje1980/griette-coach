@@ -71,6 +71,26 @@ async function zetFotos(page) {
   }, JPEG);
 }
 
+async function zetKoelkastBeeld(page) {
+  await page.evaluate(async (jpeg) => {
+    const db = await new Promise((res, rej) => {
+      const r = indexedDB.open('gc_photos');
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+    await new Promise((res, rej) => {
+      const tx = db.transaction('photos', 'readwrite');
+      tx.objectStore('photos').put({ id: '2026-12-11_koelkast_hero',
+        photoId: 'h', date: '2026-12-11', type: 'koelkast_hero',
+        base64: jpeg, mimeType: 'image/jpeg', savedAt: '2026-12-11T08:00:00Z' });
+      tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+    });
+    localStorage.setItem('gc_koelkast', JSON.stringify({ items: [{
+      id: 'kk_hero', thema: 'hardlopen', label: 'Mijn finish', tekst: null,
+      fotoDatum: '2026-12-11', fotoType: 'koelkast_hero',
+      toegevoegd: '2026-12-11' }], bijgewerkt: new Date().toISOString() }));
+  }, JPEG);
+}
+
 async function open(seed) {
   const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   const page = await b.newPage({ viewport: { width: 390, height: 844 } });
@@ -152,12 +172,23 @@ const { b, page, errors } = await open(vol);
   ok('en dat is een echte bestandskiezer',
     await page.locator('[data-futureself-leegbeeld] input[type="file"]').count() === 1);
 
-  // ── En het beeld ────────────────────────────────────────────
-  // Deze kaart is uitdrukkelijk fotografisch bedoeld. Een <img> die er
-  // staat maar niets laadt, is precies de fout die hier eerder zat: de
-  // kale base64 werd als src gebruikt, en dat is voor de browser een
-  // bestandsnaam. Dus niet tellen maar meten.
+  // ── Een progressiefoto wordt nooit het hoofdbeeld ───────────
+  //
+  // Zij zag een foto van haar lichaam in ondergoed paginabreed op haar
+  // beginscherm. Die foto is een meting, geen motivatiebeeld, en hij
+  // hoort niet op het scherm dat zij in de trein openklapt. Deze test
+  // bewaakt dat: progressiefoto's in de opslag, en tóch geen hoofdbeeld.
   await zetFotos(page);
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(2200);
+  ok('progressiefoto\'s worden geen hoofdbeeld',
+    await page.locator('[data-futureself] img').count() === 0,
+    String(await page.locator('[data-futureself] img').count()));
+  ok('en in plaats daarvan staat de uitnodiging om er een te kiezen',
+    await page.locator('[data-futureself-leegbeeld]').count() === 1);
+
+  // ── Een beeld dat zij zelf koos, wél ────────────────────────
+  await zetKoelkastBeeld(page);
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForTimeout(2200);
   const beeld = await page.evaluate(() => {
@@ -165,8 +196,9 @@ const { b, page, errors } = await open(vol);
     return i ? { w: i.naturalWidth, src: String(i.currentSrc || i.src).slice(0, 24) }
       : null;
   });
-  ok('met haar eigen foto erin', !!beeld && beeld.w > 0, JSON.stringify(beeld));
-  ok('en die foto is een data-URL',
+  ok('een beeld van haar koelkast wel', !!beeld && beeld.w > 0,
+    JSON.stringify(beeld));
+  ok('en dat is een data-URL',
     !!beeld && beeld.src.startsWith('data:image'), JSON.stringify(beeld));
 }
 
@@ -182,7 +214,7 @@ console.log('\n── 2c · Een zelfgekozen beeld blijft ──');
     const i = document.querySelector('[data-futureself] img');
     return i ? String(i.currentSrc || i.src).length : 0;
   });
-  ok('er staat nu een beeld uit de voorkeurslijst', voor > 0, String(voor));
+  ok('er staat nu een beeld uit de koelkast', voor > 0, String(voor));
 
   // Zij kiest een eigen beeld voor dít onderwerp.
   const soort = await page.getAttribute('[data-futureself]', 'data-futureself');
