@@ -397,6 +397,20 @@ console.log('\n── 5 · Toen & Nu ──');
 // ── 6 · De digitale koelkast ────────────────────────────────────
 console.log('\n── 6 · De koelkast ──');
 {
+  // Sectie 2 zet een koelkastbeeld neer om te toetsen dat zo'n beeld wél
+  // hoofdbeeld mag zijn. Dat blijft staan, en deze sectie begint bij een
+  // lege koelkast. Zonder deze regel toetst hij de rommel van de vorige.
+  await page.evaluate(() => localStorage.removeItem('gc_koelkast'));
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(1500);
+  await page.evaluate(() => {
+    const re = /^Verlangen$/i;
+    const el = [...document.querySelectorAll('button,a,div,span')]
+      .find(e => re.test(e.textContent.trim()) && e.offsetHeight > 0);
+    el?.click();
+  });
+  await page.waitForTimeout(1200);
+
   ok('de kaart staat op Verlangen',
     await page.locator('[data-lijn-koelkast]').count() === 1);
   ok('en is leeg bij aanvang',
