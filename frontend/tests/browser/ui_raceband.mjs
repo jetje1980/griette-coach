@@ -26,7 +26,30 @@ const NL = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam',
 const TODAY = NL.format(new Date());
 const addDays = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n);
   return x.toISOString().slice(0, 10); };
-const RACE = addDays(TODAY, 3);
+const weekdag = d => new Date(d + 'T12:00:00').getDay();
+
+// Hoe ver weg de race staat, mag niet van de dag van vandaag afhangen.
+//
+// Hier stond `TODAY + 3` en dat was een test die op vier van de zeven
+// weekdagen iets anders controleerde dan op de andere drie. De krachtdag
+// is woensdag of vrijdag, en de dag vóór de race is altijd een losmaakje.
+// Met de race drie dagen weg viel de woensdag precies op die losmaakdag:
+// dan staat er geen krachtdag in het plan en controleerde de regel over
+// lichte kracht niets meer. De app had gelijk, de test niet.
+//
+// Daarom zoekt de test nu zelf een afstand van 4 tot 6 dagen — de taper
+// duurt zes dagen, dus verder weg valt de racedag buiten de taper —
+// waarbij er een woensdag of vrijdag in het plan valt die niet de dag
+// vóór de race is. Vijf opeenvolgende dagen bevatten er altijd een, dus
+// dit vindt altijd een datum, welke dag het vandaag ook is.
+const RACE = (() => {
+  for (const o of [4, 5, 6]) {
+    for (let i = 0; i <= o - 2; i++) {
+      if ([3, 5].includes(weekdag(addDays(TODAY, i)))) return addDays(TODAY, o);
+    }
+  }
+  return addDays(TODAY, 6);
+})();
 
 const loop = (datum, meters, sec, hr) => ({
   id: `w_${datum}_${meters}`, date: datum, activityType: 'run',
@@ -207,8 +230,13 @@ ok(loopt
 
 // Drie dagen voor een race hoort er geen zware beenkracht te staan: de
 // spierschade van zware squats loopt precies tot de racedag.
+const dagenInPlan = await page.$$eval('[data-dag]',
+  els => els.map(e => `${e.getAttribute('data-dag')}:${e.getAttribute('data-dag-soort')}`));
+console.log(`  dagen: ${dagenInPlan.join(' ')}`);
 ok('kracht in de taper is zonder gewicht',
-  /Benen wakker maken/.test(alles) && !/zwaarder dan vorige keer/.test(alles), '');
+  /Benen wakker maken/.test(alles) && !/zwaarder dan vorige keer/.test(alles),
+  `wakker maken: ${/Benen wakker maken/.test(alles)} · zwaar: ${/zwaarder dan vorige keer/.test(alles)}`
+  + ` · krachtdagen: ${(alles.match(/Benen zwaar|Benen wakker maken|Romp en achterkant/g) || []).join(', ') || 'geen'}`);
 // De dag vóór de race: losmaken, geen rust en geen training.
 ok('de dag vóór de race is een losmaakje', /Losmaken/.test(alles), '');
 ok('en geen volledige rustdag meer',
