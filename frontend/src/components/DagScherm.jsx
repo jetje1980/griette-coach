@@ -22,6 +22,9 @@
 import React, { useMemo, useState } from 'react';
 import { coachVandaag, WAAROM_OPTIES, REGEL } from '../coachRollen';
 import { groeneDag } from '../groenedag';
+import KrachtSessie from './KrachtSessie';
+import DagHerstel from './DagHerstel';
+import { loadBib } from '../kracht';
 import { dichterbij } from '../dichterbij';
 import { VELDEN, ALLEEN_OPTIES, AFSPRAAK_OPTIES } from '../fase0';
 import { todayLocal } from '../datetime';
@@ -68,6 +71,12 @@ export default function DagScherm({ logs = {}, currentDate = todayLocal(),
 
   const d = useMemo(() => coachVandaag({ currentDate, logs }),
     [currentDate, logs]);
+  // Zonder oefenbibliotheek valt er niets te tonen; dan blijft de knop
+  // naar Plan staan in plaats van een leeg vak.
+  const heeftBib = useMemo(() => {
+    try { return (loadBib()?.oefeningen || []).length > 0; } catch { return false; }
+  }, []);
+
   const groen = useMemo(() => groeneDag({ currentDate, logs }),
     [currentDate, logs]);
   const stap = useMemo(() => {
@@ -281,13 +290,29 @@ export default function DagScherm({ logs = {}, currentDate = todayLocal(),
             </>
           )}
         </div>
+        {/* ── De oefeningen staan hier, niet achter een knop ────
+            Hier stond "Open je krachtsessie", een knop naar Plan. Zij
+            vroeg om de oefeningen van die dag op Vandaag zelf: "ik mis
+            bij 'vandaag', bij de training nog de specifieke oefeningen
+            die ik die dag moet doen."
+            Dat was ook een echte drempel. Wie voor een sessie staat wil
+            niet eerst naar een ander tabblad; die wil lezen wat er moet
+            gebeuren en afvinken. Op Plan blijft dezelfde sessie staan
+            voor wie vooruit of terug kijkt — het is dezelfde component
+            op dezelfde gegevens, dus ze kunnen niet uit elkaar lopen. */}
         {stap.heeftPlan && stap.soort === 'Strength' && (
-          <button type="button" data-naar-kracht onClick={() => goToTab?.(3)}
-            style={{ marginTop: 6, minHeight: 44, width: '100%', borderRadius: 8,
-              fontSize: 13, fontWeight: 700, border: 'none',
-              background: 'var(--gold)', color: 'var(--ink)' }}>
-            Open je krachtsessie
-          </button>
+          heeftBib ? (
+            <div style={{ marginTop: 8 }} data-vandaag-kracht>
+              <KrachtSessie datum={currentDate} titel={stap.actie} />
+            </div>
+          ) : (
+            <button type="button" data-naar-kracht onClick={() => goToTab?.(3)}
+              style={{ marginTop: 6, minHeight: 44, width: '100%', borderRadius: 8,
+                fontSize: 13, fontWeight: 700, border: 'none',
+                background: 'var(--gold)', color: 'var(--ink)' }}>
+              Open je krachtsessie
+            </button>
+          )
         )}
         <div style={{ fontSize: 11.5, lineHeight: 1.5, color: 'var(--sub)',
           marginTop: 4 }}>
@@ -353,6 +378,17 @@ export default function DagScherm({ logs = {}, currentDate = todayLocal(),
             </div>
           </div>
         )}
+      </Regel>
+
+      {/* ── 2b. Hoe gaat het vandaag ─────────────────────────────
+          Slaap, energie en klachten stonden op Lijn, onder een
+          subtabblad. Zij vroeg twee keer waar zij haar slaap kwijt kon
+          en vond het niet. Lijn gaat over de lange lijn; de dag hoort
+          hier. Dichtgeklapt is het één regel, zodat een goede dag geen
+          vragenlijst wordt. */}
+      <Regel label="Je dag" kleur="var(--clay)">
+        <DagHerstel log={logs?.[currentDate]} saveField={saveField}
+          isFuture={currentDate > todayLocal()} />
       </Regel>
 
       {/* ── 3. De vooruitblik ────────────────────────────────────

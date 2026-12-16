@@ -87,26 +87,28 @@ for (let i = 0; i < 2; i++) {
   await p.waitForTimeout(400);
 }
 
-// Bij de herinrichting verdween het tabblad Lichaam. De metingen staan nu
-// op Lijn, achter de laatste uitklapper — "metingen, foto's en trainingen
-// corrigeren". Dat is een keuze: corrigeren is geen dagelijks werk, dus
-// staat het niet in de weg. De weg erheen bestaat nog, en dat is wat deze
-// test bewaakt.
-await p.locator('text=Lijn').first().click();
+// De oorzakenkiezer stond op Lijn, onder de subtab Herstel. Die is naar
+// Vandaag verhuisd: zij vroeg twee keer waar zij haar dagelijkse invoer
+// kwijt kon en vond het niet, en Lijn gaat over de lange lijn. Dat was
+// een keuze, geen verplaatsing om het verplaatsen.
+//
+// Wat deze test bewaakt is onveranderd: de kiezer bestaat, hij toont wat
+// zij die dag koos, hij verzint er niets bij, en hij schrijft naar de
+// dag waar zij naar kijkt. Alleen de weg erheen is korter geworden - de
+// dagpijlen staan al op Vandaag, dus er hoeft niet meer genavigeerd te
+// worden.
+//
+// De kaart staat dichtgeklapt, want een goede dag hoort geen
+// vragenlijst te zijn.
+const dagknop = p.locator('[data-dagherstel-knop]');
+ok('de dagkaart staat op Vandaag', await dagknop.count() === 1,
+  String(await dagknop.count()));
+await dagknop.click();
 await p.waitForTimeout(700);
-await p.locator('[data-lijn-metingen]').click();
-await p.waitForTimeout(900);
-// De subtab op zijn eigen attribuut, niet op zijn tekst: "Herstel" staat
-// op meer plekken op dit scherm, en dan klikt een test net naast de knop.
-const herstel = p.locator('[data-subtab="herstel"]');
-ok('de subtab Herstel is te vinden', await herstel.count() === 1,
-  String(await herstel.count()));
-await herstel.click();
-await p.waitForTimeout(800);
 
 // ── Wat zij toen invulde, staat er ───────────────────────────
-const chips = await p.locator('[data-oorzaak]').evaluateAll(els =>
-  els.map(e => ({ id: e.getAttribute('data-oorzaak'),
+const chips = await p.locator('[data-dagoorzaak]').evaluateAll(els =>
+  els.map(e => ({ id: e.getAttribute('data-dagoorzaak'),
     actief: e.className.includes('active') })));
 const actief = chips.filter(c => c.actief).map(c => c.id);
 console.log(`      actieve oorzaken: ${actief.join(', ') || '(geen)'}`);
@@ -116,7 +118,7 @@ ok('en toont wat zij die dag koos', actief.includes('migraine') && actief.includ
 ok('zonder er iets bij te verzinnen', actief.length === 2, JSON.stringify(actief));
 
 // ── En je kunt hem nog veranderen ────────────────────────────
-await p.locator('[data-oorzaak="migraine"]').click();
+await p.locator('[data-dagoorzaak="migraine"]').click();
 await p.waitForTimeout(700);
 const na = await p.evaluate((d) => {
   try { return JSON.parse(localStorage.getItem(`gc_log_${d}`) || '{}').feeling_causes || []; }
@@ -133,7 +135,7 @@ ok('en het dagboek van vandaag blijft ongemoeid',
   !vandaagLog?.feeling_causes, JSON.stringify(vandaagLog?.feeling_causes));
 
 // Weer aanzetten, zodat de test geen spoor achterlaat in zijn eigen opzet.
-await p.locator('[data-oorzaak="migraine"]').click();
+await p.locator('[data-dagoorzaak="migraine"]').click();
 await p.waitForTimeout(600);
 const terug = await p.evaluate((d) => {
   try { return JSON.parse(localStorage.getItem(`gc_log_${d}`) || '{}').feeling_causes || []; }

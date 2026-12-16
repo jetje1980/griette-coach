@@ -23,6 +23,8 @@ import { futureSelf, kandidaten, SOORT, NABIJ_DAGEN,
   BEELDVOORKEUR, loadBeeldkeuzes, saveBeeldkeuze, beeldkeuzeVan }
   from '../../src/futureself.js';
 import { ritme, week, dagSoort, weekStart, DAGSOORT } from '../../src/ritme.js';
+import { voegToe as kkVoegToe, wijzig as kkWijzig, loadKoelkast, saveKoelkast }
+  from '../../src/koelkast.js';
 import { bewijs, afgeleid, voegEigenToe, loadEigen, saveEigen, SOORT as BSOORT,
   MINIMAAL_VOOR_RECORD, ONDERBREKING_DAGEN } from '../../src/bewijs.js';
 
@@ -346,6 +348,57 @@ console.log('\n── 9 · Haar eigen keuze wint ──');
     && beeldkeuzeVan(SOORT.RACE)?.fotoType === 'koelkast_y',
     JSON.stringify(loadBeeldkeuzes()));
   saveBeeldkeuze(SOORT.RACE, null);
+}
+
+// ── De koelkast: er later iets bij schrijven ────────────────────
+//
+// Zij vroeg: "bij koelkast plaatje wil ik als ik een plaatje of foto heb
+// toegevoegd later nog een zinnetje of doel kunnen toevoegen." Dat kon
+// niet. Het veld `tekst` bestond al in het model en stond bij al haar
+// tegels op null, want er was geen enkele weg om het te vullen.
+console.log('\n── De koelkast bijschrijven ──');
+{
+  saveKoelkast([]);
+  const t = kkVoegToe({ thema: 'hardlopen', label: 'Mijn finish',
+    fotoDatum: '2026-12-11', fotoType: 'koelkast_x' });
+  ok('een nieuwe tegel heeft nog geen zin', t.tekst === null,
+    `kreeg ${JSON.stringify(t.tekst)}`);
+
+  const na = kkWijzig(t.id, { tekst: 'Hier wil ik staan op 13 november' });
+  ok('er kan een zin bij', na?.tekst === 'Hier wil ik staan op 13 november',
+    JSON.stringify(na));
+  ok('en het label blijft staan', na.label === 'Mijn finish', na.label);
+  ok('het beeld blijft aan de tegel hangen',
+    na.fotoDatum === '2026-12-11' && na.fotoType === 'koelkast_x',
+    JSON.stringify(na));
+  ok('het thema verandert niet', na.thema === 'hardlopen', na.thema);
+  ok('en het staat ook echt opgeslagen',
+    loadKoelkast().find(x => x.id === t.id)?.tekst
+      === 'Hier wil ik staan op 13 november',
+    JSON.stringify(loadKoelkast()));
+
+  // Wat zij niet meegeeft blijft staan; een leeg veld wist juist.
+  const alleenLabel = kkWijzig(t.id, { label: 'De finish' });
+  ok('een veld dat niet meekomt blijft ongemoeid',
+    alleenLabel.tekst === 'Hier wil ik staan op 13 november',
+    JSON.stringify(alleenLabel));
+  const gewist = kkWijzig(t.id, { tekst: '   ' });
+  ok('en een leeg veld wist de zin', gewist.tekst === null,
+    JSON.stringify(gewist.tekst));
+
+  // Een tegel helemaal leeg maken zou een gat in het raster geven.
+  saveKoelkast([]);
+  const alleenTekst = kkVoegToe({ thema: 'lichaamscompositie', tekst: 'Rank en sterk' });
+  const leeg = kkWijzig(alleenTekst.id, { tekst: '', label: '' });
+  ok('een tegel leegmaken gebeurt niet', leeg === null,
+    `kreeg ${JSON.stringify(leeg)} — dan staat er een gat in het raster`);
+  ok('en het oude blijft gewoon staan',
+    loadKoelkast()[0]?.tekst === 'Rank en sterk',
+    JSON.stringify(loadKoelkast()));
+
+  ok('een onbekende tegel levert niets op',
+    kkWijzig('bestaat-niet', { tekst: 'x' }) === null, 'kreeg wel iets terug');
+  saveKoelkast([]);
 }
 
 console.log(`\n${'█'.repeat(54)}`);

@@ -23,7 +23,7 @@
 // blijft leeg en legt uit wat hij is.
 
 import React, { useEffect, useMemo, useState } from 'react';
-import { loadKoelkast, voegToe, verwijder, THEMAS, FOTO_TYPE } from '../koelkast';
+import { loadKoelkast, voegToe, wijzig, verwijder, THEMAS, FOTO_TYPE } from '../koelkast';
 import { photoStore, fotoUrl } from '../photoStore';
 import { downscaleForStorage } from '../imageDownscale';
 import { todayLocal } from '../datetime';
@@ -32,6 +32,13 @@ export default function Koelkast({ currentDate, onChanged }) {
   const [tick, setTick] = useState(0);
   const [open, setOpen] = useState(false);
   const [thema, setThema] = useState(THEMAS[0]);
+  // Welke tegel er bewerkt wordt, en wat er in de velden staat. Zij
+  // vroeg of zij later nog een zin bij een beeld kon zetten; het veld
+  // bestond al maar er was geen weg naartoe.
+  const [bewerkId, setBewerkId] = useState(null);
+  const [bewerkLabel, setBewerkLabel] = useState('');
+  const [bewerkTekst, setBewerkTekst] = useState('');
+
   const [label, setLabel] = useState('');
   const [tekst, setTekst] = useState('');
   const [bezig, setBezig] = useState(false);
@@ -142,11 +149,66 @@ export default function Koelkast({ currentDate, onChanged }) {
                     </div>
                   </div>
                 )}
-                {(x.label || (foto && x.tekst)) && (
-                  <div data-koelkast-label style={{ fontSize: 12,
-                    fontWeight: 700, marginTop: 5, lineHeight: 1.3 }}>
-                    {x.label || x.tekst}
+                {bewerkId === x.id ? (
+                  // ── De tegel bijschrijven ────────────────────
+                  // Thema en foto staan hier niet: een tegel die stil van
+                  // thema wisselt verschijnt bij een ander perspectief op
+                  // Vandaag, en dat ziet zij niet gebeuren.
+                  <div data-koelkast-bewerk={x.id} style={{ marginTop: 5,
+                    display: 'flex', flexDirection: 'column', gap: 5 }}>
+                    <input type="text" value={bewerkLabel}
+                      data-koelkast-bewerk-label placeholder="label"
+                      onChange={e => setBewerkLabel(e.target.value)}
+                      style={{ fontSize: 12, padding: '5px 7px', borderRadius: 7,
+                        border: '1px solid var(--border)', background: 'var(--card)' }} />
+                    <input type="text" value={bewerkTekst}
+                      data-koelkast-bewerk-tekst placeholder="een zin of je doel"
+                      onChange={e => setBewerkTekst(e.target.value)}
+                      style={{ fontSize: 12, padding: '5px 7px', borderRadius: 7,
+                        border: '1px solid var(--border)', background: 'var(--card)' }} />
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <button type="button" data-koelkast-bewerk-bewaar
+                        onClick={() => {
+                          wijzig(x.id, { label: bewerkLabel, tekst: bewerkTekst });
+                          setBewerkId(null); setTick(k => k + 1);
+                        }}
+                        style={{ fontSize: 11, fontWeight: 700, padding: '5px 10px',
+                          borderRadius: 7, border: 'none', background: 'var(--sage)',
+                          color: '#F6F1E7', cursor: 'pointer' }}>bewaren</button>
+                      <button type="button" onClick={() => setBewerkId(null)}
+                        style={{ fontSize: 11, padding: '5px 9px', borderRadius: 7,
+                          border: '1px solid var(--border)', background: 'transparent',
+                          color: 'var(--sub)', cursor: 'pointer' }}>annuleren</button>
+                    </div>
                   </div>
+                ) : (
+                  <>
+                    {(x.label || x.tekst) && (
+                      <div data-koelkast-label style={{ fontSize: 12,
+                        fontWeight: 700, marginTop: 5, lineHeight: 1.3 }}>
+                        {x.label || x.tekst}
+                      </div>
+                    )}
+                    {/* De zin die zij er later bij schreef. Stond hij
+                        al in het label, dan niet nog een keer. */}
+                    {x.tekst && x.label && (
+                      <div data-koelkast-zin style={{ fontSize: 11,
+                        color: 'var(--sub)', marginTop: 2, lineHeight: 1.4 }}>
+                        {x.tekst}
+                      </div>
+                    )}
+                    <button type="button" data-koelkast-bewerk-knop={x.id}
+                      onClick={() => {
+                        setBewerkId(x.id);
+                        setBewerkLabel(x.label || '');
+                        setBewerkTekst(x.tekst || '');
+                      }}
+                      style={{ marginTop: 3, fontSize: 10.5, fontWeight: 700,
+                        color: 'var(--sage)', background: 'none', border: 'none',
+                        padding: 0, cursor: 'pointer', minHeight: 0 }}>
+                      {x.tekst ? 'bijschrijven' : '+ een zin erbij'}
+                    </button>
+                  </>
                 )}
                 <button type="button" data-koelkast-weg
                   onClick={() => { verwijder(x.id); setTick(k => k + 1); }}

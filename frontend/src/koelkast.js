@@ -104,6 +104,41 @@ export function voegToe({ thema, label = null, tekst = null, fotoDatum = null,
   return item;
 }
 
+// ── Er later iets bij schrijven ─────────────────────────────────
+//
+// Zij vroeg hierom: "bij koelkast plaatje wil ik als ik een plaatje of
+// foto heb toegevoegd later nog een zinnetje of doel kunnen toevoegen."
+//
+// Dat kon niet. Het veld `tekst` bestond al in het model en stond bij al
+// haar tegels op null, want er was geen enkele weg om het te vullen —
+// voegToe() krijgt het mee bij het aanmaken en daarna nooit meer. Een
+// beeld op de koelkast krijgt zijn betekenis juist vaak later.
+//
+// Alleen label en tekst zijn te wijzigen. Het thema en de foto niet: een
+// tegel die van thema wisselt verschijnt stil bij een ander perspectief
+// op Vandaag, en dat is een verandering die zij niet ziet gebeuren.
+export function wijzig(id, { label, tekst } = {}) {
+  const items = loadKoelkast();
+  const i = items.findIndex(x => x.id === id);
+  if (i < 0) return null;
+
+  const nieuw = { ...items[i] };
+  // Een leeg veld betekent "weghalen", undefined betekent "laat staan".
+  // Zonder dat verschil kan zij een zin niet meer wissen.
+  if (label !== undefined) nieuw.label = label?.trim() ? label.trim() : null;
+  if (tekst !== undefined) nieuw.tekst = tekst?.trim() ? tekst.trim() : null;
+
+  // Een tegel zonder foto, zonder label én zonder tekst is leeg en zou
+  // als een gat in het raster staan. Dan blijft het oude staan.
+  if (!nieuw.label && !nieuw.tekst && !nieuw.fotoDatum) return null;
+
+  nieuw.bijgewerkt = new Date().toISOString().slice(0, 10);
+  const uit = [...items];
+  uit[i] = nieuw;
+  saveKoelkast(uit);
+  return nieuw;
+}
+
 export function verwijder(id) {
   saveKoelkast(loadKoelkast().filter(x => x.id !== id));
 }
