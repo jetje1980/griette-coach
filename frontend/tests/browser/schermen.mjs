@@ -154,6 +154,16 @@ for (const [hoofd, subs] of ROUTES) {
   ok(`${hoofd}: komt op zonder de app te slopen`, !navWeg && errors.length === voor,
     errors.slice(voor).join(' | ') || tekst.slice(0, 120));
 
+  // Geen knop tegen de schermrand. De schermen hadden geen eigen
+  // zijmarge, en "Met mensen" viel op 390 breed rechts half weg. De
+  // navigatiebalk mag wel tot de rand lopen.
+  const randKnoppen = await page.evaluate(() => [...document.querySelectorAll('main button')]
+    .filter(b => { const r = b.getBoundingClientRect();
+      return r.width > 0 && (r.left < 4 || r.right > innerWidth - 4); })
+    .map(b => `"${b.innerText.trim().slice(0, 24)}" ${Math.round(b.getBoundingClientRect().left)}–${Math.round(b.getBoundingClientRect().right)}`));
+  ok(`${hoofd}: geen knop tegen de schermrand`, randKnoppen.length === 0,
+    randKnoppen.slice(0, 5).join(', '));
+
   for (const sub of subs) {
     const v = await klik(sub);
     await page.waitForTimeout(700);

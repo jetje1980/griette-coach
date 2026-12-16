@@ -34,6 +34,7 @@ import { blokken } from './raceDag';
 import { fase0Dag, voortgang as fase0Voortgang, watVragen } from './fase0';
 import { loadDoel } from './lichaamsdoel';
 import { spierpijnBeeld } from './spierpijn';
+import { alleKracht } from './krachtBronnen';
 
 // Nederlandse getallen en meervouden. Dit staat hier omdat elke rol
 // zinnen maakt en "1 krachtsessies per week" of "1.5 sessies" de hele
@@ -55,10 +56,17 @@ export function meter({ currentDate = todayLocal(), logs = {}, workouts = null }
   const runs7 = [...new Set(runs.filter(x => x.date >= vanaf7 && x.date <= currentDate)
     .map(x => x.date))];
 
+  // Kracht telt uit álle bronnen: de krachtmodule, het circuit uit de
+  // 75 dagen, het dagboekvinkje én Strava. Hier stonden alleen het
+  // dagboekvinkje en Strava, en dan zei Vandaag "je staat op 0
+  // krachtsessies per week" tegen iemand die er twee in de krachtmodule
+  // had gezet. Een verkeerd tekort tonen is erger dan geen getal: zij
+  // gaat er iets mee doen. alleKracht() is de enige lezer.
   const vanaf14 = addDays(currentDate, -13);
   const kracht14 = [...new Set([
-    ...Object.entries(logs).filter(([d, l]) => d >= vanaf14 && d <= currentDate && l?.strength_done)
-      .map(([d]) => d),
+    ...alleKracht({ currentDate, logs, venster: 13 }).dagen,
+    // Wie workouts meegeeft (de tests), wil dat die tellen; alleKracht
+    // leest zelf uit de opslag.
     ...w.filter(x => x?.date && x.date >= vanaf14 && x.date <= currentDate
       && /weight|kracht|strength/i.test(String(x.activityType || ''))).map(x => x.date),
   ])];

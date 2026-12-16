@@ -370,6 +370,10 @@ export default function App() {
           beeldmateriaal. Een mislukte schrijfactie mag niet stil verdwijnen. */}
       <SyncStatus />
 
+      {/* De schermen staan in één omhulsel met een marge aan beide kanten.
+          Die marge was er nooit: elk blok lag tegen de schermrand, en op
+          een telefoon van 390 breed viel "Met mensen" er rechts half af. */}
+      <main className="os-scherm">
       {/* Screens — drie in plaats van zeven: Vandaag, Lijn, Plan. */}
       {tab === 0 && (
         <>
@@ -459,6 +463,7 @@ export default function App() {
           )}
         </PlanScherm>
       )}
+      </main>
     </React.Fragment>
   );
 }

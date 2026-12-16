@@ -17,7 +17,6 @@
 // hard. Dat is de Bouwer. Eén vraag, één rol.
 
 import { todayLocal, addDays } from './datetime';
-import { loadWorkouts } from './workouts';
 
 export const DOEL_KEY = 'gc_lichaamsdoel';
 
@@ -79,26 +78,9 @@ export function bmi(kg, lengteCm) {
   return +(kg / ((lengteCm / 100) ** 2)).toFixed(1);
 }
 
-// ── Hoeveel krachtsessies in de laatste weken? ──────────────────
-//
-// Uit haar dagboeken én uit Strava samen. Een krachtsessie die in Strava
-// staat maar niet in het dagboek is net zo goed gedaan, en andersom.
-export function krachtPerWeek({ currentDate = todayLocal(), logs = {}, weken = 2 } = {}) {
-  const vanaf = addDays(currentDate, -(weken * 7 - 1));
-  const dagen = new Set();
-  for (const [datum, log] of Object.entries(logs || {})) {
-    if (datum < vanaf || datum > currentDate) continue;
-    if (log?.strength_done) dagen.add(datum);
-  }
-  for (const w of loadWorkouts()) {
-    if (!w?.date || w.date < vanaf || w.date > currentDate) continue;
-    const soort = String(w.activityType || '').toLowerCase();
-    if (soort.includes('weight') || soort.includes('kracht') || soort === 'strength') {
-      dagen.add(w.date);
-    }
-  }
-  return { sessies: dagen.size, perWeek: +(dagen.size / weken).toFixed(1), vanaf, dagen: [...dagen] };
-}
+// Hier stond krachtPerWeek(), een derde lezer van krachttraining die
+// niemand aanriep en de krachtmodule en het circuit niet kende. Tellen
+// gebeurt in krachtBronnen.js; zie alleKracht().
 
 // ── Eiwit: gehaald of niet ──────────────────────────────────────
 //

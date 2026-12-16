@@ -992,6 +992,12 @@ textarea {
   flex-shrink: 0;
 }
 
+/* ── Het omhulsel van de schermen ─────────────────────── */
+/* Eén marge voor alle tabbladen. Een scherm dat zelf al .os-content
+   gebruikt krijgt daar geen tweede zijmarge bij. */
+.os-scherm { padding: 12px 14px 0; }
+.os-scherm .os-content { padding-left: 0; padding-right: 0; }
+
 /* ── Content container ───────────────────────────────── */
 .os-content {
   padding: 20px 16px 100px;

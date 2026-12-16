@@ -38,7 +38,7 @@ import { todayLocal, daysBetween } from './datetime';
 import { loadDoel } from './lichaamsdoel';
 import { latest, rollingMean } from './timeline';
 import { loadRaceGoals } from './raceGoalModel';
-import { reeks as groeneReeks } from './groenedag';
+import { bodemGehaald } from './groenedag';
 
 const KEY = 'gc_doelfoto';
 
@@ -136,20 +136,24 @@ export function streefbeeld({ currentDate = todayLocal(), logs = {},
     });
   }
 
-  // 4 · Zelfzorg. Niet een aantal trainingen maar de reeks — dat is wat
-  //     zij aantoonbaar volhoudt, en wat zij "basis op orde" noemt.
-  const reeks = (() => {
-    try { return groeneReeks({ currentDate, logs }); } catch { return null; }
-  })();
+  // 4 · Zelfzorg. Hier stond "90 dagen op rij · Morgen maakt er één van
+  //     meer." Dat is een reeks die breekt: één gemiste week en het getal
+  //     staat weer laag, met een tekort dat je kunt aflezen. Op Vandaag
+  //     was die tekst al weggehaald (DagScherm.jsx); op Lijn stond hij er
+  //     nog. Nu telt hij alle groene dagen bij elkaar, en die teller gaat
+  //     nooit terug.
+  const groeneDagen = Object.entries(logs || {})
+    .filter(([d, l]) => d <= currentDate && bodemGehaald(l || {}).groen).length;
   regels.push({
     id: 'zelfzorg',
     doel: 'elke dag een groene dag',
-    nu: reeks?.lengte != null
-      ? `${reeks.lengte} ${reeks.lengte === 1 ? 'dag' : 'dagen'} op rij` : null,
+    nu: groeneDagen > 0
+      ? `${groeneDagen} groene ${groeneDagen === 1 ? 'dag' : 'dagen'}` : null,
     wat: 'De bodem is één meting. Dat is met opzet laag: een groene dag moet '
       + 'haalbaar zijn op je slechtste dag.',
-    onderweg: reeks?.lengte > 0
-      ? 'Morgen maakt er één van meer.' : 'Eén meting vandaag en hij staat.',
+    onderweg: groeneDagen > 0
+      ? 'Elke groene dag telt erbij; er gaat er nooit een af.'
+      : 'Eén meting vandaag en hij staat.',
   });
 
   return {

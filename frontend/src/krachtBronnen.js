@@ -33,6 +33,7 @@
 import { todayLocal, daysBetween } from './datetime';
 import { loadStrengthSessions } from './data/strengthSchema';
 import { loadChallenge, DONE_KIND } from './challenge75';
+import { loadWorkouts } from './workouts';
 
 // Vanaf hoeveel minuten noemen we het een volwaardige sessie? Het
 // circuit van acht minuten is echt en telt, maar het is onderhoud.
@@ -106,6 +107,19 @@ export function alleKracht({ currentDate = todayLocal(), logs = {},
       zet({ date: datum, bron: 'dagboek-core', bronLabel: 'core afgevinkt',
         minuten: 8, rpe: null, soort: SOORT.KORT });
     }
+  }
+
+  // 4. Strava: een krachttraining die alleen daar staat is net zo goed
+  //    gedaan. Deze bron las coachRollen wél en deze module niet, zodat
+  //    twee schermen een ander aantal noemden.
+  let workouts = [];
+  try { workouts = loadWorkouts() || []; } catch { workouts = []; }
+  for (const w of workouts) {
+    if (!binnen(w?.date)) continue;
+    if (!/weight|kracht|strength/i.test(String(w.activityType || ''))) continue;
+    const minuten = Number(w.duration) || null;
+    zet({ date: w.date, bron: 'strava', bronLabel: 'Strava',
+      minuten, rpe: null, soort: minuten == null ? SOORT.MATIG : soortVan({ minuten }) });
   }
 
   const lijst = [...uit.values()].sort((a, b) => a.date.localeCompare(b.date));
