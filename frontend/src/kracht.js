@@ -30,6 +30,7 @@
 // startvoorstel.
 
 import { todayLocal } from './datetime';
+import { series } from './timeline';
 
 export const BIB_KEY = 'gc_kracht_bib';
 export const LOG_KEY = 'gc_kracht_log';
@@ -236,12 +237,97 @@ export const POORT = {
   KLACHT: 'klacht',
   NA_INSPANNING: 'klacht na inspanning',
   GESTOPT: 'sessie gestopt',
+  SLAAP: 'slecht geslapen',
   ONBEKEND: 'onvoldoende gegevens',
   RUIMTE: 'ruimte',
 };
 
+// ── Wat zij elke dag al invult ──────────────────────────────────
+//
+// De poort keek eerst alleen naar haar eigen krachtlogboek. Dat is te
+// smal: zij vult haar klachten en slaap elders in de app in, en als de
+// krachtmodule daar niet naar kijkt kan hij opbouw voorstellen op een
+// dag dat zij al drie keer heeft aangevinkt dat ze op is.
+//
+// De velden komen uit de tijdlijn en niet rechtstreeks uit de daglogs.
+// Daar zijn twee redenen voor. De vorm van een daglog is daar al bekend,
+// dus die hoeft hier niet nagebouwd te worden. En de tijdlijn kent
+// `asOf`: wie de wereld van 10 december opvraagt krijgt niets wat later
+// is ingevuld. Zonder dat zou een klacht van vandaag met terugwerkende
+// kracht een sessie van vorige week kunnen blokkeren.
+export const SYMPTOMEN = {
+  pem: 'PEM', exhaustion: 'uitputting', breathless: 'benauwdheid',
+  brainfog: 'brainfog', pain: 'pijn', headache: 'hoofdpijn',
+};
+// Hooikoorts staat wel in haar daglog maar niet hier. Het is een klacht
+// en geen belastingsignaal; opbouw blokkeren op pollen zou de poort
+// maanden dichtzetten zonder dat het over haar training gaat.
+export const VERTRAAGD = {
+  fatigue: 'meer moeheid dan verwacht', brainfog: 'brainfog achteraf',
+  breathless: 'benauwdheid achteraf',
+};
+export const SLAAPDOEL_UREN = 7.5;   // haar eigen doel 4 voor 2027
+
+export function dagsignalen({ datum = todayLocal(), venster = 14 } = {}) {
+  const sinds = schuif(datum, -venster);
+  const klachten = [];
+  const pak = (prefix, namen, soort) => {
+    for (const [sleutel, label] of Object.entries(namen)) {
+      for (const o of series(`${prefix}${sleutel}`, { asOf: datum, since: sinds })) {
+        if (o.value) klachten.push({ soort, wat: label, wanneer: o.observedAt });
+      }
+    }
+  };
+  // Vertraagd eerst: dat is bij haar het signaal dat er anders niet in
+  // komt, en het hoort bovenaan te staan als de poort een reden noemt.
+  pak('delayed_', VERTRAAGD, 'vertraagd');
+  pak('symptom_', SYMPTOMEN, 'symptoom');
+  klachten.sort((a, b) => b.wanneer.localeCompare(a.wanneer));
+
+  return { klachten, slaap: slaapbeeld(datum) };
+}
+
+// ── Slaap, gemeten tegen haar eigen normaal ─────────────────────
+//
+// Niet tegen een getal uit een richtlijn. Haar doel is 7,5 uur, maar een
+// doel is geen drempel: wie 7 uur slaapt haalt dat doel niet en is
+// daarmee niet slecht hersteld. Wat telt is afwijking van wat voor haar
+// gewoon is. Daarom de mediaan over acht weken als basis, en de laatste
+// drie nachten daartegenaan. Te weinig nachten bekend? Dan blijft het
+// onbekend en blokkeert slaap niets.
+function slaapbeeld(datum) {
+  const uren = series('sleep_hours', { asOf: datum, since: schuif(datum, -56) })
+    .map(o => ({ d: o.observedAt, v: o.value })).filter(x => typeof x.v === 'number');
+  const kwal = series('sleep_quality', { asOf: datum, since: schuif(datum, -2) })
+    .map(o => o.value).filter(v => typeof v === 'number');
+
+  const laatste3 = uren.filter(x => x.d >= schuif(datum, -2)).map(x => x.v);
+  const basis = uren.length >= 10 ? mediaan(uren.map(x => x.v)) : null;
+  const recent = laatste3.length ? laatste3.reduce((a, b) => a + b, 0) / laatste3.length : null;
+  // Kwaliteit 0 is 'Slecht', 1 is 'Matig'. Twee van de laatste drie
+  // nachten matig of slechter is een signaal, één nacht niet.
+  const slechteNachten = kwal.filter(v => v <= 1).length;
+
+  const tekort = basis != null && recent != null ? +(basis - recent).toFixed(1) : null;
+  return {
+    bekend: basis != null || kwal.length > 0,
+    basis, recent: recent != null ? +recent.toFixed(1) : null,
+    nachten: laatste3.length, tekort, slechteNachten,
+    doel: SLAAPDOEL_UREN,
+    // Een uur onder haar eigen normaal, of twee matige nachten van de
+    // drie. Allebei gaat over afwijking en niet over een norm.
+    signaal: (tekort != null && tekort >= 1) || slechteNachten >= 2,
+  };
+}
+
+function mediaan(a) {
+  const s = [...a].sort((x, y) => x - y);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : +((s[m - 1] + s[m]) / 2).toFixed(2);
+}
+
 export function veiligheidspoort({ datum = todayLocal(), logs = null,
-  klachtenVandaag = null, venster = 14 } = {}) {
+  klachtenVandaag = null, venster = 14, dag = null } = {}) {
   const alle = logs || loadLogs();
   const grens = schuif(datum, -venster);
   const recent = alle.filter(l => l.datum >= grens && l.datum <= datum);
@@ -249,6 +335,19 @@ export function veiligheidspoort({ datum = todayLocal(), logs = null,
 
   if (klachtenVandaag) redenen.push({ poort: POORT.KLACHT, wat: klachtenVandaag,
     wanneer: datum });
+
+  // Wat zij in haar daglog aanvinkte telt even zwaar als wat ze in een
+  // krachtsessie noteerde. Een vertraagde klacht gaat voorop: dat is bij
+  // long covid het signaal dat een goede sessie en een groene
+  // horloge-score allebei missen.
+  const sig = dag || dagsignalen({ datum, venster });
+  for (const k of sig.klachten) {
+    redenen.push({
+      poort: k.soort === 'vertraagd' ? POORT.NA_INSPANNING : POORT.KLACHT,
+      wat: k.soort === 'vertraagd' ? `${k.wat} (daglog)` : `${k.wat} (daglog)`,
+      wanneer: k.wanneer,
+    });
+  }
 
   for (const l of recent) {
     if (l.klachten) redenen.push({ poort: POORT.KLACHT, wat: l.klachten, wanneer: l.datum });
@@ -268,18 +367,40 @@ export function veiligheidspoort({ datum = todayLocal(), logs = null,
   }
 
   if (redenen.length) {
-    return { mag: false, poort: redenen[0].poort, redenen,
+    // Een vertraagde klacht hoort het eerst genoemd te worden, ook als
+    // er die dag ook iets anders stond.
+    redenen.sort((a, b) => (a.poort === POORT.NA_INSPANNING ? -1 : 0)
+      - (b.poort === POORT.NA_INSPANNING ? -1 : 0));
+    return { mag: false, poort: redenen[0].poort, redenen, slaap: sig.slaap,
       advies: 'Houd de dosering gelijk of lichter. Progressie pas als dit een '
         + 'aantal sessies achter elkaar rustig is gegaan.' };
   }
+
+  // Slecht geslapen blokkeert opbouw, maar is geen klacht: trainen mag,
+  // zwaarder niet. Daarom een eigen poort met een eigen toon.
+  if (sig.slaap.signaal) {
+    const s = sig.slaap;
+    const wat = s.tekort >= 1
+      ? `de laatste ${s.nachten} nacht(en) gemiddeld ${s.recent} uur, tegen `
+        + `${s.basis} uur die voor jou gewoon is`
+      : `${s.slechteNachten} van de laatste 3 nachten matig of slecht`;
+    return { mag: false, poort: POORT.SLAAP, slaap: s,
+      redenen: [{ poort: POORT.SLAAP, wat, wanneer: datum }],
+      advies: 'Doen mag, zwaarder niet. Houd de dosering van vorige keer aan.' };
+  }
+
   if (recent.length < 3) {
-    return { mag: false, poort: POORT.ONBEKEND, redenen: [],
+    return { mag: false, poort: POORT.ONBEKEND, redenen: [], slaap: sig.slaap,
       advies: `Nog ${3 - recent.length} sessie(s) te weinig om iets over opbouw te `
         + 'zeggen. Tot die tijd blijft het voorstel het startvoorstel.' };
   }
-  return { mag: true, poort: POORT.RUIMTE, redenen: [],
-    advies: 'De laatste sessies gingen rustig. Als jij dat ook zo voelt, mag er een '
-      + 'herhaling of een paar seconden bij — jouw keuze, niet die van de app.' };
+  const rustig = sig.slaap.bekend && sig.slaap.recent != null
+    ? ` Je sliep de laatste ${sig.slaap.nachten} nacht(en) gemiddeld ${sig.slaap.recent} uur.`
+    : '';
+  return { mag: true, poort: POORT.RUIMTE, redenen: [], slaap: sig.slaap,
+    advies: 'De laatste sessies gingen rustig en je daglog is schoon.' + rustig
+      + ' Als jij het ook zo voelt, mag er een herhaling of een paar seconden bij —'
+      + ' jouw keuze, niet die van de app.' };
 }
 
 function schuif(d, n) {

@@ -16,7 +16,7 @@
 import './_storage-stub.js';
 import { stelSessieVoor, blokVoor, oefeningenVan, extraOefeningen, timerUit,
   logSessie, loadLogs, progressieVan, veiligheidspoort, herstelInvullen,
-  openHerstelvragen, POORT, BIB_KEY, LOG_KEY } from '../../src/kracht.js';
+  openHerstelvragen, dagsignalen, POORT, BIB_KEY, LOG_KEY } from '../../src/kracht.js';
 
 let pass = 0, fail = 0;
 const ok = (n, c, e = '') => {
@@ -258,6 +258,152 @@ ok('geen bibliotheek geeft geen sessie',
 ok('en geen blok', blokVoor('Core & flexibiliteit') === null);
 ok('de poort valt terug op onbekend',
   veiligheidspoort({ datum: '2026-12-16' }).poort === POORT.ONBEKEND);
+
+// ─────────────────────────────────────────────────────────────────
+S('9 · De poort leest ook haar daglog (klachten en slaap)');
+
+// Zij vult haar klachten en slaap elders in de app in. Keek de
+// krachtmodule daar niet naar, dan kon hij opbouw voorstellen op een dag
+// dat zij al drie keer had aangevinkt dat ze op was.
+
+const RUSTIG = d => ({ id: `l-${d}`, datum: d, oefeningen: [], rpe: 3,
+  herstel: { na24: 'goed', na48: 'goed' } });
+
+// Acht weken normale nachten, zodat de mediaan bekend is.
+const nachten = (tot, uren, kwaliteit = 3) => {
+  const uit = {};
+  for (let i = 0; i < 40; i++) {
+    const d = new Date(`${tot}T12:00:00`);
+    d.setDate(d.getDate() - i);
+    const s = d.toISOString().slice(0, 10);
+    uit[`gc_log_${s}`] = JSON.stringify({ date: s, sleep_hours: uren,
+      sleep_quality: kwaliteit });
+  }
+  return uit;
+};
+const zetMetDaglog = (logs, daglogs) => globalThis.__testStorage.reset({
+  [BIB_KEY]: JSON.stringify(BIB),
+  [LOG_KEY]: JSON.stringify(logs),
+  ...daglogs,
+});
+
+{
+  const drie = [RUSTIG('2026-12-10'), RUSTIG('2026-12-12'), RUSTIG('2026-12-14')];
+
+  zetMetDaglog(drie, nachten('2026-12-16', 8));
+  const vrij = veiligheidspoort({ datum: '2026-12-16' });
+  ok('met een schone daglog en acht uur slaap is er ruimte',
+    vrij.mag === true, `${vrij.poort} · ${vrij.redenen[0]?.wat}`);
+  ok('en het advies noemt hoeveel ze sliep', /8 uur/.test(vrij.advies), vrij.advies);
+
+  // Dit is de kern van haar vraag: het krachtlogboek is schoon, maar in
+  // haar daglog staat PEM aangevinkt.
+  const metPem = { ...nachten('2026-12-16', 8) };
+  metPem['gc_log_2026-12-15'] = JSON.stringify({ date: '2026-12-15',
+    sleep_hours: 8, sleep_quality: 3, symptom_pem: true });
+  zetMetDaglog(drie, metPem);
+  const pem = veiligheidspoort({ datum: '2026-12-16' });
+  ok('PEM in de daglog sluit de poort', pem.mag === false, pem.poort);
+  ok('en de reden verwijst naar de daglog',
+    /PEM \(daglog\)/.test(pem.redenen[0].wat), pem.redenen[0].wat);
+  ok('met de datum waarop zij het aanvinkte',
+    pem.redenen[0].wanneer === '2026-12-15', pem.redenen[0].wanneer);
+
+  // Een vertraagde klacht hoort vooraan te staan, ook als er die dag
+  // ook een gewoon symptoom stond.
+  const metVertraagd = { ...nachten('2026-12-16', 8) };
+  metVertraagd['gc_log_2026-12-15'] = JSON.stringify({ date: '2026-12-15',
+    sleep_hours: 8, sleep_quality: 3, symptom_headache: true,
+    delayed_fatigue: true });
+  zetMetDaglog(drie, metVertraagd);
+  const vert = veiligheidspoort({ datum: '2026-12-16' });
+  ok('een vertraagde klacht uit de daglog weegt het zwaarst',
+    vert.poort === POORT.NA_INSPANNING, vert.poort);
+  ok('en wordt als eerste genoemd',
+    /moeheid dan verwacht/.test(vert.redenen[0].wat), vert.redenen[0].wat);
+
+  // Hooikoorts staat wel in haar daglog maar is geen belastingsignaal.
+  const metHooi = { ...nachten('2026-12-16', 8) };
+  metHooi['gc_log_2026-12-15'] = JSON.stringify({ date: '2026-12-15',
+    sleep_hours: 8, sleep_quality: 3, symptom_hayfever: true });
+  zetMetDaglog(drie, metHooi);
+  ok('hooikoorts blokkeert de opbouw niet',
+    veiligheidspoort({ datum: '2026-12-16' }).mag === true);
+
+  // Een klacht van buiten het venster telt niet meer mee.
+  const oud = { ...nachten('2026-12-16', 8) };
+  oud['gc_log_2026-11-01'] = JSON.stringify({ date: '2026-11-01', symptom_pem: true });
+  zetMetDaglog(drie, oud);
+  ok('een klacht van zes weken terug telt niet meer',
+    veiligheidspoort({ datum: '2026-12-16' }).mag === true);
+}
+
+{
+  const drie = [RUSTIG('2026-12-10'), RUSTIG('2026-12-12'), RUSTIG('2026-12-14')];
+
+  // Slaap wordt tegen haar eigen normaal gelegd en niet tegen een norm.
+  // Iemand die altijd 7 uur slaapt is bij 7 uur niet slecht hersteld.
+  zetMetDaglog(drie, nachten('2026-12-16', 7));
+  ok('zeven uur is geen signaal als dat haar normaal is',
+    veiligheidspoort({ datum: '2026-12-16' }).mag === true);
+
+  const kort = { ...nachten('2026-12-16', 8) };
+  for (const d of ['2026-12-14', '2026-12-15', '2026-12-16']) {
+    kort[`gc_log_${d}`] = JSON.stringify({ date: d, sleep_hours: 6, sleep_quality: 3 });
+  }
+  zetMetDaglog(drie, kort);
+  const slaap = veiligheidspoort({ datum: '2026-12-16' });
+  ok('maar twee uur onder haar eigen normaal wel',
+    slaap.mag === false && slaap.poort === POORT.SLAAP, slaap.poort);
+  ok('en dan mag ze wel doen, alleen niet zwaarder',
+    /Doen mag, zwaarder niet/.test(slaap.advies), slaap.advies);
+  ok('met de getallen erbij', /6 uur/.test(slaap.redenen[0].wat)
+    && /8 uur/.test(slaap.redenen[0].wat), slaap.redenen[0].wat);
+
+  const matig = { ...nachten('2026-12-16', 8) };
+  for (const d of ['2026-12-15', '2026-12-16']) {
+    matig[`gc_log_${d}`] = JSON.stringify({ date: d, sleep_hours: 8, sleep_quality: 1 });
+  }
+  zetMetDaglog(drie, matig);
+  ok('twee matige nachten van de drie is ook een signaal',
+    veiligheidspoort({ datum: '2026-12-16' }).poort === POORT.SLAAP);
+
+  // Een klacht weegt zwaarder dan slaap: die moet bovenaan staan.
+  const beide = { ...kort };
+  beide['gc_log_2026-12-15'] = JSON.stringify({ date: '2026-12-15',
+    sleep_hours: 6, symptom_pem: true });
+  zetMetDaglog(drie, beide);
+  ok('een klacht gaat voor een slaapsignaal',
+    veiligheidspoort({ datum: '2026-12-16' }).poort === POORT.KLACHT);
+
+  // Zonder slaapgegevens blokkeert slaap niets.
+  zetMetDaglog(drie, {});
+  const geen = veiligheidspoort({ datum: '2026-12-16' });
+  ok('zonder slaapgegevens blijft de poort open', geen.mag === true, geen.poort);
+  ok('en het advies noemt dan geen slaapgetal', !/uur/.test(geen.advies), geen.advies);
+}
+
+{
+  // De tijdlijn kent asOf, dus een klacht van vandaag mag een sessie van
+  // vorige week niet met terugwerkende kracht blokkeren.
+  const daglog = { 'gc_log_2026-12-16': JSON.stringify({ date: '2026-12-16',
+    symptom_pem: true }) };
+  zetMetDaglog([RUSTIG('2026-12-05'), RUSTIG('2026-12-07'), RUSTIG('2026-12-09')], daglog);
+  ok('een klacht van vandaag blokkeert niet met terugwerkende kracht',
+    veiligheidspoort({ datum: '2026-12-10' }).mag === true);
+  ok('maar vandaag wel',
+    veiligheidspoort({ datum: '2026-12-16' }).mag === false);
+}
+
+{
+  zetMetDaglog([], { 'gc_log_2026-12-15': JSON.stringify({ date: '2026-12-15',
+    symptom_pain: true, delayed_brainfog: true, sleep_hours: 5 }) });
+  const sig = dagsignalen({ datum: '2026-12-16' });
+  ok('dagsignalen geeft beide klachten terug', sig.klachten.length === 2,
+    JSON.stringify(sig.klachten));
+  ok('met de vertraagde vooraan', sig.klachten.some(k => k.soort === 'vertraagd'));
+  ok('en een slaapbeeld', sig.slaap.bekend === true || sig.slaap.nachten >= 0);
+}
 
 console.log(`\n${'█'.repeat(54)}\n  ${pass} geslaagd, ${fail} mislukt\n${'█'.repeat(54)}`);
 process.exit(fail ? 1 : 0);

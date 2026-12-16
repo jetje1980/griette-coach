@@ -228,6 +228,40 @@ ok('de oefenbibliotheek is onaangeroerd', bibNa.oefeningen.length === 6);
 const planNa = await page.evaluate(() => JSON.parse(localStorage.getItem('gc_s2m_plan')));
 ok('en de kalender ook', planNa.items.length === 2);
 
+S('6 · De poort leest haar daglog');
+
+// Zij vult klachten en slaap elders in de app in. Dit controleert dat de
+// krachtsessie daar in de browser echt naar kijkt, en niet alleen in de
+// node-test.
+const p2 = await b.newPage({ viewport: { width: 390, height: 900 } });
+await p2.route('**/*supabase.co/**', r => r.abort());
+await p2.addInitScript(([d, dag]) => {
+  for (const [k, v] of Object.entries(d)) localStorage.setItem(k, v);
+  localStorage.setItem(`gc_log_${dag}`, JSON.stringify({
+    date: dag, sleep_hours: 8, sleep_quality: 3, delayed_fatigue: true }));
+}, [seed, addDays(TODAY, -1)]);
+await p2.goto(BASE, { waitUntil: 'networkidle' });
+await p2.waitForTimeout(1500);
+await p2.evaluate(() => {
+  const el = [...document.querySelectorAll('button, a, div, span')]
+    .find(e => /^Plan$/i.test(e.textContent.trim()) && e.offsetHeight > 0);
+  el?.click();
+});
+await p2.waitForTimeout(1200);
+
+ok('een vertraagde klacht uit de daglog sluit de poort',
+  await p2.locator('[data-kracht-poort="klacht na inspanning"]').count() === 1,
+  await p2.locator('[data-kracht-poort]').getAttribute('data-kracht-poort'));
+const poortTekst = (await p2.locator('[data-kracht-poort]').textContent() || '')
+  .replace(/\s+/g, ' ');
+ok('en het scherm noemt wat zij aanvinkte',
+  /moeheid dan verwacht/.test(poortTekst), poortTekst);
+ok('met de melding dat er geen opbouw komt',
+  /Geen opbouw nu/.test(poortTekst), poortTekst);
+ok('de oefeningen staan er nog gewoon — doen mag',
+  await p2.locator('[data-kracht-oefening]').count() === 4);
+await p2.close();
+
 ok('geen JS-fout', errors.length === 0, errors.join(' | '));
 await b.close();
 console.log(`\n${'█'.repeat(52)}\n  ${pass} geslaagd, ${fail} mislukt\n${'█'.repeat(52)}`);
