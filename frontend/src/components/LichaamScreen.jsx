@@ -3,6 +3,8 @@ import SubTabs from './SubTabs';
 import { computeHeadCoach, computeNextSession } from './CoachAdvice';
 import { USER, MEDS, SUPPLEMENTS, PRN_MEDS } from '../config';
 import { coachPlan } from '../coachPlan';
+import { formatTime } from '../raceGoals';
+import { planWeek } from '../science2move';
 import {
   PROGRAMS, PROGRAM_ORDER, PROGRAM_SIDE, estimatedMinutes,
   blockPosition, phaseTarget, adjustedPhase, BLOCK_WEEKS,
@@ -945,6 +947,13 @@ export default function LichaamScreen({ log, logs, currentDate, setDate, saveFie
   // nog eens los aflezen gaf op een rustdag een andere tekst dan elders.
   const nextRun = nextSession.run || nextSession.previewRun || null;
 
+  // Wat zij gaat doen komt uit haar Science2Move-schema, niet uit het
+  // adaptieve model hierboven. Dat model blijft bestaan voor de poort en
+  // de weekrij, maar het voorstel zelf heeft één bron.
+  const s2mWeek = useMemo(() => planWeek({ currentDate, dagen: 14 }), [currentDate]);
+  const volgendeUitPlan = useMemo(
+    () => (s2mWeek?.dagen || []).find(d => d.plan) || null, [s2mWeek]);
+
   const yestDate = (() => { const d = new Date(currentDate); d.setDate(d.getDate()-1); return d.toISOString().slice(0,10); })();
   const yestTrained = logs?.[yestDate]?.run_done || logs?.[yestDate]?.core_done;
   const trainedToday = log?.run_done || log?.core_done;
@@ -1386,60 +1395,40 @@ export default function LichaamScreen({ log, logs, currentDate, setDate, saveFie
           </div>
         )}
 
-        {/* Volgende sessie — adaptief bepaald, niet simpelweg N+1 */}
-        <div className="os-card" style={{ marginBottom: 12 }}>
+        {/* ── Wat je gaat doen staat op Plan ────────────────────
+            Hier stond een eigen "volgende sessie", door de app zelf
+            bedacht. Die week af van het Science2Move-schema op Plan:
+            twee schermen, twee voorstellen, en zij moest raden welke
+            telde. Dat is precies de losse koppeling waar zij over viel.
+            Het trainingsvoorstel staat nu op één plek; dit kaartje
+            wijst ernaar en verzint niets eigens. */}
+        <div className="os-card" style={{ marginBottom: 12 }} data-lijn-naar-plan>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-            <div style={{ fontSize: 26 }}>{nextSession.state === 'SWAP' ? '🔀' : '🏃'}</div>
+            <div style={{ fontSize: 26 }}>📋</div>
             <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 11, color: 'var(--ghost)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
-                {/* Nooit meer een sessienummer: dat suggereerde een volgorde
-                    die er niet meer is. Wat er staat is wat de sessie dóét. */}
-                {nextSession.state === 'SWAP' ? 'Vandaag — wissel sport'
-                  : `Volgende sessie${nextSession.purposeLabel ? ` — ${nextSession.purposeLabel}` : ''}`}
+              <div style={{ fontSize: 11, color: 'var(--ghost)', fontWeight: 700,
+                textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
+                Je volgende training
               </div>
-              {nextSession.race && (
-                <div style={{ fontSize: 11, color: 'var(--sage)', fontWeight: 700,
-                  marginBottom: 4 }}>
-                  richting {nextSession.race.distanceKm} km · {nextSession.race.targetMinutes}:00
-                  {nextSession.race.daysOut != null ? ` · nog ${nextSession.race.daysOut} dagen` : ''}
-                </div>
-              )}
-              {nextSession.run ? (
+              {volgendeUitPlan ? (
                 <>
-                  <div style={{ fontFamily: 'var(--font-serif)', fontSize: 18, fontWeight: 700, marginBottom: 4 }}>
-                    {nextSession.run.description}
+                  <div style={{ fontFamily: 'var(--font-serif)', fontSize: 18,
+                    fontWeight: 700, marginBottom: 4 }} data-plan-titel>
+                    {volgendeUitPlan.plan.titel || volgendeUitPlan.plan.soort}
                   </div>
-                  <div style={{ fontSize: 13, color: 'var(--sub)', lineHeight: 1.4 }}>
-                    {nextSession.run.goal}
+                  <div style={{ fontSize: 13, color: 'var(--sub)' }}>
+                    {volgendeUitPlan.isVandaag ? 'vandaag' : volgendeUitPlan.dagnaam}
+                    {' · '}{volgendeUitPlan.datum}
                   </div>
-                  {nextSession.run.tempo && (
-                    <div style={{ fontSize: 12.5, color: 'var(--text)', marginTop: 5,
-                      fontWeight: 600 }}>
-                      {nextSession.run.tempo}
-                    </div>
-                  )}
-                  <div style={{ fontSize: 12, color: 'var(--ghost)', marginTop: 4 }}>
-                    {nextSession.run.duration} min
-                    {nextSession.run.km_estimate ? ` · ${nextSession.run.km_estimate}` : ''}
-                    {' · '}{nextSession.run.hrZone}
-                  </div>
-                  {(nextSession.run.hrDetail || nextSession.run.hrTip) && (
-                    <div style={{ fontSize: 11, color: 'var(--ghost)', marginTop: 4,
-                      lineHeight: 1.45 }}>
-                      {nextSession.run.hrDetail || nextSession.run.hrTip}
-                      {nextSession.run.hrWhy && (
-                        <div style={{ marginTop: 3 }}>{nextSession.run.hrWhy}</div>
-                      )}
-                    </div>
-                  )}
                 </>
               ) : (
-                <div style={{ fontSize: 14, fontWeight: 600, lineHeight: 1.5 }}>
-                  Wandel 20–30 min rustig of zwem — geen hardlopen vandaag.
+                <div style={{ fontSize: 13, color: 'var(--sub)', lineHeight: 1.45 }}
+                  data-plan-leeg>
+                  {s2mWeek?.rand || 'Geen Science2Move-training in de komende week.'}
                 </div>
               )}
-              <div style={{ fontSize: 12, color: 'var(--sage)', marginTop: 6, fontWeight: 600, lineHeight: 1.4 }}>
-                {nextSession.note}
+              <div style={{ fontSize: 12, color: 'var(--ghost)', marginTop: 6 }}>
+                Het hele schema, met de oefeningen erbij, staat op <strong>Plan</strong>.
               </div>
             </div>
           </div>

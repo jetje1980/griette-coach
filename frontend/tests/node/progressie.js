@@ -28,7 +28,7 @@ import { allRaceForecasts, upcomingRaces as forecastRaces } from '../../src/fore
 import { upcomingRaces as dashboardRaces } from '../../src/raceGoals.js';
 import { raceExpectation } from '../../src/progressExpectation.js';
 import { saveRaceGoal } from '../../src/raceGoalModel.js';
-import { raceReadiness } from '../../src/raceGoals.js';
+import { raceReadiness, formatTime } from '../../src/raceGoals.js';
 
 let pass = 0, fail = 0;
 const ok = (n, c, e = '') => {
@@ -167,6 +167,27 @@ S('4 · Ook de racekaart op Progressie zegt hetzelfde');
   ok('het tempoverschil komt uit diezelfde voorspelling, niet uit het sessietempo',
     Math.abs(r.paceGapSec - Math.round((e.mid.pace - 7.0) * 60)) <= 1,
     `${r.paceGapSec} vs ${Math.round((e.mid.pace - 7.0) * 60)}`);
+}
+
+// ── De doeltijd moet een tijd zijn, geen getal met :00 erachter ──
+//
+// Op Lijn stond "richting 21.1 km · 137:15:00". Daar werd de doeltijd in
+// minuten opgemaakt als `${minuten}:00`. Dat viel niet op zolang de
+// doeltijd een rond aantal minuten was — 150 werd "150:00" — maar zodra
+// de halve op 6:30/km kwam te staan (8229 seconden, 137,15 minuten)
+// stond er onzin op het scherm. Eén opmaak, één plek.
+{
+  const g = (min, verwacht) => ok(
+    `${min} minuten wordt ${verwacht}`,
+    formatTime(min) === verwacht,
+    `kreeg "${formatTime(min)}"`);
+
+  g(137.15, '2:17:09');     // de halve op 6:30/km
+  g(150, '2:30:00');        // wat er eerst stond
+  g(35, '35:00');           // onder het uur: geen uurdeel
+  g(32.5, '32:30');
+  ok('niets in, niets uit', formatTime(null) === null,
+    `kreeg "${formatTime(null)}" in plaats van null`);
 }
 
 console.log(`\n${'█'.repeat(52)}\n  ${pass} geslaagd, ${fail} mislukt\n${'█'.repeat(52)}`);
