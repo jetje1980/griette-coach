@@ -9,7 +9,7 @@
 // browser, en zodra er iets misgaat — geen netwerk, een externe link, een
 // terugkeer uit een andere app — sta je buiten de app in plaats van erin.
 //
-// Met een manifest (scope /griette-coach/) en deze worker wordt het een
+// Met een manifest en deze worker wordt het een
 // geïnstalleerde app met een eigen venster. Dat is geen cosmetica: het is
 // het verschil tussen "de app sluit soms zomaar" en "de app blijft open".
 //
@@ -28,7 +28,9 @@
 // ─────────────────────────────────────────────────────────────────
 
 const VERSIE = 'gc-v1';
-const SCOPE = '/griette-coach/';
+// Afgeleid van waar de worker zelf staat, niet hard ingetypt: zo
+// klopt hij op /griette-coach/ en op de wortel.
+const SCOPE = new URL('./', self.location).pathname;
 const SCHIL = [SCOPE, `${SCOPE}index.html`, `${SCOPE}manifest.webmanifest`];
 
 self.addEventListener('install', (e) => {
