@@ -317,6 +317,61 @@ console.log('\n── 8 · De overige signalen ──');
   localStorage.removeItem('gc_workouts');
 }
 
+// ── Het voorbehoud bij verschillende trainingsduur ──────────────
+//
+// Dit ging op haar scherm echt mis. In het oudere venster stonden
+// rondjes van twintig tot dertig minuten, in het recente lopen van drie
+// kwartier tot een uur. Bij hetzelfde tempo heeft een langere training
+// een hogere gemiddelde hartslag — hartslagdrift, geen conditieverlies.
+// Het scherm zei "verslechterende trend" en zweeg over de reden dat de
+// trainingen zelf veranderd waren. Het oordeel mag blijven staan; wat
+// erbij hoort is wat de lezer nodig heeft om het te wegen.
+{
+  const EIND3 = '2026-12-16';
+  const w = [];
+  // Toen: korte rondjes van 20 minuten, 2 km, tempo 10:00/km.
+  for (let i = 0; i < 6; i++) {
+    w.push({ id: `k${i}`, date: addDays('2026-10-17', i * 3), activityType: 'run',
+      distance: 2, duration: 20, averageHR: 140 });
+  }
+  // Nu: hetzelfde tempo, maar een uur lang.
+  for (let i = 0; i < 6; i++) {
+    w.push({ id: `l${i}`, date: addDays('2026-11-19', i * 3), activityType: 'run',
+      distance: 6, duration: 60, averageHR: 150 });
+  }
+  localStorage.setItem('gc_workouts', JSON.stringify(w));
+
+  const hb = hartslagBijTempo({ logs: {}, currentDate: EIND3, dagen: 28 });
+  ok('bij verschillende trainingsduur staat er een voorbehoud',
+    typeof hb.voorbehoud === 'string' && /langer/.test(hb.voorbehoud),
+    `kreeg ${JSON.stringify(hb.voorbehoud)} bij ${hb.duurToen} → ${hb.duurNu} min`);
+  ok('en het noemt beide duren', /20/.test(hb.voorbehoud || '')
+    && /60/.test(hb.voorbehoud || ''), `"${hb.voorbehoud}"`);
+  ok('het oordeel zelf verandert er niet door',
+    hb.staat === STAAT.MOGELIJK_VERMOEID,
+    `kreeg "${hb.staat}" — het voorbehoud mag de meting niet wegpoetsen`);
+
+  // Even lange trainingen: dan hoort er geen voorbehoud te staan, want
+  // dan is er niets om voor te waarschuwen.
+  const gelijk = [];
+  for (let i = 0; i < 6; i++) {
+    gelijk.push({ id: `g${i}`, date: addDays('2026-10-17', i * 3), activityType: 'run',
+      distance: 4, duration: 40, averageHR: 140 });
+  }
+  for (let i = 0; i < 6; i++) {
+    gelijk.push({ id: `h${i}`, date: addDays('2026-11-19', i * 3), activityType: 'run',
+      distance: 4, duration: 40, averageHR: 150 });
+  }
+  localStorage.setItem('gc_workouts', JSON.stringify(gelijk));
+  const hb2 = hartslagBijTempo({ logs: {}, currentDate: EIND3, dagen: 28 });
+  ok('bij even lange trainingen staat er geen voorbehoud',
+    hb2.voorbehoud === undefined,
+    `kreeg "${hb2.voorbehoud}" terwijl beide vensters ${hb2.duurToen} en `
+    + `${hb2.duurNu} min zijn`);
+
+  localStorage.removeItem('gc_workouts');
+}
+
 console.log(`\n${'█'.repeat(54)}`);
 console.log(`  ${pass} geslaagd, ${fail} mislukt`);
 console.log('█'.repeat(54));

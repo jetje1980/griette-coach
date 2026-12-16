@@ -245,7 +245,44 @@ export function hartslagBijTempo({ logs = {}, currentDate = todayLocal(),
     minVerschil: MIN_VERSCHIL.hr, omlaagIsBeter: true });
   return { ...r, band, bandBreedte: BAND_BREEDTE, dagen,
     tempoNu: mediaan(nu.map(x => x.tempo)),
-    tempoToen: mediaan(toen.map(x => x.tempo)) };
+    tempoToen: mediaan(toen.map(x => x.tempo)),
+    ...duurVoorbehoud(nu, toen) };
+}
+
+// ── Het voorbehoud dat erbij hoort ──────────────────────────────
+//
+// Hartslag bij hetzelfde tempo is pas een eerlijke vergelijking als de
+// trainingen even lang zijn. Een loop van een uur heeft bij exact
+// hetzelfde tempo een hogere gemiddelde hartslag dan een rondje van
+// twintig minuten — dat is hartslagdrift, geen conditieverlies.
+//
+// Dit werd een echt probleem zodra gc_workouts werd meegelezen: in het
+// ene venster stonden rondjes van twintig tot dertig minuten, in het
+// andere lopen van drie kwartier tot een uur. Het scherm zei
+// "verslechterende trend" en zweeg over de reden dat de trainingen zelf
+// veranderd waren. Dat is de app die meer beweert dan hij weet.
+//
+// Het oordeel verandert hier niet door — de meting is de meting. Wat
+// erbij komt is wat de lezer nodig heeft om hem te wegen.
+const VOORBEHOUD_RATIO = 1.3;   // dertig procent verschil in duur
+
+function duurVoorbehoud(nu, toen) {
+  const dNu = mediaan(nu.map(x => x.min).filter(v => v > 0));
+  const dToen = mediaan(toen.map(x => x.min).filter(v => v > 0));
+  if (!(dNu > 0) || !(dToen > 0)) return { duurNu: null, duurToen: null };
+
+  const ratio = dNu > dToen ? dNu / dToen : dToen / dNu;
+  if (ratio < VOORBEHOUD_RATIO) {
+    return { duurNu: Math.round(dNu), duurToen: Math.round(dToen) };
+  }
+  const langer = dNu > dToen;
+  return {
+    duurNu: Math.round(dNu), duurToen: Math.round(dToen),
+    voorbehoud: `Je trainingen duren nu ${langer ? 'langer' : 'korter'} dan toen `
+      + `(${Math.round(dToen)} → ${Math.round(dNu)} min). Een langere training `
+      + 'heeft bij hetzelfde tempo een hogere gemiddelde hartslag, dus een deel '
+      + `van dit verschil komt daarvandaan en niet uit je conditie.`,
+  };
 }
 
 // ── Tempo bij vergelijkbare hartslag ────────────────────────────
@@ -272,7 +309,10 @@ export function tempoBijHartslag({ logs = {}, currentDate = todayLocal(),
 
   const r = vergelijk({ nu: nu.map(x => x.tempo), toen: toen.map(x => x.tempo),
     minVerschil: MIN_VERSCHIL.tempo, omlaagIsBeter: true });
-  return { ...r, band, bandBpm, dagen };
+  // Hetzelfde voorbehoud als hierboven, om dezelfde reden: bij een
+  // langere training zakt het gemiddelde tempo ook zonder dat er iets
+  // met haar conditie aan de hand is.
+  return { ...r, band, bandBpm, dagen, ...duurVoorbehoud(nu, toen) };
 }
 
 // ── Een eenvoudig veld over twee vensters ───────────────────────
