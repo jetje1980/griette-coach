@@ -36,6 +36,7 @@ import { todayLocal, addDays, daysBetween, NL_DAYS_SHORT, dayOfWeek } from './da
 export const PLAN_KEY = 'gc_s2m_plan';
 export const DETAIL_KEY = 'gc_s2m_details';
 export const TEKST_KEY = 'gc_s2m_teksten';
+export const START_KEY = 'gc_s2m_start';
 
 // De ankers van het plan. Die staan hier los van haar eigen zones, en
 // dat is met opzet: het plan rekent met drempelhartslag 148, haar
@@ -52,9 +53,72 @@ const lees = (key) => {
   } catch { return null; }
 };
 
-export function loadPlan() { return lees(PLAN_KEY); }
-export function loadDetails() { return lees(DETAIL_KEY); }
+// ── Het blok verschuiven zonder het plan te veranderen ──────────
+//
+// Zij heeft haar halvemarathonblok uitgesteld. Het stond op maandag
+// 14 december en begint nu op donderdag 17 december.
+//
+// De voor de hand liggende ingreep is de datums in gc_s2m_plan drie
+// dagen opschuiven. Dat mag hier niet. Dat bestand draagt zijn eigen
+// waarschuwing — "onveranderlijk origineel - niet aanpassen;
+// aanpassingen horen in de uitvoeringsplanning" — en daar is reden voor:
+// zodra ik de bron herschrijf weet niemand meer wat Science2Move
+// oorspronkelijk voorschreef, en een tweede uitstel zou rekenen op een
+// al verschoven basis. Fouten stapelen dan op zonder spoor.
+//
+// Dus staat de verschuiving apart, als één datum in gc_s2m_start, en
+// wordt hij pas bij het lezen toegepast. Het origineel blijft het
+// origineel, de app ziet alleen de verschoven versie, en nog een keer
+// uitstellen is één datum veranderen.
+//
+// Het is een verschuiving in hele dagen en niet in weken, dus het
+// weekritme kantelt mee: wat op maandag stond staat nu op donderdag, en
+// de lange duurloop van zaterdag valt voortaan op dinsdag. Dat is haar
+// keuze geweest, met dat gevolg erbij genoemd. De volgorde van de
+// sessies en de rustdagen ertussen blijven precies zoals Science2Move ze
+// bedoeld heeft; alleen de weekdag waarop ze vallen verandert.
+export function verschuiving(plan = null) {
+  const start = lees(START_KEY)?.start;
+  const van = (plan || lees(PLAN_KEY))?.bronperiode?.van;
+  if (!start || !van) return 0;
+  const n = daysBetween(van, start);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function schuifPlan(p) {
+  const n = verschuiving(p);
+  if (!n || !p) return p;
+  return {
+    ...p,
+    verschovenDagen: n,
+    origineleBronperiode: p.bronperiode || null,
+    bronperiode: p.bronperiode
+      ? { van: addDays(p.bronperiode.van, n), tot: addDays(p.bronperiode.tot, n) }
+      : p.bronperiode,
+    items: (p.items || []).map(it => ({
+      ...it, datum: addDays(it.datum, n), origineleDatum: it.datum,
+    })),
+  };
+}
+
+// De uitgewerkte intervalstappen hangen aan een datum, dus die schuiven
+// mee. De hele map wordt opnieuw opgebouwd en niet sleutel voor sleutel
+// verzet: bij drie dagen opschuiven wordt 16 december 19 december, en
+// 19 december bestond al. Eén voor één verzetten zou de ene over de
+// andere heen schrijven.
+function schuifDetails(d, n) {
+  if (!n || !d?.workouts) return d;
+  const workouts = {};
+  for (const [datum, w] of Object.entries(d.workouts)) {
+    workouts[addDays(datum, n)] = w;
+  }
+  return { ...d, workouts };
+}
+
+export function loadPlan() { return schuifPlan(lees(PLAN_KEY)); }
+export function loadDetails() { return schuifDetails(lees(DETAIL_KEY), verschuiving()); }
 export function loadTeksten() { return lees(TEKST_KEY); }
+export function loadOrigineelPlan() { return lees(PLAN_KEY); }
 
 // ── Hoe lang en hoe ver, in leesbare vorm ───────────────────────
 //
@@ -152,8 +216,11 @@ export function planWeek({ currentDate = todayLocal(), dagen = 7,
     known: true,
     dagen: rij,
     bronperiode: bron,
-    // Eerlijk over de randen: vóór 14 december dekt het plan niets, en
-    // na 3 april is het uit. Het mag niet stil doorlopen of herhalen.
+    // Eerlijk over de randen: vóór de startdatum dekt het plan niets en
+    // na de einddatum is het uit. Het mag niet stil doorlopen of
+    // herhalen. Beide randen komen uit bronperiode, en die is hierboven
+    // al meeverschoven, dus ze noemen de datums die voor haar gelden en
+    // niet die van het oorspronkelijke blok.
     voorStart,
     naEinde,
     rand: voorStart

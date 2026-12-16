@@ -21,7 +21,9 @@
 
 import './_storage-stub.js';
 import { planOp, planWeek, planVoortgang, minuten, km, tempoPerKm,
-  PLAN_DREMPEL_HR, PLAN_KEY, DETAIL_KEY, TEKST_KEY } from '../../src/science2move.js';
+  verschuiving, loadPlan, loadDetails, loadOrigineelPlan,
+  PLAN_DREMPEL_HR, PLAN_KEY, DETAIL_KEY, TEKST_KEY,
+  START_KEY } from '../../src/science2move.js';
 
 let pass = 0, fail = 0;
 const ok = (n, c, e = '') => {
@@ -221,6 +223,114 @@ ok(`het plan rekent met ${PLAN_DREMPEL_HR}`, PLAN_DREMPEL_HR === 148,
 // getallen gelijktrekken, dan verandert er stil iets in haar training.
 ok('en dat is niet haar CPET-VT2 van 156', PLAN_DREMPEL_HR !== 156);
 ok('en niet de werkdrempel van ongeveer 158', PLAN_DREMPEL_HR !== 158);
+
+// ─────────────────────────────────────────────────────────────────
+S('6 · Het blok uitstellen zonder het plan te herschrijven');
+
+// Zij stelde haar halvemarathonblok uit: het stond op maandag 14
+// december en begint op donderdag 17 december. Het plan zelf mag daar
+// niet voor herschreven worden — dat draagt het label "onveranderlijk
+// origineel". De verschuiving staat apart en wordt bij het lezen
+// toegepast.
+//
+// De twee dingen die hier echt fout kunnen gaan, en daarom allebei een
+// eigen controle krijgen: een tweede uitstel dat op een al verschoven
+// basis rekent, en details die bij het opschuiven over elkaar heen
+// vallen.
+
+const DETAILS_TWEE = {
+  workouts: {
+    '2026-12-14': { anker: 'hartslag', drempel_hr: 148, structuur: ['eerste'] },
+    '2026-12-16': { anker: 'tempo', drempel_tempo_ms: 2.68224, structuur: ['tweede'] },
+    '2026-12-19': { anker: 'hartslag', drempel_hr: 148, structuur: ['derde'] },
+  },
+};
+const zetMetStart = (start) => globalThis.__testStorage.reset({
+  [PLAN_KEY]: JSON.stringify(PLAN),
+  [DETAIL_KEY]: JSON.stringify(DETAILS_TWEE),
+  [TEKST_KEY]: JSON.stringify(TEKSTEN),
+  ...(start ? { [START_KEY]: JSON.stringify({ start }) } : {}),
+});
+
+{
+  zetMetStart(null);
+  ok('zonder startdatum verschuift er niets', verschuiving() === 0,
+    String(verschuiving()));
+  ok('en het plan begint gewoon op 14 december',
+    loadPlan().items[0].datum === '2026-12-14', loadPlan().items[0].datum);
+}
+
+{
+  zetMetStart('2026-12-17');
+  ok('met startdatum 17 december is de verschuiving drie dagen',
+    verschuiving() === 3, String(verschuiving()));
+
+  const p = loadPlan();
+  ok('de eerste sessie staat op donderdag 17 december',
+    p.items[0].datum === '2026-12-17', p.items[0].datum);
+  ok('en 17 december is ook echt een donderdag',
+    new Date('2026-12-17T12:00:00').getDay() === 4);
+  ok('de oorspronkelijke datum blijft op de kaart staan',
+    p.items[0].origineleDatum === '2026-12-14', p.items[0].origineleDatum);
+  ok('de bronperiode schuift mee',
+    p.bronperiode.van === '2026-12-17' && p.bronperiode.tot === '2027-04-06',
+    `${p.bronperiode.van} … ${p.bronperiode.tot}`);
+  ok('en de oorspronkelijke bronperiode is nog te zien',
+    p.origineleBronperiode.van === '2026-12-14', p.origineleBronperiode?.van);
+
+  // Het origineel in de opslag blijft het origineel. Dit is de hele
+  // reden dat de verschuiving apart staat.
+  ok('het opgeslagen plan is niet aangeraakt',
+    loadOrigineelPlan().items[0].datum === '2026-12-14'
+    && loadOrigineelPlan().bronperiode.van === '2026-12-14',
+    loadOrigineelPlan().items[0].datum);
+
+  // De sessie van maandag staat nu op donderdag, met dezelfde inhoud.
+  const do17 = planOp('2026-12-17');
+  ok('op 17 december staat de duurloop van 37 minuten',
+    do17?.titel === 'Duur rustig' && do17?.minuten === 37,
+    `${do17?.titel} · ${do17?.minuten}`);
+  ok('en op 14 december staat niets meer', planOp('2026-12-14') === null);
+}
+
+{
+  // De collisietest. Oud 16 dec wordt nieuw 19 dec, en oud 19 dec
+  // bestond al. Sleutel voor sleutel verzetten zou er één overschrijven.
+  zetMetStart('2026-12-17');
+  const w = loadDetails().workouts;
+  ok('alle drie de uitgewerkte sessies overleven de verschuiving',
+    Object.keys(w).length === 3, Object.keys(w).join(' '));
+  ok('17 december draagt de stappen van de oude 14e',
+    w['2026-12-17']?.structuur?.[0] === 'eerste', JSON.stringify(w['2026-12-17']));
+  ok('19 december draagt die van de oude 16e en niet die van de oude 19e',
+    w['2026-12-19']?.structuur?.[0] === 'tweede', JSON.stringify(w['2026-12-19']));
+  ok('en de oude 19e staat nu op 22 december',
+    w['2026-12-22']?.structuur?.[0] === 'derde', JSON.stringify(w['2026-12-22']));
+  ok('de stappen horen bij de dag waar de sessie nu staat',
+    planOp('2026-12-17')?.stappenBekend === true
+    && planOp('2026-12-14')?.stappenBekend !== true);
+}
+
+{
+  // Nog een keer uitstellen rekent vanaf het origineel en niet vanaf de
+  // vorige verschuiving. Zou dat wel gebeuren, dan zou 21 december
+  // stiekem 24 december worden.
+  zetMetStart('2026-12-21');
+  ok('een tweede uitstel stapelt niet op het eerste',
+    verschuiving() === 7, String(verschuiving()));
+  ok('en de eerste sessie staat dan op 21 december, niet op de 24e',
+    loadPlan().items[0].datum === '2026-12-21', loadPlan().items[0].datum);
+}
+
+{
+  // De week en de randen moeten de datums noemen die voor haar gelden.
+  zetMetStart('2026-12-17');
+  const w = planWeek({ currentDate: '2026-12-15' });
+  ok('vóór de nieuwe startdatum meldt de week dat het nog niet begonnen is',
+    w.voorStart === true && w.dagenTotStart === 2, String(w.dagenTotStart));
+  ok('en de randtekst noemt 17 december en niet 14 december',
+    /2026-12-17/.test(w.rand || '') && !/2026-12-14/.test(w.rand || ''), w.rand);
+}
 
 console.log(`\n${'█'.repeat(54)}\n  ${pass} geslaagd, ${fail} mislukt\n${'█'.repeat(54)}`);
 process.exit(fail ? 1 : 0);
