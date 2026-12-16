@@ -218,14 +218,14 @@ function FoodPrefs() {
       <div className="card-header">
         <div className="card-accent" style={{ background: 'var(--rust)' }} />
         <div className="card-title">🍽️ Voedingsvoorkuren</div>
-        {flash && <span style={{ fontSize: 10, color: 'var(--sage)', fontWeight: 700 }}>✓ opgeslagen</span>}
+        {flash && <span style={{ fontSize: 11, color: 'var(--sage)', fontWeight: 700 }}>✓ opgeslagen</span>}
       </div>
       <div className="card-body">
-        <div style={{ fontSize: 10, color: 'var(--muted)', marginBottom: 12, lineHeight: 1.5 }}>
+        <div style={{ fontSize: 11, color: 'var(--muted)', marginBottom: 12, lineHeight: 1.5 }}>
           Tik aan wat je niet lekker vindt of graag meer wilt. De AI-coach en menu-checks passen zich hierop aan.
         </div>
 
-        <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--alert)', letterSpacing: 1, marginBottom: 7 }}>
+        <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--alert)', letterSpacing: 1, marginBottom: 7 }}>
           🚫 VERMIJDEN / NIET LEKKER
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 16 }}>
@@ -237,7 +237,7 @@ function FoodPrefs() {
           ))}
         </div>
 
-        <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--sage)', letterSpacing: 1, marginBottom: 7 }}>
+        <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--sage)', letterSpacing: 1, marginBottom: 7 }}>
           ✅ GRAAG MEER VAN
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 16 }}>
@@ -249,7 +249,7 @@ function FoodPrefs() {
           ))}
         </div>
 
-        <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)', letterSpacing: 1, marginBottom: 6 }}>
+        <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)', letterSpacing: 1, marginBottom: 6 }}>
           📝 EXTRA OPMERKINGEN
         </div>
         <textarea
@@ -453,7 +453,7 @@ export default function Settings({ onClose }) {
             >
               Toon welkomstscherm opnieuw
             </button>
-            <div style={{ fontSize: 10, color: 'var(--muted)', textAlign: 'center' }}>
+            <div style={{ fontSize: 11, color: 'var(--muted)', textAlign: 'center' }}>
               Versie 2.0 · feature/coach-app
             </div>
           </div>
@@ -555,7 +555,7 @@ function RunReleaseSettings() {
           <div style={{ fontSize: 11, fontWeight: 700, marginBottom: 3 }}>
             Doorbouwen tot en met
           </div>
-          <div style={{ fontSize: 10.5, color: 'var(--muted)', lineHeight: 1.5,
+          <div style={{ fontSize: 11, color: 'var(--muted)', lineHeight: 1.5,
             marginBottom: 6 }}>
             Tot en met deze dag blijft de coach afstand opbouwen en begint hij niet
             met taperen, ook niet als er een race nadert. Laat het leeg om de coach
@@ -640,7 +640,7 @@ function HeartRateSettings() {
 
         <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end', flexWrap: 'wrap' }}>
           <div>
-            <div style={{ fontSize: 10.5, color: 'var(--ghost)', fontWeight: 700,
+            <div style={{ fontSize: 11, color: 'var(--ghost)', fontWeight: 700,
               textTransform: 'uppercase', letterSpacing: '0.4px' }}>Werkplafond</div>
             <input type="number" min="100" max="200" value={plafond} data-werkplafond
               onChange={e => bewaar(e.target.value)}
@@ -663,7 +663,7 @@ function HeartRateSettings() {
         </div>
 
         {model.easyCeilingVsVt1 > 0 && (
-          <div style={{ fontSize: 10.5, color: 'var(--ghost)', lineHeight: 1.5, marginTop: 6 }}>
+          <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.5, marginTop: 6 }}>
             Zolang het plafond boven de gemeten drempel ligt, blijft een verse
             meting het nuttigste wat je kunt doen: dertig minuten op vlak terrein
             waarbij je net kunt praten geeft een bruikbare schatting van je VT1 nu.

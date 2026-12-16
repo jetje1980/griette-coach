@@ -92,7 +92,7 @@ function Dag({ d, open, onOpen, heeftBib }) {
             {d.dagnaam} {d.datum.slice(8)}
           </div>
           {d.isVandaag && (
-            <div style={{ fontSize: 9, fontWeight: 800, color: 'var(--gold)' }}>
+            <div style={{ fontSize: 10, fontWeight: 800, color: 'var(--gold)' }}>
               vandaag
             </div>
           )}
@@ -103,7 +103,7 @@ function Dag({ d, open, onOpen, heeftBib }) {
               <div style={{ fontSize: 12.5, fontWeight: 800 }}>
                 {p.titel || SOORT[p.soort] || '—'}
               </div>
-              <div style={{ fontSize: 10.5, color: 'var(--sub)' }}>
+              <div style={{ fontSize: 11, color: 'var(--sub)' }}>
                 {[
                   p.minuten ? `${p.minuten} min` : null,
                   p.km ? `${String(p.km).replace('.', ',')} km` : null,
@@ -128,7 +128,7 @@ function Dag({ d, open, onOpen, heeftBib }) {
               structuur die er echt uitziet. */}
           {p.stappenBekend && p.stappen ? (
             <div data-planstappen>
-              <div style={{ fontSize: 9.5, fontWeight: 700, color: 'var(--muted)',
+              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
                 textTransform: 'uppercase', letterSpacing: '0.4px',
                 marginBottom: 4 }}>
                 De sessie, uit het bestand
@@ -136,7 +136,7 @@ function Dag({ d, open, onOpen, heeftBib }) {
               {p.stappen.map((blok, bi) => (
                 <div key={bi} style={{ marginBottom: 5 }}>
                   {blok.herhaal > 1 && (
-                    <div style={{ fontSize: 10.5, fontWeight: 700,
+                    <div style={{ fontSize: 11, fontWeight: 700,
                       color: 'var(--gold)' }}>
                       {blok.herhaal}×
                     </div>
@@ -163,7 +163,7 @@ function Dag({ d, open, onOpen, heeftBib }) {
                 </div>
               ))}
               {p.anker === 'hartslag' && (
-                <div style={{ fontSize: 10, color: 'var(--ghost)', lineHeight: 1.45,
+                <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.45,
                   marginTop: 4 }} data-plananker>
                   De percentages gaan over de drempelhartslag van dít plan
                   ({p.drempelHr || PLAN_DREMPEL_HR}). Dat is een ander getal dan je
@@ -173,14 +173,23 @@ function Dag({ d, open, onOpen, heeftBib }) {
               )}
             </div>
           ) : (
-            <div style={{ fontSize: 11, color: 'var(--rust)', lineHeight: 1.5 }}
-              data-planonbekend>
-              De uitgewerkte stappen van deze training zitten niet in de
-              export. {p.soort === 'Strength'
-                ? 'Voor de krachttrainingen staan er geen oefeningen in het schema.'
-                : 'Drie van de 48 looptrainingen hebben een uitgewerkt bestand; deze niet.'}
-              {' '}Wat hier staat is wat het schema wél zegt: titel, duur en afstand.
-            </div>
+            // ── Niet waarschuwen wat je er net onder zet ────────
+            // Hier stond op een krachtdag "voor de krachttrainingen
+            // staan er geen oefeningen in het schema", pal boven vier
+            // oefeningen. Dat was waar toen het er stond en spreekt
+            // zichzelf tegen sinds de bibliotheek er is. Op een
+            // krachtdag mét oefeningen zegt het blok hieronder zelf al
+            // waar ze vandaan komen; deze regel is dan overbodig.
+            (p.soort !== 'Strength' || !heeftBib) && (
+              <div style={{ fontSize: 11, color: 'var(--rust)', lineHeight: 1.5 }}
+                data-planonbekend>
+                De uitgewerkte stappen van deze training zitten niet in de
+                export. {p.soort === 'Strength'
+                  ? 'Voor de krachttrainingen staan er geen oefeningen in het schema.'
+                  : 'Drie van de 48 looptrainingen hebben een uitgewerkt bestand; deze niet.'}
+                {' '}Wat hier staat is wat het schema wél zegt: titel, duur en afstand.
+              </div>
+            )
           )}
 
           {/* ── De oefeningen van een krachtdag ─────────────────
@@ -208,11 +217,11 @@ function Dag({ d, open, onOpen, heeftBib }) {
           {p.kracht && !heeftBib && (
             <div style={{ marginTop: 8, paddingTop: 8,
               borderTop: '1px dashed var(--border)' }} data-plankracht={p.kracht.blok}>
-              <div style={{ fontSize: 9.5, fontWeight: 700, color: 'var(--muted)',
+              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
                 textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 2 }}>
                 Blok {p.kracht.blok} · {p.kracht.titel}
               </div>
-              <div style={{ fontSize: 10, color: 'var(--rust)', lineHeight: 1.45,
+              <div style={{ fontSize: 11, color: 'var(--rust)', lineHeight: 1.45,
                 marginBottom: 6 }} data-plankracht-herkomst>
                 Uit je eigen oefeningen bij Cathelijne, niet uit Science2Move.
                 Kies er een paar die passen; alles hoeft niet.
@@ -225,12 +234,12 @@ function Dag({ d, open, onOpen, heeftBib }) {
                     <span style={{ color: 'var(--gold)' }}> — begin met {o.start}</span>
                   )}
                   {o.historisch && (
-                    <div style={{ fontSize: 10, color: 'var(--sub)' }}>
+                    <div style={{ fontSize: 11, color: 'var(--sub)' }}>
                       Vroeger: {o.historisch}
                     </div>
                   )}
                   {o.let_op && (
-                    <div style={{ fontSize: 10, color: 'var(--ghost)' }}>
+                    <div style={{ fontSize: 11, color: 'var(--ghost)' }}>
                       {o.let_op}
                     </div>
                   )}
@@ -239,13 +248,13 @@ function Dag({ d, open, onOpen, heeftBib }) {
               {p.kracht.regels.length > 0 && (
                 <div style={{ marginTop: 6, paddingTop: 6,
                   borderTop: '1px dotted var(--border)' }} data-plankracht-regels>
-                  <div style={{ fontSize: 9.5, fontWeight: 700, color: 'var(--muted)',
+                  <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
                     textTransform: 'uppercase', letterSpacing: '0.4px',
                     marginBottom: 3 }}>
                     Zoals Cathelijne het je leerde
                   </div>
                   {p.kracht.regels.map((r, i) => (
-                    <div key={i} style={{ fontSize: 10.5, lineHeight: 1.45,
+                    <div key={i} style={{ fontSize: 11, lineHeight: 1.45,
                       color: 'var(--sub)' }}>
                       · {r.regel}
                     </div>
@@ -265,7 +274,7 @@ function Dag({ d, open, onOpen, heeftBib }) {
           {p.toelichting && (
             <div style={{ marginTop: 8, paddingTop: 8,
               borderTop: '1px dashed var(--border)' }}>
-              <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.5 }}
+              <div style={{ fontSize: 11, color: 'var(--sub)', lineHeight: 1.5 }}
                 data-plantoelichting>
                 {uitlegOpen || p.toelichting.length <= 180
                   ? p.toelichting
@@ -274,14 +283,14 @@ function Dag({ d, open, onOpen, heeftBib }) {
               {p.toelichting.length > 180 && (
                 <button type="button" data-plantoelichting-meer
                   onClick={(e) => { e.stopPropagation(); setUitlegOpen(v => !v); }}
-                  style={{ marginTop: 4, fontSize: 10, fontWeight: 700,
+                  style={{ marginTop: 4, fontSize: 11, fontWeight: 700,
                     color: 'var(--sage)', background: 'none', border: 'none',
                     padding: 0, cursor: 'pointer' }}>
                   {uitlegOpen ? 'minder' : 'lees de hele uitleg'}
                 </button>
               )}
               {p.toelichtingCoach && (
-                <div style={{ fontSize: 10.5, color: 'var(--ink)', lineHeight: 1.5,
+                <div style={{ fontSize: 11, color: 'var(--ink)', lineHeight: 1.5,
                   marginTop: 6 }} data-plantoelichting-coach>
                   <strong>Van je coach:</strong> {p.toelichtingCoach}
                 </div>
@@ -333,7 +342,7 @@ export default function PlanScherm({ currentDate = todayLocal(), children }) {
             {week.rand}
           </div>
         )}
-        <div style={{ fontSize: 10, color: 'var(--ghost)', lineHeight: 1.45,
+        <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.45,
           marginTop: 6 }}>
           Dit is het schema zoals het er staat. De app past het niet aan — hij
           houdt bij hoe je erop reageert en meldt het als de lijn over langere

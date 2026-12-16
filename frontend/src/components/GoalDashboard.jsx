@@ -26,7 +26,7 @@ const TONE = {
 function Chip({ children, tone = 'neutral', title }) {
   return (
     <span title={title} style={{
-      fontSize: 10, fontWeight: 700, letterSpacing: '0.3px',
+      fontSize: 11, fontWeight: 700, letterSpacing: '0.3px',
       color: TONE[tone], border: `1px solid ${TONE[tone]}`,
       borderRadius: 99, padding: '1.5px 7px', whiteSpace: 'nowrap',
     }}>{children}</span>
@@ -83,7 +83,7 @@ function GoalRow({ a, budget, relations, onChange }) {
           </div>
 
           {a.confidence && (
-            <div style={{ fontSize: 10.5, color: 'var(--ghost)', marginBottom: 10 }}>
+            <div style={{ fontSize: 11, color: 'var(--ghost)', marginBottom: 10 }}>
               Zekerheid van de meting: <strong>{a.confidence}</strong>
               {a.baseline?.note ? ` — ${a.baseline.note}` : ''}
             </div>
@@ -95,7 +95,7 @@ function GoalRow({ a, budget, relations, onChange }) {
                 ['HOUD VAST', guidance.maintain, 'var(--ghost)'],
                 ['NIET FORCEREN', guidance.dontPush, 'var(--rust)']].map(([k, v, c]) => (
                 <div key={k} style={{ display: 'flex', gap: 8, alignItems: 'baseline' }}>
-                  <span style={{ fontSize: 9, fontWeight: 800, color: c, letterSpacing: '0.4px',
+                  <span style={{ fontSize: 10, fontWeight: 800, color: c, letterSpacing: '0.4px',
                     minWidth: 74, flex: 'none' }}>{k}</span>
                   <span style={{ fontSize: 12, color: 'var(--sub)', lineHeight: 1.5 }}>{v}</span>
                 </div>
@@ -106,7 +106,7 @@ function GoalRow({ a, budget, relations, onChange }) {
           {ms && (
             <div style={{ background: 'var(--card)', border: '1px dashed var(--border)',
               borderRadius: 8, padding: '8px 10px', marginBottom: 10 }}>
-              <div style={{ fontSize: 9.5, fontWeight: 800, color: 'var(--ghost)',
+              <div style={{ fontSize: 10, fontWeight: 800, color: 'var(--ghost)',
                 letterSpacing: '0.4px', marginBottom: 3 }}>
                 TUSSENSTAP VAN DE COACH — GEEN WIJZIGING VAN JE DOEL
               </div>
@@ -205,7 +205,7 @@ export default function GoalDashboard({ logs = {}, currentDate = todayLocal() })
     <div>
       {/* Wat de coach vandaag als beperkende factor ziet */}
       <div className="os-card" style={{ marginBottom: 12, borderLeft: '4px solid var(--sage)' }}>
-        <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
+        <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)',
           textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
           Wat je doelen op dit moment tegenhoudt
         </div>

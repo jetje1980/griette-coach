@@ -55,18 +55,18 @@ function Tegel({ label, waarde, eenheid, richting, kleur = 'var(--sage)', test }
       <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
         <span style={{ width: 3, height: 10, borderRadius: 2, background: kleur,
           flexShrink: 0 }} />
-        <span style={{ fontSize: 9, color: 'var(--ghost)', fontWeight: 700,
+        <span style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700,
           textTransform: 'uppercase', letterSpacing: '0.4px' }}>{label}</span>
       </div>
       <div style={{ fontSize: 19, fontWeight: 800, fontFamily: 'var(--font-serif)',
         lineHeight: 1.15, marginTop: 1 }}>
         {waarde ?? '—'}
         {waarde != null && eenheid
-          ? <span style={{ fontSize: 10, fontWeight: 600, color: 'var(--ghost)' }}>
+          ? <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--ghost)' }}>
             {' '}{eenheid}</span>
           : null}
       </div>
-      <div style={{ fontSize: 9.5, color: 'var(--sub)', lineHeight: 1.35,
+      <div style={{ fontSize: 10, color: 'var(--sub)', lineHeight: 1.35,
         minHeight: 13 }}>{richting || ''}</div>
     </div>
   );
@@ -319,7 +319,7 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
                   alt="Jouw streefbeeld"
                   style={{ width: '100%', borderRadius: 8, display: 'block',
                     border: `2px solid ${doelfotoBeeld ? 'var(--gold)' : 'var(--border)'}` }} />
-                <div style={{ fontSize: 9, color: 'var(--ghost)', marginTop: 2 }}>
+                <div style={{ fontSize: 10, color: 'var(--ghost)', marginTop: 2 }}>
                   {doelfotoBeeld ? 'jouw koelkastfoto' : 'nieuwste foto'}
                 </div>
                 {fotoPaar?.nieuw && (
@@ -331,7 +331,7 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
                       setFotoTick(t => t + 1);
                     }}
                     style={{ background: 'none', border: 'none', padding: 0,
-                      marginTop: 2, color: 'var(--sage)', fontSize: 9.5,
+                      marginTop: 2, color: 'var(--sage)', fontSize: 10,
                       fontWeight: 700, cursor: 'pointer', textAlign: 'left' }}>
                     {doelfotoBeeld ? 'losmaken' : 'deze vastzetten'}
                   </button>
@@ -346,14 +346,14 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
                     borderBottom: '1px dashed var(--border)' }}>
                   <div style={{ fontSize: 13, fontWeight: 800 }}>{r.doel}</div>
                   {r.nu && (
-                    <div style={{ fontSize: 10.5, color: 'var(--sub)' }}>
+                    <div style={{ fontSize: 11, color: 'var(--sub)' }}>
                       nu: {r.nu}{r.onderweg ? ` · ${r.onderweg}` : ''}
                     </div>
                   )}
                   {!r.nu && r.onderweg && (
-                    <div style={{ fontSize: 10.5, color: 'var(--sub)' }}>{r.onderweg}</div>
+                    <div style={{ fontSize: 11, color: 'var(--sub)' }}>{r.onderweg}</div>
                   )}
-                  <div style={{ fontSize: 10, color: 'var(--ghost)', lineHeight: 1.45,
+                  <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.45,
                     marginTop: 2 }}>{r.wat}</div>
                 </div>
               ))}
@@ -381,7 +381,7 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
             </div>
           )}
           {maand.kop && (
-            <div style={{ fontSize: 10.5, color: 'var(--ghost)', lineHeight: 1.45,
+            <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.45,
               marginTop: 2 }}>{maand.kop}</div>
           )}
 
@@ -405,7 +405,7 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
                     <div style={{ fontSize: 12 }}>
                       {MIJLSOORT[x.soort]?.icoon} {x.wat}
                     </div>
-                    <div style={{ fontSize: 9.5, color: 'var(--ghost)' }}>
+                    <div style={{ fontSize: 10, color: 'var(--ghost)' }}>
                       {x.datum.slice(8)}-{x.datum.slice(5, 7)}
                       {regel ? ` · ${regel.tekst}` : ''}
                     </div>
@@ -421,10 +421,10 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
               tijd is om te vragen — anders is "als ik erom vraag" in de
               praktijk "nooit meer". */}
           {maand.verouderd ? (
-            <div style={{ fontSize: 10, color: 'var(--rust)', lineHeight: 1.45,
+            <div style={{ fontSize: 11, color: 'var(--rust)', lineHeight: 1.45,
               marginTop: 6 }} data-mijlpalen-oud>{maand.verouderd}</div>
           ) : (
-            <div style={{ fontSize: 9.5, color: 'var(--ghost)', lineHeight: 1.45,
+            <div style={{ fontSize: 10, color: 'var(--ghost)', lineHeight: 1.45,
               marginTop: 6 }} data-mijlpalen-herkomst>
               Uit je Trello-maandkaarten
               {maand.ouderdom != null
@@ -474,7 +474,7 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
             de meting; dit is alleen de vorm, dus geen assen. */}
         {paneel.gewichtLijn.length >= 2 && (
           <div style={{ marginTop: 10 }} data-paneel-lijn={paneel.gewichtLijn.length}>
-            <div style={{ fontSize: 9, color: 'var(--ghost)', fontWeight: 700,
+            <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700,
               textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 2 }}>
               gewicht, laatste veertien dagen
             </div>
@@ -491,24 +491,24 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
           <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
             {fotoPaar.oud && (
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 9, color: 'var(--ghost)', fontWeight: 700,
+                <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700,
                   textTransform: 'uppercase', letterSpacing: '0.4px' }}>toen</div>
                 <img src={fotoUrl(fotoPaar.oud)} alt={`Progressiefoto ${fotoPaar.oud.date}`}
                   style={{ width: '100%', borderRadius: 8, display: 'block',
                     border: '1px solid var(--border)' }} />
-                <div style={{ fontSize: 10, color: 'var(--sub)' }}>{fotoPaar.oud.date}</div>
+                <div style={{ fontSize: 11, color: 'var(--sub)' }}>{fotoPaar.oud.date}</div>
               </div>
             )}
             <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 9, color: 'var(--ghost)', fontWeight: 700,
+              <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700,
                 textTransform: 'uppercase', letterSpacing: '0.4px' }}>nu</div>
               <img src={fotoUrl(fotoPaar.nieuw)} alt={`Progressiefoto ${fotoPaar.nieuw.date}`}
                 style={{ width: '100%', borderRadius: 8, display: 'block',
                   border: '1px solid var(--border)' }} />
-              <div style={{ fontSize: 10, color: 'var(--sub)' }}>{fotoPaar.nieuw.date}</div>
+              <div style={{ fontSize: 11, color: 'var(--sub)' }}>{fotoPaar.nieuw.date}</div>
             </div>
           </div>
-          <div style={{ fontSize: 10.5, color: 'var(--ghost)', lineHeight: 1.45,
+          <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.45,
             marginTop: 6 }}>
             {fotoPaar.oud
               ? `${daysBetween(fotoPaar.oud.date, fotoPaar.nieuw.date)} dagen ertussen, `
@@ -587,7 +587,7 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
               {uitdaging.vandaag ? 'vandaag gedaan' : 'vandaag nog niet'}
             </div>
           </div>
-          <div style={{ fontSize: 10.5, color: 'var(--ghost)', marginTop: 3 }}>
+          <div style={{ fontSize: 11, color: 'var(--ghost)', marginTop: 3 }}>
             {uitdaging.gedaan} dagen afgevinkt. Afvinken en de foto van vandaag
             staan onder “75 dagen”.
           </div>
@@ -601,14 +601,14 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
       <Kaart titel="Gewicht" kleur="var(--clay)" test="data-lijn-gewicht">
         <div style={{ display: 'flex', gap: 18, alignItems: 'baseline' }}>
           <div>
-            <div style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 700,
+            <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700,
               textTransform: 'uppercase', letterSpacing: '0.4px' }}>vandaag</div>
             <div style={{ fontSize: 22, fontWeight: 800, fontFamily: 'var(--font-serif)' }}>
               {m.gewichtVandaag != null ? String(m.gewichtVandaag).replace('.', ',') : '—'}
             </div>
           </div>
           <div>
-            <div style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 700,
+            <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700,
               textTransform: 'uppercase', letterSpacing: '0.4px' }}>zeven dagen</div>
             <div style={{ fontSize: 22, fontWeight: 800, fontFamily: 'var(--font-serif)',
               color: 'var(--sage)' }} data-lijn-gem>
@@ -616,7 +616,7 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
             </div>
           </div>
           <div>
-            <div style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 700,
+            <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700,
               textTransform: 'uppercase', letterSpacing: '0.4px' }}>doel</div>
             <div style={{ fontSize: 22, fontWeight: 800, fontFamily: 'var(--font-serif)' }}>
               {String(doel.doelKg).replace('.', ',')}
@@ -656,7 +656,7 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
             data-lijn-doelopslaan style={{ padding: '7px 12px' }}>
             doel aanpassen
           </button>
-          <span style={{ fontSize: 10, color: 'var(--ghost)' }}>
+          <span style={{ fontSize: 11, color: 'var(--ghost)' }}>
             bodem {String(doel.bodemKg).replace('.', ',')} kg
           </span>
         </div>
@@ -667,31 +667,31 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
       <Kaart titel="Kracht en duur" test="data-lijn-opbouw">
         <div style={{ display: 'flex', gap: 22 }}>
           <div>
-            <div style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 700,
+            <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700,
               textTransform: 'uppercase', letterSpacing: '0.4px' }}>kracht per week</div>
             <div style={{ fontSize: 20, fontWeight: 800,
               fontFamily: 'var(--font-serif)' }} data-lijn-kracht>
               {String(m.krachtPerWeek).replace('.', ',')}
             </div>
-            <div style={{ fontSize: 10, color: 'var(--ghost)' }}>
+            <div style={{ fontSize: 11, color: 'var(--ghost)' }}>
               voorwaarde: {doel.krachtPerWeek}
             </div>
           </div>
           <div>
-            <div style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 700,
+            <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700,
               textTransform: 'uppercase', letterSpacing: '0.4px' }}>langste blok</div>
             <div style={{ fontSize: 20, fontWeight: 800,
               fontFamily: 'var(--font-serif)' }} data-lijn-blok>
               {String(m.langsteBlokMin).replace('.', ',')} min
             </div>
-            <div style={{ fontSize: 10, color: 'var(--ghost)' }}>aaneengesloten</div>
+            <div style={{ fontSize: 11, color: 'var(--ghost)' }}>aaneengesloten</div>
           </div>
           <div>
-            <div style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 700,
+            <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700,
               textTransform: 'uppercase', letterSpacing: '0.4px' }}>loopdagen</div>
             <div style={{ fontSize: 20, fontWeight: 800,
               fontFamily: 'var(--font-serif)' }}>{m.runsLaatste7}</div>
-            <div style={{ fontSize: 10, color: 'var(--ghost)' }}>laatste 7 dagen</div>
+            <div style={{ fontSize: 11, color: 'var(--ghost)' }}>laatste 7 dagen</div>
           </div>
         </div>
       </Kaart>
@@ -748,7 +748,7 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
               uitklapper. Waar het op rust en wat het indrukt zonder dat
               haar vorm verandert: dat is precies wat ontbrak toen zij
               hier eerder over viel. */}
-          <div style={{ fontSize: 10, color: 'var(--ghost)', lineHeight: 1.45,
+          <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.45,
             marginTop: 5 }}>
             Meters per minuut gedeeld door je hartslag, over {eff.count} sessies.
             Zand, hitte, slaaptekort en je luteale fase drukken dit getal zonder
@@ -772,7 +772,7 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
               {weging?.available && weging.factors?.length > 0 && (
                 <div style={{ marginBottom: 8, paddingLeft: 9,
                   borderLeft: '2px solid var(--border)' }} data-weging={weging.factors.length}>
-                  <div style={{ fontSize: 9.5, fontWeight: 700, color: 'var(--muted)',
+                  <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
                     textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 3 }}>
                     Wat ik heb meegewogen
                   </div>
@@ -783,7 +783,7 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
                         : f.weight === 'matig' ? 'var(--sub)' : 'var(--ghost)' }}>
                         {f.naam}
                       </span>
-                      <span style={{ fontSize: 9.5, color: 'var(--ghost)', marginLeft: 5,
+                      <span style={{ fontSize: 10, color: 'var(--ghost)', marginLeft: 5,
                         border: '1px solid var(--border)', borderRadius: 99, padding: '0 5px' }}>
                         {f.weightLabel}
                       </span>
@@ -796,7 +796,7 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
               {/* Een analyse zonder handeling laat haar met een getal zitten. */}
               {weging?.available && weging.advice?.length > 0 && (
                 <div style={{ marginBottom: 8 }} data-economie-advies={weging.verdict}>
-                  <div style={{ fontSize: 9.5, fontWeight: 700, color: 'var(--muted)',
+                  <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
                     textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 3 }}>
                     Wat ik je zou adviseren
                   </div>
@@ -813,7 +813,7 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
                   korter, dan is trager lopen de prijs van een dichtere
                   sessie en niet het bewijs van verval. */}
               {weging?.form?.available && (
-                <div style={{ fontSize: 10.5, color: 'var(--ghost)', lineHeight: 1.5,
+                <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.5,
                   marginBottom: 8 }} data-sessievorm>
                   Vorm van de sessies: wandelpauze {String(weging.form.pauseFrom).replace('.', ',')} → {String(weging.form.pauseTo).replace('.', ',')} min ·
                   blok {String(weging.form.blockFrom).replace('.', ',')} → {String(weging.form.blockTo).replace('.', ',')} min ·
@@ -837,7 +837,7 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
             {cyclus.phase && cyclus.phase !== 'onbekend' ? ` · ${cyclus.phase}` : ''}
           </div>
           {cyclus.note && (
-            <div style={{ fontSize: 10.5, color: 'var(--ghost)', lineHeight: 1.45,
+            <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.45,
               marginTop: 3 }}>{cyclus.note}</div>
           )}
         </Kaart>
@@ -859,7 +859,7 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
         <div style={{ fontSize: 11.5, color: 'var(--sub)', marginTop: 3 }}>
           {lijn.mijlpaal.nu} · trap: {lijn.mijlpaal.trap}
         </div>
-        <div style={{ fontSize: 10.5, color: 'var(--ghost)', lineHeight: 1.5,
+        <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.5,
           marginTop: 6 }}>
           Elke capaciteit doorloopt drie trappen: bereiken, vasthouden, verbeteren.
           Vasthouden is een mijlpaal, geen tussenstand — dat is bij jou de moeilijkste.

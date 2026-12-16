@@ -1444,3 +1444,29 @@ textarea {
 
 .os-btn-save.amber { background: var(--gold); }
 
+
+/* ── Vinger- en leesmaat ─────────────────────────────────────────
+   Uit de doorloop op een telefoon van 390 bij 844: geen enkele knop
+   haalde 44 pixels, de maat waarop een vinger betrouwbaar raakt. De
+   kleinste was 14. En op Lijn stonden negentien tekstblokken onder de
+   11 pixels — juist de grijze uitleg onder elk getal, die goed
+   geschreven is en daardoor zonde om zo klein te zetten.
+
+   Dit zet een bodem onder allebei, zonder de bestaande vormgeving aan
+   te raken: knoppen en invoervelden krijgen hun hoogte alleen als die
+   nog niet hoger is, en de kleinste tekst gaat naar 11. Componenten die
+   zelf al een grotere maat zetten houden die. */
+button, [role="button"], summary {
+  min-height: 44px;
+}
+input, textarea, select {
+  min-height: 44px;
+  font-size: max(16px, 1em);   /* onder 16px zoomt iOS bij het tikken in */
+  font-family: inherit;        /* invoervelden stonden in monospace */
+}
+input[type="checkbox"], input[type="radio"] {
+  min-height: 0;
+}
+/* Knoppen die bewust klein zijn — pijltjes, chips in een rij — houden
+   hun breedte maar krijgen wel de hoogte. */
+.os-nav-arrow { min-height: 44px; min-width: 44px; }

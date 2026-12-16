@@ -101,7 +101,7 @@ export default function DagFotos({ date, dayNr, onChanged, uitleg = null }) {
                     border: '1px solid var(--border)' }} />
               ) : (staat ? '✓' : '📷')}
               {DAILY_LABELS[type]}
-              <span style={{ fontWeight: 400, color: 'var(--ghost)', fontSize: 10.5 }}>
+              <span style={{ fontWeight: 400, color: 'var(--ghost)', fontSize: 11 }}>
                 {bezig === type ? 'bezig…' : staat ? '(vervangen)' : '(toevoegen)'}
               </span>
               <input type="file" accept="image/*" disabled={!!bezig}
@@ -111,11 +111,11 @@ export default function DagFotos({ date, dayNr, onChanged, uitleg = null }) {
         })}
       </div>
       {melding && (
-        <div style={{ fontSize: 10.5, color: 'var(--sage)', marginTop: 4 }}
+        <div style={{ fontSize: 11, color: 'var(--sage)', marginTop: 4 }}
           data-dagfoto-melding>{melding}</div>
       )}
       {uitleg && (
-        <div style={{ fontSize: 10, color: 'var(--ghost)', lineHeight: 1.45, marginTop: 3 }}>
+        <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.45, marginTop: 3 }}>
           {uitleg}
         </div>
       )}

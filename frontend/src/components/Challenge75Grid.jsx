@@ -174,7 +174,7 @@ export default function Challenge75Grid({ currentDate = todayLocal(), onChanged 
           {/* Wat de kleuren betekenen. Een raster zonder legenda is een
               puzzel, en dit hoort geen puzzel te zijn. */}
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 7,
-            fontSize: 9.5, color: 'var(--ghost)' }}>
+            fontSize: 10, color: 'var(--ghost)' }}>
             <span><span style={{ ...stip, background: 'var(--sage)' }} /> gedaan</span>
             <span><span style={{ ...stip, background: 'transparent',
               border: '1.5px solid var(--sage)' }} /> herstelversie</span>
@@ -191,7 +191,7 @@ export default function Challenge75Grid({ currentDate = todayLocal(), onChanged 
               <div style={{ fontSize: 12.5, fontWeight: 800 }}>
                 Dag {detail.nr} — {formatNLLong(detail.datum)}
               </div>
-              <div style={{ fontSize: 10.5, color: 'var(--ghost)', marginTop: 1 }}>
+              <div style={{ fontSize: 11, color: 'var(--ghost)', marginTop: 1 }}>
                 {phaseForDay(detail.nr).label}
                 {` · ${detail.fotos} van 2 foto's`}
               </div>
@@ -242,9 +242,9 @@ export default function Challenge75Grid({ currentDate = todayLocal(), onChanged 
           <div style={{ marginTop: 10, paddingTop: 8, borderTop: '1px solid var(--border)' }}>
             {PHASES.map(f => (
               <div key={f.from} style={{ display: 'flex', gap: 7, marginTop: 3 }}>
-                <span style={{ fontSize: 10, color: 'var(--ghost)', minWidth: 42,
+                <span style={{ fontSize: 11, color: 'var(--ghost)', minWidth: 42,
                   fontVariantNumeric: 'tabular-nums' }}>{f.from}–{f.to}</span>
-                <span style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.4 }}>
+                <span style={{ fontSize: 11, color: 'var(--sub)', lineHeight: 1.4 }}>
                   {f.label}
                 </span>
               </div>
@@ -258,7 +258,7 @@ export default function Challenge75Grid({ currentDate = todayLocal(), onChanged 
 
 const stip = { display: 'inline-block', width: 8, height: 8, borderRadius: 3,
   marginRight: 3, verticalAlign: -1 };
-const knopAan = { fontSize: 10.5, padding: '5px 9px', borderRadius: 99, cursor: 'pointer',
+const knopAan = { fontSize: 11, padding: '5px 9px', borderRadius: 99, cursor: 'pointer',
   border: '1px solid var(--sage)', background: 'var(--sage)', color: '#fff', fontWeight: 700 };
-const knopUit = { fontSize: 10.5, padding: '5px 9px', borderRadius: 99, cursor: 'pointer',
+const knopUit = { fontSize: 11, padding: '5px 9px', borderRadius: 99, cursor: 'pointer',
   border: '1px solid var(--border)', background: 'transparent', color: 'var(--sub)' };

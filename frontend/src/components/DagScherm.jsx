@@ -22,6 +22,7 @@
 import React, { useMemo, useState } from 'react';
 import { coachVandaag, WAAROM_OPTIES, REGEL } from '../coachRollen';
 import { groeneDag } from '../groenedag';
+import { dichterbij } from '../dichterbij';
 import { VELDEN, ALLEEN_OPTIES, AFSPRAAK_OPTIES } from '../fase0';
 import { todayLocal } from '../datetime';
 
@@ -29,7 +30,7 @@ function Regel({ label, children, kleur = 'var(--border)' }) {
   return (
     <div style={{ borderLeft: `3px solid ${kleur}`, paddingLeft: 10,
       marginBottom: 14 }}>
-      <div style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 700,
+      <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700,
         textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 3 }}>
         {label}
       </div>
@@ -61,7 +62,7 @@ function Keuze({ opties, waarde, onKies }) {
 }
 
 export default function DagScherm({ logs = {}, currentDate = todayLocal(),
-  saveField }) {
+  saveField, goToTab = null }) {
   const [uitleg, setUitleg] = useState(false);
   const [bezig, setBezig] = useState(null);
 
@@ -69,6 +70,10 @@ export default function DagScherm({ logs = {}, currentDate = todayLocal(),
     [currentDate, logs]);
   const groen = useMemo(() => groeneDag({ currentDate, logs }),
     [currentDate, logs]);
+  const stap = useMemo(() => {
+    try { return dichterbij({ currentDate }); }
+    catch { return { zin: null, actie: null, bewijs: null }; }
+  }, [currentDate]);
   const [gewicht, setGewicht] = useState('');
   const [hr, setHr] = useState('');
 
@@ -122,7 +127,7 @@ export default function DagScherm({ logs = {}, currentDate = todayLocal(),
               <div style={{ fontSize: 11.5, lineHeight: 1.5, marginTop: 4 }}>
                 {a.advies}
               </div>
-              <div style={{ fontSize: 10, color: 'var(--ghost)', lineHeight: 1.45,
+              <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.45,
                 marginTop: 4 }} data-alarm-basis>
                 {a.basis}
               </div>
@@ -142,11 +147,31 @@ export default function DagScherm({ logs = {}, currentDate = todayLocal(),
         border: `1px solid ${groen.groen ? 'var(--sage)' : 'var(--border)'}` }}
       data-groen={groen.groen ? '1' : '0'} data-reeks={groen.reeks}>
         <div style={{ fontSize: 22 }}>{groen.groen ? '✓' : '○'}</div>
+        {/* ── Verlangen in plaats van een teller ────────────────
+            Hier stond "Groene dag. 61 op rij." Dat is een teller: hij
+            beloont gisteren, zegt niets over waar zij heen gaat, en
+            maakt van vandaag een verplichting om de reeks niet te
+            breken. Zij vroeg het andersom — laat mij verlangen naar de
+            zee.
+            Dus staat er nu wat het schema vandaag vraagt, waar dat heen
+            leidt, en wat er al beweegt. De reeks blijft als stippen
+            rechts: zichtbaar, maar niet de kop. Het cumulatieve getal
+            staat één kaart lager in Mijn Ritme en hoeft hier niet nog
+            een keer. */}
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 13, fontWeight: 800 }}>{groen.kop}</div>
-          {(groen.hoe || groen.coulance) && (
-            <div style={{ fontSize: 10.5, opacity: 0.85, marginTop: 1 }}>
-              {groen.hoe || groen.coulance}
+          {stap.actie && (
+            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.4px',
+              textTransform: 'uppercase', opacity: 0.75 }} data-stap-actie>
+              Vandaag · {stap.actie}
+            </div>
+          )}
+          <div style={{ fontSize: 13.5, fontWeight: 800, lineHeight: 1.35 }}
+            data-stap-zin>
+            {stap.zin || groen.kop}
+          </div>
+          {stap.bewijs && (
+            <div style={{ fontSize: 11, opacity: 0.85, marginTop: 2 }} data-stap-bewijs>
+              {stap.bewijs}
             </div>
           )}
         </div>
@@ -197,7 +222,7 @@ export default function DagScherm({ logs = {}, currentDate = todayLocal(),
               textAlign: 'center', border: '1px solid var(--border)', borderRadius: 8 }} />
         )}
         {(!alGewogen || !alHr) && (
-          <span style={{ fontSize: 10.5, color: 'var(--ghost)' }}>ochtendmeting</span>
+          <span style={{ fontSize: 11, color: 'var(--ghost)' }}>ochtendmeting</span>
         )}
       </div>
 
@@ -210,7 +235,7 @@ export default function DagScherm({ logs = {}, currentDate = todayLocal(),
           <>
             <Keuze opties={ALLEEN_OPTIES} waarde={dag.alleen}
               onKies={v => zet(VELDEN.ALLEEN, v)} />
-            <div style={{ fontSize: 10, color: 'var(--ghost)', marginTop: 4 }}>
+            <div style={{ fontSize: 11, color: 'var(--ghost)', marginTop: 4 }}>
               Dit bepaalt wat er hieronder staat — met mensen om je heen staat er niets.
             </div>
           </>
@@ -229,17 +254,41 @@ export default function DagScherm({ logs = {}, currentDate = todayLocal(),
       )}
 
       {/* ── 2. Het voorstel ──────────────────────────────────────
-          Eén ding, met één keuze uit twee. */}
+          Eén ding, met één keuze uit twee.
+
+          ── Eén bron, niet twee ────────────────────────────────
+          Hier stond altijd het voorstel dat dit scherm zelf uitrekent.
+          Dat klopte zolang er geen schema was. Sinds Science2Move leidend
+          is zijn het er twee, en ze spraken elkaar tegen: op vrijdag
+          18 december zei Vandaag "rustig lopen 20 min" terwijl Plan voor
+          diezelfde dag "Core & flexibiliteit, kracht" zei. Zij opent de
+          app, leest het eerste, en mist haar krachtsessie.
+          Dekt het schema deze dag, dan wint het schema. De eigen
+          berekening blijft eronder staan als toelichting en komt alleen
+          nog als kop terug op dagen die het schema niet dekt. */}
       <Regel label="Vandaag" kleur="var(--sage)">
         <div style={{ fontSize: 17, fontWeight: 800, fontFamily: 'var(--font-serif)' }}
-          data-voorstel={d.voorstel.id}>
-          {d.voorstel.wat}
-          {d.voorstel.minuten > 0 && (
-            <span style={{ fontWeight: 400, fontSize: 14, color: 'var(--sub)' }}>
-              {' '}· {d.voorstel.minuten} min
-            </span>
+          data-voorstel={stap.heeftPlan ? `s2m-${stap.soort}` : d.voorstel.id}
+          data-voorstel-bron={stap.heeftPlan ? 'science2move' : 'app'}>
+          {stap.heeftPlan ? stap.actie : (
+            <>
+              {d.voorstel.wat}
+              {d.voorstel.minuten > 0 && (
+                <span style={{ fontWeight: 400, fontSize: 14, color: 'var(--sub)' }}>
+                  {' '}· {d.voorstel.minuten} min
+                </span>
+              )}
+            </>
           )}
         </div>
+        {stap.heeftPlan && stap.soort === 'Strength' && (
+          <button type="button" data-naar-kracht onClick={() => goToTab?.(3)}
+            style={{ marginTop: 6, minHeight: 44, width: '100%', borderRadius: 8,
+              fontSize: 13, fontWeight: 700, border: 'none',
+              background: 'var(--gold)', color: 'var(--ink)' }}>
+            Open je krachtsessie
+          </button>
+        )}
         <div style={{ fontSize: 11.5, lineHeight: 1.5, color: 'var(--sub)',
           marginTop: 4 }}>
           {d.voorstel.reden}
@@ -286,7 +335,7 @@ export default function DagScherm({ logs = {}, currentDate = todayLocal(),
             past, en zij koos daar expliciet voor. */}
         {gedaan === false && (
           <div style={{ marginTop: 8 }} data-waarom>
-            <div style={{ fontSize: 10.5, color: 'var(--ghost)', marginBottom: 4 }}>
+            <div style={{ fontSize: 11, color: 'var(--ghost)', marginBottom: 4 }}>
               Wat zat ertussen? Eén tik, verder niets.
             </div>
             <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
@@ -365,7 +414,7 @@ export default function DagScherm({ logs = {}, currentDate = todayLocal(),
         {uitleg ? '▾ waarom staat dit hier' : '▸ waarom staat dit hier'}
       </button>
       {uitleg && (
-        <div style={{ marginTop: 6, fontSize: 10.5, lineHeight: 1.6,
+        <div style={{ marginTop: 6, fontSize: 11, lineHeight: 1.6,
           color: 'var(--sub)' }} data-regeluitleg>
           <div style={{ marginBottom: 6 }}>
             De coach loopt elke dag deze vier vragen af en stopt bij de eerste

@@ -175,7 +175,7 @@ export default function Integrations() {
               </div>
 
               {/* Werkelijk verleende scopes — niet wat we vroegen, maar wat Strava gaf */}
-              <div style={{ fontSize: 10, color: 'var(--muted)', fontWeight: 700,
+              <div style={{ fontSize: 11, color: 'var(--muted)', fontWeight: 700,
                 textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>
                 Verleende toegang
               </div>
@@ -184,13 +184,13 @@ export default function Integrations() {
                   <span style={{ fontSize: 11, color: 'var(--ghost)' }}>onbekend</span>
                 )}
                 {(stravaStatus.scopes || []).map(sc => (
-                  <span key={sc} style={{ fontSize: 10.5, fontWeight: 700, padding: '2px 8px',
+                  <span key={sc} style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px',
                     borderRadius: 99, color: 'var(--green)', border: '1px solid var(--green)' }}>
                     {sc}
                   </span>
                 ))}
                 {(stravaStatus.missingScopes || []).map(sc => (
-                  <span key={sc} style={{ fontSize: 10.5, fontWeight: 700, padding: '2px 8px',
+                  <span key={sc} style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px',
                     borderRadius: 99, color: 'var(--rust)', border: '1px solid var(--rust)' }}>
                     {sc} ontbreekt
                   </span>
@@ -359,7 +359,7 @@ export default function Integrations() {
                 </div>
               )}
 
-              <div style={{ fontSize: 10, color: 'var(--muted)', fontWeight: 700,
+              <div style={{ fontSize: 11, color: 'var(--muted)', fontWeight: 700,
                 textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>Board</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 10 }}>
                 {(boards || []).map(b => (
@@ -383,7 +383,7 @@ export default function Integrations() {
 
               {cfg.boardId && (
                 <>
-                  <div style={{ fontSize: 10, color: 'var(--muted)', fontWeight: 700,
+                  <div style={{ fontSize: 11, color: 'var(--muted)', fontWeight: 700,
                     textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>
                     Backlog-lijst
                   </div>

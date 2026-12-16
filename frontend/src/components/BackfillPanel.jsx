@@ -83,7 +83,7 @@ export default function BackfillPanel({ logs = {}, currentDate = todayLocal(), s
         justifyContent: 'space-between', alignItems: 'baseline' }}>
         <div>
           <div style={{ fontSize: 12.5, fontWeight: 800 }}>Met terugwerkende kracht invullen</div>
-          <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.45 }}>
+          <div style={{ fontSize: 11, color: 'var(--sub)', lineHeight: 1.45 }}>
             Rusthartslag, gewicht, slaap en HRV uit je horloge — één regel per dag.
           </div>
         </div>
@@ -103,16 +103,16 @@ export default function BackfillPanel({ logs = {}, currentDate = todayLocal(), s
           {/* Kop met per kolom hoeveel dagen al gevuld zijn */}
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6,
             paddingBottom: 4, borderBottom: '1px solid var(--border)' }}>
-            <span style={{ width: 74, fontSize: 10, color: 'var(--ghost)' }}>datum</span>
+            <span style={{ width: 74, fontSize: 11, color: 'var(--ghost)' }}>datum</span>
             {KOLOMMEN.map(k => (
               <button key={k.id} type="button" data-kolom={k.id}
                 onClick={() => setUitleg(uitleg === k.id ? null : k.id)}
                 style={{ width: k.breedte, background: 'none', border: 'none', padding: 0,
                   cursor: 'pointer', textAlign: 'center' }}>
-                <div style={{ fontSize: 10.5, fontWeight: 800, color: 'var(--text)' }}>
+                <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--text)' }}>
                   {k.kop} ⓘ
                 </div>
-                <div style={{ fontSize: 9, color: 'var(--ghost)' }}>
+                <div style={{ fontSize: 10, color: 'var(--ghost)' }}>
                   {gevuld(k.id)}/{dagen}
                 </div>
               </button>
@@ -120,7 +120,7 @@ export default function BackfillPanel({ logs = {}, currentDate = todayLocal(), s
           </div>
 
           {uitleg && (
-            <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.5,
+            <div style={{ fontSize: 11, color: 'var(--sub)', lineHeight: 1.5,
               padding: '5px 0' }} data-kolom-uitleg={uitleg}>
               {KOLOMMEN.find(k => k.id === uitleg)?.uitleg}
             </div>
@@ -131,7 +131,7 @@ export default function BackfillPanel({ logs = {}, currentDate = todayLocal(), s
               <div key={d} data-rij={d}
                 style={{ display: 'flex', alignItems: 'center', gap: 6,
                   padding: '2px 0', borderTop: '1px solid var(--border)' }}>
-                <span style={{ width: 74, fontSize: 10.5, color: 'var(--ghost)',
+                <span style={{ width: 74, fontSize: 11, color: 'var(--ghost)',
                   fontVariantNumeric: 'tabular-nums' }}>
                   {NL_DAYS_SHORT[dayOfWeek(d)]} {d.slice(8)}-{d.slice(5, 7)}
                   {d === currentDate ? ' ·' : ''}
@@ -165,10 +165,10 @@ export default function BackfillPanel({ logs = {}, currentDate = todayLocal(), s
           </div>
 
           {melding && (
-            <div style={{ fontSize: 10.5, color: 'var(--sage)', marginTop: 6 }}
+            <div style={{ fontSize: 11, color: 'var(--sage)', marginTop: 6 }}
               data-terugwerkend-melding>{melding}</div>
           )}
-          <div style={{ fontSize: 10, color: 'var(--ghost)', lineHeight: 1.45, marginTop: 6 }}>
+          <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.45, marginTop: 6 }}>
             Een leeg veld laten staan verandert niets. Wat je invult gaat naar dezelfde
             dagboekregel als wanneer je die dag zelf had ingevuld, en telt meteen mee in
             de analyses.

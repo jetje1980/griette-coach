@@ -96,7 +96,7 @@ export default function MijnRitme({ currentDate, logs }) {
               data-ritme-dag={d.datum} data-ritme-soort={d.soort}
               data-ritme-toekomst={d.toekomst ? 'ja' : 'nee'}
               title={`${d.datum} — ${d.toekomst ? 'komt nog' : DAGLABEL[d.soort]}`}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--sub)',
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--sub)',
                 marginBottom: 4 }}>
                 {DAGLETTER[i]}
               </div>
@@ -128,7 +128,7 @@ export default function MijnRitme({ currentDate, logs }) {
           data-ritme-legenda>
           {soortenInWeek.map(s => (
             <div key={s} style={{ display: 'flex', alignItems: 'center', gap: 4,
-              fontSize: 9.5, color: 'var(--sub)' }}>
+              fontSize: 10, color: 'var(--sub)' }}>
               <span style={{ width: 8, height: 8, borderRadius: 2,
                 background: KLEUR[s], display: 'inline-block' }} />
               {DAGLABEL[s]}
@@ -159,7 +159,7 @@ export default function MijnRitme({ currentDate, logs }) {
         </div>
       )}
       {totaal && totaal.groeneDagen > 0 && (
-        <div style={{ fontSize: 9, color: 'var(--ghost)', marginTop: 4,
+        <div style={{ fontSize: 10, color: 'var(--ghost)', marginTop: 4,
           lineHeight: 1.4 }}>
           Nooit terug naar nul — inclusief je ingelezen geschiedenis.
         </div>
@@ -173,7 +173,7 @@ function Getal({ n, woord, test }) {
     <div {...{ [test]: n }}>
       <div style={{ fontSize: 19, fontWeight: 800, lineHeight: 1,
         fontVariantNumeric: 'tabular-nums' }}>{n}</div>
-      <div style={{ fontSize: 9.5, color: 'var(--sub)', marginTop: 2 }}>{woord}</div>
+      <div style={{ fontSize: 10, color: 'var(--sub)', marginTop: 2 }}>{woord}</div>
     </div>
   );
 }

@@ -49,7 +49,7 @@ export default function ToenNu({ currentDate, logs }) {
         {[28, 90].map(d => (
           <button key={d} type="button" data-toennu-knop={d}
             onClick={() => setDagen(d)}
-            style={{ fontSize: 10.5, fontWeight: 700, padding: '4px 10px',
+            style={{ fontSize: 11, fontWeight: 700, padding: '4px 10px',
               borderRadius: 999, cursor: 'pointer',
               border: `1px solid ${dagen === d ? 'var(--ink)' : 'var(--border)'}`,
               background: dagen === d ? 'var(--ink)' : 'transparent',
@@ -63,7 +63,7 @@ export default function ToenNu({ currentDate, logs }) {
         data-toennu-oordeel={t.staat}>
         {t.staat}
       </div>
-      <div style={{ fontSize: 10, color: 'var(--ghost)', marginTop: 1 }}>
+      <div style={{ fontSize: 11, color: 'var(--ghost)', marginTop: 1 }}>
         {t.bruikbaar} van {t.signalen.length} signalen bruikbaar · laatste{' '}
         {dagen} dagen tegen de {dagen} daarvóór
       </div>
@@ -83,7 +83,7 @@ export default function ToenNu({ currentDate, logs }) {
               padding: '7px 0', borderTop: '1px solid var(--border)' }}>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 11.5, fontWeight: 700 }}>{s.label}</div>
-              <div style={{ fontSize: 9.5, color: 'var(--ghost)', marginTop: 1 }}>
+              <div style={{ fontSize: 10, color: 'var(--ghost)', marginTop: 1 }}>
                 {s.staat === STAAT.ONVOLDOENDE
                   ? `${s.nN || 0} nu, ${s.toenN || 0} toen — te weinig om te vergelijken`
                   : `${s.nN} metingen nu, ${s.toenN} toen · drempel `
@@ -97,7 +97,7 @@ export default function ToenNu({ currentDate, logs }) {
                   color: KLEUR[s.staat] }}>
                   {getal(s.toen, s.eenheid)} → {getal(s.nu, s.eenheid)}
                 </div>
-                <div style={{ fontSize: 9, color: 'var(--ghost)' }}>
+                <div style={{ fontSize: 10, color: 'var(--ghost)' }}>
                   {s.eenheid}
                 </div>
               </div>
@@ -109,17 +109,17 @@ export default function ToenNu({ currentDate, logs }) {
       {t.omstandigheden.length > 0 && (
         <div data-toennu-omstandigheden style={{ marginTop: 9, paddingTop: 8,
           borderTop: '1px dashed var(--border)' }}>
-          <div style={{ fontSize: 9, fontWeight: 800, letterSpacing: '0.4px',
+          <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.4px',
             textTransform: 'uppercase', color: 'var(--ghost)' }}>
             in deze periode
           </div>
-          <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.5,
+          <div style={{ fontSize: 11, color: 'var(--sub)', lineHeight: 1.5,
             marginTop: 2 }}>
             {t.omstandigheden.join(' · ')}
           </div>
           {/* Deze zin hoort erbij en mag niet weg. Zonder hem leest het
               rijtje hierboven vanzelf als de verklaring. */}
-          <div style={{ fontSize: 9.5, color: 'var(--ghost)', lineHeight: 1.45,
+          <div style={{ fontSize: 10, color: 'var(--ghost)', lineHeight: 1.45,
             marginTop: 3 }}>
             Dit staat erbij om naar te kijken, niet als verklaring. Wat de
             verschuiving veroorzaakt, zegt deze meting niet.

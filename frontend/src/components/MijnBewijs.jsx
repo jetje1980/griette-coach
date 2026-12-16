@@ -56,7 +56,7 @@ export default function MijnBewijs({ currentDate, logs }) {
           <div style={{ width: 3, borderRadius: 2, flexShrink: 0,
             background: KLEUR[x.soort] || 'var(--border)' }} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 9, fontWeight: 800, letterSpacing: '0.4px',
+            <div style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.4px',
               textTransform: 'uppercase', color: KLEUR[x.soort] }}>
               {SOORTLABEL[x.soort]}
             </div>
@@ -67,7 +67,7 @@ export default function MijnBewijs({ currentDate, logs }) {
               <div style={{ fontSize: 11, color: 'var(--sub)', lineHeight: 1.45,
                 marginTop: 2 }}>{x.tekst}</div>
             )}
-            <div style={{ fontSize: 9.5, color: 'var(--ghost)', marginTop: 3 }}
+            <div style={{ fontSize: 10, color: 'var(--ghost)', marginTop: 3 }}
               data-bewijs-bron>{x.datum} · {x.bewijs}</div>
           </div>
           {x.soort === SOORT.EIGEN && (

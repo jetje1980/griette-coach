@@ -109,7 +109,7 @@ function ForecastMini({ log, logs, currentDate, coach, nextSession }) {
 
   const cell = (label, value) => (
     <div style={{ minWidth: 0 }}>
-      <div style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 700,
+      <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700,
         textTransform: 'uppercase', letterSpacing: '0.4px' }}>{label}</div>
       <div style={{ fontSize: 13, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{value}</div>
     </div>
@@ -118,13 +118,13 @@ function ForecastMini({ log, logs, currentDate, coach, nextSession }) {
   return (
     <div className="os-card" style={{ marginBottom: 10, padding: '10px 14px' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 8 }}>
-        <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
+        <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)',
           textTransform: 'uppercase', letterSpacing: '0.5px', flex: 1 }}>
           {f.deferred
             ? `Verwachting — vanaf ${f.earliestDate.slice(5)}`
             : 'Verwachting deze sessie'}
         </div>
-        <span style={{ fontSize: 10, fontWeight: 700, color: CONF.color,
+        <span style={{ fontSize: 11, fontWeight: 700, color: CONF.color,
           border: `1px solid ${CONF.color}`, borderRadius: 99, padding: '1px 7px' }}>
           {CONF.label}
         </span>
@@ -230,7 +230,7 @@ function Top3({ currentDate }) {
             textDecoration: item.done ? 'line-through' : 'none' }}>
             {item.text}
           </span>
-          {item.taskId && <span style={{ fontSize: 10, color: 'var(--ghost)' }}>📥</span>}
+          {item.taskId && <span style={{ fontSize: 11, color: 'var(--ghost)' }}>📥</span>}
           <button onClick={() => remove(item.id)}
             style={{ background: 'none', border: 'none', color: 'var(--ghost)', cursor: 'pointer',
               fontSize: 16, padding: '0 2px', lineHeight: 1 }}>×</button>
@@ -350,7 +350,7 @@ function PlanEditor({ currentDate, onClose, onSaved }) {
 
   const Rij = ({ label, children }) => (
     <div style={{ marginBottom: 12 }}>
-      <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
+      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)',
         textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 5 }}>{label}</div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>{children}</div>
     </div>
@@ -587,7 +587,7 @@ function Rusthartslag({ log, saveField, currentDate }) {
           {bestaat ? `staat nu op ${log.hr_rest} bpm` : 'nog niets voor deze dag'}
         </span>
       </div>
-      <div style={{ fontSize: 10.5, color: 'var(--ghost)', lineHeight: 1.5, marginTop: 6 }}>
+      <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.5, marginTop: 6 }}>
         Gemeten vóór het opstaan. Telt mee in je herstelbeeld, je PEM-signalen
         en je cycluspatronen. Een eerdere dag vul je in met de pijltjes hierboven.
       </div>
@@ -808,7 +808,11 @@ export default function VandaagScreen({ log, logs, currentDate, saveField, saveF
   return (
     <div className="os-content">
 
-      {/* Datum + seizoen */}
+      {/* Datum + seizoen.
+          Op Vandaag staat deze kop nu bovenaan het scherm (DagKop.jsx);
+          daar hoort hij, en twee keer dezelfde datum is er één te veel.
+          In de meet-modus blijft hij daarom hier weg. */}
+      {!alleenMeten && (
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 12 }}>
         <div>
           <div className="os-eyebrow">{dayName}</div>
@@ -826,6 +830,7 @@ export default function VandaagScreen({ log, logs, currentDate, saveField, saveF
           <button className="os-nav-arrow" onClick={() => shiftDay(1)} disabled={currentDate >= maxFuture}>›</button>
         </div>
       </div>
+      )}
 
       {/* ── Een eerdere dag invullen ────────────────────────────
           De pijltjes deden dit al, maar niemand raadt dat: twee kleine

@@ -47,7 +47,7 @@ const LEVEL_TONE = { HIGH: 'good', MEDIUM: 'warn', LOW: 'neutral' };
 function Label({ children, right }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '18px 0 6px' }}>
-      <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
+      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)',
         textTransform: 'uppercase', letterSpacing: '0.5px', flex: 1 }}>{children}</div>
       {right}
     </div>
@@ -56,7 +56,7 @@ function Label({ children, right }) {
 
 function Chip({ children, tone = 'neutral' }) {
   return (
-    <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.3px',
+    <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.3px',
       color: TONE[tone], border: `1px solid ${TONE[tone]}`, borderRadius: 99,
       padding: '1.5px 7px', whiteSpace: 'nowrap' }}>{children}</span>
   );
@@ -72,7 +72,7 @@ function Row({ k, v, sub }) {
       <div style={{ fontSize: 13, fontWeight: 600, fontVariantNumeric: 'tabular-nums',
         textAlign: 'right' }}>
         {v}
-        {sub && <div style={{ fontSize: 10, fontWeight: 400, color: 'var(--ghost)' }}>{sub}</div>}
+        {sub && <div style={{ fontSize: 11, fontWeight: 400, color: 'var(--ghost)' }}>{sub}</div>}
       </div>
     </div>
   );
@@ -108,7 +108,7 @@ function Override({ log, logs, currentDate, runGate, plan, onLogged }) {
   if (info.hardStop) {
     return (
       <div className="os-card" style={{ borderLeft: '4px solid var(--rust)', marginBottom: 12 }}>
-        <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--rust)',
+        <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--rust)',
           textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
           Jouw override
         </div>
@@ -132,7 +132,7 @@ function Override({ log, logs, currentDate, runGate, plan, onLogged }) {
 
   return (
     <div className="os-card" style={{ borderLeft: '4px solid var(--blue)', marginBottom: 12 }}>
-      <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--blue)',
+      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--blue)',
         textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6 }}>
         Jouw override
       </div>
@@ -260,7 +260,7 @@ function NextSession({ plan, budget, statuses, limiter, easy,
     return (
       <>
         <div className="os-card" style={{ borderLeft: '4px solid var(--gold)', marginBottom: 12 }}>
-          <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
+          <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)',
             textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
             Coachadvies
           </div>
@@ -291,7 +291,7 @@ function NextSession({ plan, budget, statuses, limiter, easy,
   return (
     <div className="os-card" style={{ borderLeft: '4px solid var(--sage)', marginBottom: 12 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-        <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
+        <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)',
           textTransform: 'uppercase', letterSpacing: '0.5px', flex: 1 }}>
           Volgende looptraining
         </div>
@@ -340,7 +340,7 @@ function NextSession({ plan, budget, statuses, limiter, easy,
           <div style={{ fontSize: 11.5, color: 'var(--sub)', lineHeight: 1.55 }}>
             {run.strides.how}
           </div>
-          <div style={{ fontSize: 10.5, color: 'var(--ghost)', lineHeight: 1.5, marginTop: 4 }}>
+          <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.5, marginTop: 4 }}>
             {run.strides.hr} {run.strides.why}
           </div>
         </div>
@@ -353,7 +353,7 @@ function NextSession({ plan, budget, statuses, limiter, easy,
       {bewijs && (
         <div style={{ background: 'var(--card)', border: '1px dashed var(--border)',
           borderRadius: 8, padding: '9px 11px', marginTop: 10 }}>
-          <div style={{ fontSize: 9.5, fontWeight: 800, color: 'var(--ghost)',
+          <div style={{ fontSize: 10, fontWeight: 800, color: 'var(--ghost)',
             letterSpacing: '0.4px', marginBottom: 3 }}>
             WAT MOET DEZE TRAINING BEWIJZEN?
           </div>
@@ -366,7 +366,7 @@ function NextSession({ plan, budget, statuses, limiter, easy,
 
       {steun.length > 0 && (
         <div style={{ marginTop: 10 }}>
-          <div style={{ fontSize: 9.5, fontWeight: 800, color: 'var(--ghost)',
+          <div style={{ fontSize: 10, fontWeight: 800, color: 'var(--ghost)',
             letterSpacing: '0.4px', marginBottom: 5 }}>DEZE TRAINING ONDERSTEUNT</div>
           {steun.slice(0, 4).map(s => (
             <div key={s.goalId} style={{ display: 'flex', alignItems: 'center', gap: 8,
@@ -479,14 +479,14 @@ function GoalRow({ s, onEdit }) {
           <Row k="Langste goed verdragen" v={`${s.longestTolerated} km`} />
           {s.goal.criteria?.length > 0 && (
             <div style={{ marginTop: 8 }}>
-              <div style={{ fontSize: 9.5, fontWeight: 800, color: 'var(--ghost)',
+              <div style={{ fontSize: 10, fontWeight: 800, color: 'var(--ghost)',
                 letterSpacing: '0.4px', marginBottom: 4 }}>WANNEER IS DIT GEHAALD?</div>
               {s.goal.criteria.map(c => (
                 <div key={c.id} style={{ fontSize: 11.5, color: 'var(--sub)', lineHeight: 1.5 }}>
                   · {c.label}
                   {c.secondary && <span style={{ color: 'var(--ghost)' }}> (secundair)</span>}
                   {c.outcomeOnly && (
-                    <div style={{ fontSize: 10.5, color: 'var(--ghost)', paddingLeft: 10 }}>
+                    <div style={{ fontSize: 11, color: 'var(--ghost)', paddingLeft: 10 }}>
                       {c.note}
                     </div>
                   )}
@@ -508,7 +508,7 @@ function GoalRow({ s, onEdit }) {
 
           {s.nextMilestone && (
             <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--border)' }}>
-              <div style={{ fontSize: 9.5, fontWeight: 800, color: 'var(--ghost)',
+              <div style={{ fontSize: 10, fontWeight: 800, color: 'var(--ghost)',
                 letterSpacing: '0.4px', marginBottom: 3 }}>VOLGENDE TUSSENSTAP</div>
               <div style={{ fontSize: 12.5, fontWeight: 600 }}>{s.nextMilestone.label}</div>
               <div style={{ fontSize: 11, color: 'var(--sub)', lineHeight: 1.5 }}>

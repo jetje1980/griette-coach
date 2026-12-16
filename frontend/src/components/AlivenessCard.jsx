@@ -52,7 +52,7 @@ export default function AlivenessCard({ log, logs, currentDate = todayLocal(), c
 
   return (
     <div className="os-card" style={{ marginBottom: 10, borderLeft: '4px solid var(--gold)' }}>
-      <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
+      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)',
         textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6 }}>
         Vandaag al een beetje
       </div>
@@ -84,7 +84,7 @@ export default function AlivenessCard({ log, logs, currentDate = todayLocal(), c
           ) : (
             <>
               {result.context && (
-                <div style={{ fontSize: 10.5, color: 'var(--ghost)', marginBottom: 8 }}>
+                <div style={{ fontSize: 11, color: 'var(--ghost)', marginBottom: 8 }}>
                   {result.context}
                 </div>
               )}
@@ -92,7 +92,7 @@ export default function AlivenessCard({ log, logs, currentDate = todayLocal(), c
                 <div key={item.id} style={{ marginBottom: 12 }}>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginBottom: 3 }}>
                     <span style={{ fontSize: 14 }}>{item.state?.emoji}</span>
-                    <span style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700,
+                    <span style={{ fontSize: 11, color: 'var(--ghost)', fontWeight: 700,
                       textTransform: 'uppercase', letterSpacing: '0.4px' }}>
                       {item.state?.label} · {item.minutes} min
                     </span>
@@ -107,12 +107,12 @@ export default function AlivenessCard({ log, logs, currentDate = todayLocal(), c
                     </div>
                   ) : (
                     <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 6 }}>
-                      <span style={{ fontSize: 10.5, color: 'var(--ghost)', alignSelf: 'center' }}>
+                      <span style={{ fontSize: 11, color: 'var(--ghost)', alignSelf: 'center' }}>
                         Deed dit iets voor je?
                       </span>
                       {FEEDBACK_OPTIONS.map(o => (
                         <button key={o.id} className="os-toggle-chip"
-                          onClick={() => feedback(item.id, o.id)} style={{ fontSize: 10.5 }}>
+                          onClick={() => feedback(item.id, o.id)} style={{ fontSize: 11 }}>
                           {o.label}
                         </button>
                       ))}
@@ -127,11 +127,11 @@ export default function AlivenessCard({ log, logs, currentDate = todayLocal(), c
                 {result.items?.[0]?.why && (
                   <button className="os-toggle-chip" data-alive="waarom"
                     onClick={() => setWaarom(w => !w)}
-                    style={{ fontSize: 10.5 }}>Waarom deze? {waarom ? '▲' : '▼'}</button>
+                    style={{ fontSize: 11 }}>Waarom deze? {waarom ? '▲' : '▼'}</button>
                 )}
               </div>
               {waarom && (
-                <div style={{ fontSize: 10.5, color: 'var(--ghost)', lineHeight: 1.5, marginTop: 5 }}>
+                <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.5, marginTop: 5 }}>
                   {result.items.map(i => (
                     <div key={i.id}>{i.why}</div>
                   ))}
@@ -166,7 +166,7 @@ export function AlivenessLibrary() {
 
   const Label = ({ children, right }) => (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, marginTop: 14 }}>
-      <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
+      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)',
         textTransform: 'uppercase', letterSpacing: '0.5px', flex: 1 }}>{children}</div>
       {right}
     </div>
@@ -210,7 +210,7 @@ export function AlivenessLibrary() {
           if (!rows.length) return null;
           return (
             <div key={t.id} style={{ padding: '6px 0', borderTop: '1px solid var(--border)' }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)',
                 textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>
                 {t.emoji} {t.label}
               </div>
@@ -219,7 +219,7 @@ export function AlivenessLibrary() {
                   fontSize: 12, padding: '3px 0' }}>
                   <span style={{ flex: 1, minWidth: 0 }}>{a.label}</span>
                   {a.state && (
-                    <span style={{ fontSize: 10, color: 'var(--ghost)' }}>
+                    <span style={{ fontSize: 11, color: 'var(--ghost)' }}>
                       {STATES.find(s => s.id === a.state)?.label}
                     </span>
                   )}
@@ -247,7 +247,7 @@ export function AlivenessLibrary() {
               style={{ width: '100%', boxSizing: 'border-box', fontSize: 12, padding: '7px 9px',
                 borderRadius: 8, border: '1px solid var(--border)', marginBottom: 8,
                 background: 'var(--surface)', color: 'var(--text)' }} />
-            <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
+            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)',
               textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>
               Waar helpt dit bij? (optioneel)
             </div>
@@ -255,7 +255,7 @@ export function AlivenessLibrary() {
               {STATES.map(s => (
                 <button key={s.id} className={`os-toggle-chip ${form.state === s.id ? 'active green' : ''}`}
                   onClick={() => setForm({ ...form, state: form.state === s.id ? null : s.id })}
-                  style={{ fontSize: 10.5 }}>{s.emoji} {s.label}</button>
+                  style={{ fontSize: 11 }}>{s.emoji} {s.label}</button>
               ))}
             </div>
             <button className="btn-primary" onClick={addAnchor} disabled={!form.label}
@@ -290,7 +290,7 @@ export function AlivenessLibrary() {
               <span>{cat?.emoji}</span>
               <span style={{ flex: 1, minWidth: 0 }}>{a.text}</span>
               {a.recurring && (
-                <span style={{ fontSize: 10, color: 'var(--gold)' }}>keert terug</span>
+                <span style={{ fontSize: 11, color: 'var(--gold)' }}>keert terug</span>
               )}
               <button onClick={() => { deleteAlivenessItem(a.id); setTick(x => x + 1); }}
                 style={{ background: 'none', border: 'none', color: 'var(--rust)',
@@ -305,7 +305,7 @@ export function AlivenessLibrary() {
               {ALIVENESS_CATEGORIES.map(c => (
                 <button key={c.id} className={`os-toggle-chip ${aliveForm.category === c.id ? 'active green' : ''}`}
                   onClick={() => setAliveForm({ ...aliveForm, category: c.id })}
-                  style={{ fontSize: 10.5 }}>{c.emoji} {c.label}</button>
+                  style={{ fontSize: 11 }}>{c.emoji} {c.label}</button>
               ))}
             </div>
             <input value={aliveForm.text} onChange={e => setAliveForm({ ...aliveForm, text: e.target.value })}

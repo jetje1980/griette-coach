@@ -13,6 +13,7 @@ import DagScherm       from './components/DagScherm';
 import DagFotoKaart    from './components/DagFotoKaart';
 import FutureSelf      from './components/FutureSelf';
 import MijnRitme       from './components/MijnRitme';
+import DagKop          from './components/DagKop';
 import VerlangenScherm from './components/VerlangenScherm';
 import LijnScherm      from './components/LijnScherm';
 import PlanScherm      from './components/PlanScherm';
@@ -344,6 +345,9 @@ export default function App() {
               van mij voortdurend te herinneren aan wat ik nog moet
               doen". Hij toont niets als er geen bewijs is; zie
               futureself.js. */}
+          {/* De datum en de dagpijltjes stonden onderaan dit scherm.
+              Zie DagKop.jsx; hier horen ze. */}
+          <DagKop currentDate={currentDate} shiftDay={shiftDay} />
           {!isFuture && (
             <FutureSelf currentDate={currentDate} logs={logs} fotoTick={fotoTick} />
           )}
@@ -354,7 +358,8 @@ export default function App() {
               zien, en het klopt ook — eerst waar je heen gaat, dan waar
               je staat, dan pas wat je vandaag doet. */}
           <MijnRitme currentDate={currentDate} logs={logs} />
-          <DagScherm logs={logs} currentDate={currentDate} saveField={saveField} />
+          <DagScherm logs={logs} currentDate={currentDate} saveField={saveField}
+            goToTab={setTab} />
           {/* ── De fotoinvoer hoort op Vandaag ──────────────────
               Zij vroeg: "waar kan ik elke dag mn foto's invoeren van mn
               8 min challenge?" Dat de vraag gesteld wordt, is het bewijs

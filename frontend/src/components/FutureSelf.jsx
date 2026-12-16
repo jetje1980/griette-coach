@@ -208,7 +208,7 @@ export default function FutureSelf({ currentDate, logs, fotoTick = 0 }) {
               marginTop: 4 }}>
               {eigenBezig ? 'bezig…' : 'zet hier je eigen beeld'}
             </div>
-            <div style={{ fontSize: 10, color: 'var(--sub)', marginTop: 2,
+            <div style={{ fontSize: 11, color: 'var(--sub)', marginTop: 2,
               lineHeight: 1.4 }}>
               Je finishfoto, of iets wat je ergens vond en bewaarde
             </div>
@@ -230,7 +230,7 @@ export default function FutureSelf({ currentDate, logs, fotoTick = 0 }) {
             // van een kwart vingertop, en een knop die je net naast raakt
             // is niet te onderscheiden van een knop die niet werkt.
             style={{ position: 'absolute', right: 8, bottom: 8,
-              display: 'inline-flex', alignItems: 'center', minHeight: 40,
+              display: 'inline-flex', alignItems: 'center', minHeight: 44,
               fontSize: 12, fontWeight: 700, color: '#F6F1E7',
               background: 'rgba(28,26,23,0.5)', padding: '0 16px',
               borderRadius: 999, cursor: 'pointer', backdropFilter: 'blur(3px)' }}>
@@ -246,7 +246,7 @@ export default function FutureSelf({ currentDate, logs, fotoTick = 0 }) {
                 setEigenTick(t => t + 1);
               }}
               style={{ position: 'absolute', right: 8, top: 8,
-                display: 'inline-flex', alignItems: 'center', minHeight: 40,
+                display: 'inline-flex', alignItems: 'center', minHeight: 44,
                 fontSize: 12, fontWeight: 700, color: '#F6F1E7',
                 background: 'rgba(28,26,23,0.5)', padding: '0 16px',
                 borderRadius: 999, cursor: 'pointer', border: 'none',
@@ -256,7 +256,7 @@ export default function FutureSelf({ currentDate, logs, fotoTick = 0 }) {
           )}
           {chip && (
             <div data-futureself-chip style={{ position: 'absolute',
-              left: 10, bottom: 18, fontSize: 10.5, fontWeight: 700,
+              left: 10, bottom: 18, fontSize: 11, fontWeight: 700,
               color: '#F6F1E7', background: 'rgba(28,26,23,0.45)',
               padding: '3px 9px', borderRadius: 999,
               backdropFilter: 'blur(3px)' }}>
@@ -269,7 +269,7 @@ export default function FutureSelf({ currentDate, logs, fotoTick = 0 }) {
       <div style={{ padding: '11px 15px 12px',
         background: beeld ? 'var(--sage-l)' : 'transparent' }}>
         {k.boven && (
-          <div data-futureself-boven style={{ fontSize: 10.5, fontWeight: 700,
+          <div data-futureself-boven style={{ fontSize: 11, fontWeight: 700,
             letterSpacing: '0.09em', textTransform: 'uppercase',
             color: 'var(--sub)' }}>
             {k.boven}
@@ -290,7 +290,7 @@ export default function FutureSelf({ currentDate, logs, fotoTick = 0 }) {
         {/* Waar deze zin op rust. Klein, altijd, en niet weg te klikken:
             dit is wat het verschil maakt tussen een coach en een poster. */}
         <div data-futureself-bewijs style={{
-          fontSize: 9.5, marginTop: 8, letterSpacing: '0.4px',
+          fontSize: 10, marginTop: 8, letterSpacing: '0.4px',
           textTransform: 'uppercase', fontWeight: 700, color: 'var(--ghost)',
         }}>
           {k.bewijs}

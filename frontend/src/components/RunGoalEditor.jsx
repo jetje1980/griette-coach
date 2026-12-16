@@ -37,11 +37,11 @@ const TERREIN = [
 function Veld({ label, hint, children }) {
   return (
     <div style={{ marginBottom: 10 }}>
-      <div style={{ fontSize: 10, color: 'var(--ghost)', textTransform: 'uppercase',
+      <div style={{ fontSize: 11, color: 'var(--ghost)', textTransform: 'uppercase',
         letterSpacing: '0.4px', marginBottom: 3 }}>{label}</div>
       {children}
       {hint && (
-        <div style={{ fontSize: 10.5, color: 'var(--ghost)', lineHeight: 1.45, marginTop: 3 }}>
+        <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.45, marginTop: 3 }}>
           {hint}
         </div>
       )}
@@ -259,7 +259,7 @@ export default function RunGoalEditor({ goal = null, onClose, onSaved }) {
             {voorbeeld?.criteria?.length > 0 && (
               <div style={{ background: 'var(--surface)', border: '1px solid var(--border)',
                 borderRadius: 8, padding: '9px 11px', marginBottom: 10 }}>
-                <div style={{ fontSize: 9.5, fontWeight: 800, color: 'var(--ghost)',
+                <div style={{ fontSize: 10, fontWeight: 800, color: 'var(--ghost)',
                   letterSpacing: '0.4px', marginBottom: 4 }}>DIT DOEL IS GEHAALD ALS</div>
                 {voorbeeld.criteria.map(c => (
                   <div key={c.id} style={{ fontSize: 11.5, color: 'var(--sub)', lineHeight: 1.5 }}>

@@ -103,7 +103,7 @@ export default function ActivityList({ currentDate, onEdit, onChanged,
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
                   <span style={{ fontFamily: 'var(--font-mono, monospace)', fontSize: 11.5,
                     color: 'var(--ghost)', minWidth: 44 }}>{w.date.slice(5)}</span>
-                  <span style={{ fontSize: 10, fontWeight: 700, color: k.color,
+                  <span style={{ fontSize: 11, fontWeight: 700, color: k.color,
                     border: `1px solid ${k.color}`, borderRadius: 99, padding: '1px 7px' }}>
                     {k.label}
                   </span>
@@ -113,13 +113,13 @@ export default function ActivityList({ currentDate, onEdit, onChanged,
                     {w.pace ? ` · ${fmtPace(w.pace)}/km` : ''}
                     {w.averageHR ? ` · HR ${w.averageHR}` : ''}
                   </span>
-                  <span style={{ marginLeft: 'auto', fontSize: 10, color: 'var(--ghost)' }}>
+                  <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--ghost)' }}>
                     {w.source}
                   </span>
                 </div>
 
                 {w.correctionNote && (
-                  <div style={{ fontSize: 10.5, color: 'var(--gold)', marginTop: 3, lineHeight: 1.4 }}>
+                  <div style={{ fontSize: 11, color: 'var(--gold)', marginTop: 3, lineHeight: 1.4 }}>
                     {w.correctionNote}
                   </div>
                 )}
@@ -128,7 +128,7 @@ export default function ActivityList({ currentDate, onEdit, onChanged,
                   {ACTIVITY_TYPES.filter(t => t.id !== w.kind).map(t => (
                     <button key={t.id} type="button" disabled={busy === w.id}
                       onClick={() => retype(w, t.id)}
-                      style={{ fontSize: 10.5, padding: '4px 9px', borderRadius: 99,
+                      style={{ fontSize: 11, padding: '4px 9px', borderRadius: 99,
                         border: '1px solid var(--border)', background: 'transparent',
                         color: 'var(--sub)', cursor: 'pointer' }}>
                       → {t.label.toLowerCase()}
@@ -136,7 +136,7 @@ export default function ActivityList({ currentDate, onEdit, onChanged,
                   ))}
                   {onEdit && (
                     <button type="button" onClick={() => onEdit(w)}
-                      style={{ fontSize: 10.5, padding: '4px 9px', borderRadius: 99,
+                      style={{ fontSize: 11, padding: '4px 9px', borderRadius: 99,
                         border: '1px solid var(--border)', background: 'transparent',
                         color: 'var(--sub)', cursor: 'pointer' }}>
                       wijzig
@@ -145,20 +145,20 @@ export default function ActivityList({ currentDate, onEdit, onChanged,
                   {confirming === w.id ? (
                     <>
                       <button type="button" disabled={busy === w.id} onClick={() => remove(w)}
-                        style={{ fontSize: 10.5, padding: '4px 9px', borderRadius: 99,
+                        style={{ fontSize: 11, padding: '4px 9px', borderRadius: 99,
                           border: '1px solid var(--alert)', background: 'var(--alert)',
                           color: '#fff', fontWeight: 700, cursor: 'pointer' }}>
                         echt verwijderen
                       </button>
                       <button type="button" onClick={() => setConfirming(null)}
-                        style={{ fontSize: 10.5, padding: '4px 9px', background: 'none',
+                        style={{ fontSize: 11, padding: '4px 9px', background: 'none',
                           border: 'none', color: 'var(--ghost)', cursor: 'pointer' }}>
                         annuleer
                       </button>
                     </>
                   ) : (
                     <button type="button" onClick={() => setConfirming(w.id)}
-                      style={{ fontSize: 10.5, padding: '4px 9px', borderRadius: 99,
+                      style={{ fontSize: 11, padding: '4px 9px', borderRadius: 99,
                         border: '1px solid var(--border)', background: 'transparent',
                         color: 'var(--alert)', cursor: 'pointer' }}>
                       verwijder
@@ -166,7 +166,7 @@ export default function ActivityList({ currentDate, onEdit, onChanged,
                   )}
                 </div>
 
-                <div style={{ fontSize: 10, color: 'var(--ghost)', marginTop: 5, lineHeight: 1.4 }}>
+                <div style={{ fontSize: 11, color: 'var(--ghost)', marginTop: 5, lineHeight: 1.4 }}>
                   {w.counts
                     ? 'Telt mee voor je hardloopcijfers en je racedoelen.'
                     : 'Telt mee als beweging, niet als hardlooptraining.'}

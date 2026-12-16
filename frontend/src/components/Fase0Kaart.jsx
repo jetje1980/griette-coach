@@ -106,7 +106,7 @@ export default function Fase0Kaart({ log, logs = {}, saveField, currentDate }) {
                 {bezig ? ' · opslaan…' : ''}
               </span>
             </div>
-            <div style={{ fontSize: 10, color: 'var(--ghost)', marginTop: 6 }}>
+            <div style={{ fontSize: 11, color: 'var(--ghost)', marginTop: 6 }}>
               Vanochtend stond er al: {ALLEEN_OPTIES.find(o => o.waarde === dag.alleen)?.label}
               {dag.afspraken != null
                 ? `, ${AFSPRAAK_OPTIES.find(o => o.waarde === dag.afspraken)?.label} afspraken`
@@ -122,17 +122,17 @@ export default function Fase0Kaart({ log, logs = {}, saveField, currentDate }) {
           energie is.
         </div>
 
-        <div style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 700,
+        <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700,
           textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>
           Was je vandaag alleen?
         </div>
         <Knoppen opties={ALLEEN_OPTIES} waarde={dag.alleen} breed
           onKies={v => zet(VELDEN.ALLEEN, v)} />
         {hint && (
-          <div style={{ fontSize: 10, color: 'var(--ghost)', marginTop: 4 }}>{hint}</div>
+          <div style={{ fontSize: 11, color: 'var(--ghost)', marginTop: 4 }}>{hint}</div>
         )}
 
-        <div style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 700,
+        <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700,
           textTransform: 'uppercase', letterSpacing: '0.4px',
           margin: '12px 0 4px' }}>
           Afspraken mét mensen
@@ -144,7 +144,7 @@ export default function Fase0Kaart({ log, logs = {}, saveField, currentDate }) {
             een leeg vak dat je niet kunt invullen leest als een gemiste
             taak. */}
         {vragen.avond && (<>
-        <div style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 700,
+        <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700,
           textTransform: 'uppercase', letterSpacing: '0.4px',
           margin: '12px 0 4px' }}>
           Batterij aan het eind van de dag
@@ -156,7 +156,7 @@ export default function Fase0Kaart({ log, logs = {}, saveField, currentDate }) {
             placeholder="0–100"
             style={{ width: 90, padding: '7px 10px', fontSize: 13,
               border: '1px solid var(--border)', borderRadius: 7 }} />
-          <span style={{ fontSize: 10.5, color: 'var(--ghost)' }}>
+          <span style={{ fontSize: 11, color: 'var(--ghost)' }}>
             {dag.batterij != null
               ? `staat op ${dag.batterij}`
               : 'hoeveel had je nog over'}

@@ -23,10 +23,10 @@ const VERDICT_COLOR = {
 function Field({ label, children, hint }) {
   return (
     <label style={{ display: 'block', marginBottom: 10 }}>
-      <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--ghost)',
+      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--ghost)',
         textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 3 }}>{label}</div>
       {children}
-      {hint && <div style={{ fontSize: 10.5, color: 'var(--ghost)', marginTop: 3 }}>{hint}</div>}
+      {hint && <div style={{ fontSize: 11, color: 'var(--ghost)', marginTop: 3 }}>{hint}</div>}
     </label>
   );
 }
@@ -104,7 +104,7 @@ function GoalForm({ initial, onSave, onCancel }) {
           ))}
         </div>
       </Field>
-      <div style={{ fontSize: 10.5, color: 'var(--ghost)', marginTop: -6, marginBottom: 10,
+      <div style={{ fontSize: 11, color: 'var(--ghost)', marginTop: -6, marginBottom: 10,
         lineHeight: 1.45 }}>
         {GOAL_TYPE[f.type]?.meaning}
       </div>
@@ -223,11 +223,11 @@ export default function RaceGoalEditor({ logs = {}, currentDate = todayLocal() }
             <div key={f.goal.id} className="os-card" style={{ marginBottom: 8 }}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
                 <span style={{ fontWeight: 700, fontSize: 14.5 }}>{f.goal.name}</span>
-                <span style={{ fontSize: 9.5, fontWeight: 700, color: 'var(--ghost)',
+                <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--ghost)',
                   border: '1px solid var(--border)', borderRadius: 99, padding: '1px 7px' }}>
                   {GOAL_TYPE[f.goal.type]?.label || f.goal.type}
                 </span>
-                <span style={{ marginLeft: 'auto', fontSize: 10.5, color: 'var(--ghost)' }}>
+                <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--ghost)' }}>
                   {f.goal.date}
                 </span>
               </div>
@@ -273,13 +273,13 @@ export default function RaceGoalEditor({ logs = {}, currentDate = todayLocal() }
                           {fmtSecShort(f.projection.finishSec)}
                         </strong>
                       </div>
-                      <div style={{ fontSize: 10.5, color: 'var(--ghost)', lineHeight: 1.5,
+                      <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.5,
                         marginTop: 3 }}>
                         {f.projection.note}
                       </div>
                     </>
                   ) : (
-                    <div style={{ fontSize: 10.5, color: 'var(--gold)', lineHeight: 1.5 }}
+                    <div style={{ fontSize: 11, color: 'var(--gold)', lineHeight: 1.5 }}
                       data-geen-projectie={f.goal.id}>
                       {f.projection.note}
                     </div>
@@ -289,17 +289,17 @@ export default function RaceGoalEditor({ logs = {}, currentDate = todayLocal() }
 
               <div style={{ display: 'flex', gap: 5, marginTop: 8 }}>
                 <button type="button" onClick={() => setEditing(f.goal)}
-                  style={{ fontSize: 10.5, padding: '4px 9px', borderRadius: 99,
+                  style={{ fontSize: 11, padding: '4px 9px', borderRadius: 99,
                     border: '1px solid var(--border)', background: 'transparent',
                     color: 'var(--sub)', cursor: 'pointer' }}>wijzig</button>
                 <button type="button"
                   onClick={() => { saveRaceGoal({ id: f.goal.id, enabled: false }); refresh(); }}
-                  style={{ fontSize: 10.5, padding: '4px 9px', borderRadius: 99,
+                  style={{ fontSize: 11, padding: '4px 9px', borderRadius: 99,
                     border: '1px solid var(--border)', background: 'transparent',
                     color: 'var(--sub)', cursor: 'pointer' }}>op pauze</button>
                 <button type="button"
                   onClick={() => { deleteRaceGoal(f.goal.id); refresh(); }}
-                  style={{ fontSize: 10.5, padding: '4px 9px', borderRadius: 99,
+                  style={{ fontSize: 11, padding: '4px 9px', borderRadius: 99,
                     border: '1px solid var(--border)', background: 'transparent',
                     color: 'var(--alert)', cursor: 'pointer' }}>verwijder</button>
               </div>

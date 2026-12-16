@@ -27,7 +27,7 @@ const MODES = [
 function Label({ children, right }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, marginTop: 14 }}>
-      <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
+      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)',
         textTransform: 'uppercase', letterSpacing: '0.5px', flex: 1 }}>{children}</div>
       {right}
     </div>
@@ -100,7 +100,7 @@ function BandsMat({ currentDate, onSaved }) {
       </div>
 
       <div style={{ marginBottom: 10 }}>
-        <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
+        <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)',
           textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Datum</div>
         <input type="date" value={date} onChange={e => setDate(e.target.value)}
           style={{ fontSize: 12, padding: '6px 8px', borderRadius: 8,
@@ -112,7 +112,7 @@ function BandsMat({ currentDate, onSaved }) {
         return (
           <div key={ex.id} style={{ padding: '10px 0', borderTop: '1px solid var(--border)' }}>
             <div style={{ fontSize: 13, fontWeight: 700 }}>{ex.name}</div>
-            <div style={{ fontSize: 10.5, color: 'var(--ghost)', marginBottom: 6 }}>{ex.cue}</div>
+            <div style={{ fontSize: 11, color: 'var(--ghost)', marginBottom: 6 }}>{ex.cue}</div>
             <ExerciseTechnique exercise={ex} />
 
             <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginBottom: 6 }}>
@@ -155,7 +155,7 @@ function BandsMat({ currentDate, onSaved }) {
       })}
 
       <div style={{ borderTop: '1px solid var(--border)', paddingTop: 10, marginTop: 4 }}>
-        <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
+        <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)',
           textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>Hoe zwaar? (RPE)</div>
         <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap', marginBottom: 8 }}>
           {Array.from({ length: 10 }, (_, i) => i + 1).map(n =>
@@ -258,7 +258,7 @@ function CoachClasses({ currentDate, onSaved }) {
               {plan.note}
             </div>
             {plan.coreNote && (
-              <div style={{ fontSize: 10.5, color: 'var(--gold)', lineHeight: 1.5,
+              <div style={{ fontSize: 11, color: 'var(--gold)', lineHeight: 1.5,
                 marginBottom: 6 }} data-corenote>
                 {plan.coreNote}
               </div>
@@ -271,14 +271,14 @@ function CoachClasses({ currentDate, onSaved }) {
                   <span style={{ fontSize: 11.5, fontWeight: 800, color: 'var(--sage)',
                     whiteSpace: 'nowrap' }}>{it.prescription}</span>
                 </div>
-                <div style={{ fontSize: 10, color: 'var(--ghost)', marginTop: 1 }}>
+                <div style={{ fontSize: 11, color: 'var(--ghost)', marginTop: 1 }}>
                   {it.blockLabel}{it.band ? ` · ${it.band}` : ''}
                 </div>
-                <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.45, marginTop: 2 }}>
+                <div style={{ fontSize: 11, color: 'var(--sub)', lineHeight: 1.45, marginTop: 2 }}>
                   {it.cue}
                 </div>
                 {it.waarom && (
-                  <div style={{ fontSize: 10.5, color: 'var(--sage)', lineHeight: 1.45,
+                  <div style={{ fontSize: 11, color: 'var(--sage)', lineHeight: 1.45,
                     marginTop: 2 }} data-waarom={it.id}>
                     Waarvoor: {it.waarom}
                   </div>
@@ -287,7 +287,7 @@ function CoachClasses({ currentDate, onSaved }) {
                     plek voor je eigen demovideo. Stond er voor deze
                     oefeningen niet, want techniqueFor() kende ze niet. */}
                 <ExerciseTechnique exercise={it} />
-                <div style={{ fontSize: 10, color: 'var(--gold)', marginTop: 2 }}>
+                <div style={{ fontSize: 11, color: 'var(--gold)', marginTop: 2 }}>
                   Zwaarder maken via {it.axis}: {it.progress}
                 </div>
               </div>
@@ -411,7 +411,7 @@ function CoachClasses({ currentDate, onSaved }) {
               { k: 'equipment', label: 'Materiaal', ph: 'Matje + minibands' },
             ].map(f => (
               <div key={f.k} style={{ marginBottom: 8 }}>
-                <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
+                <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)',
                   textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 3 }}>{f.label}</div>
                 <input value={form[f.k] || ''} placeholder={f.ph}
                   onChange={e => setForm({ ...form, [f.k]: e.target.value })}
@@ -421,7 +421,7 @@ function CoachClasses({ currentDate, onSaved }) {
               </div>
             ))}
             <div style={{ marginBottom: 8 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)',
                 textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 3 }}>Duur (min)</div>
               <input type="number" inputMode="numeric" value={form.duration || ''}
                 onChange={e => setForm({ ...form, duration: e.target.value })}
@@ -429,7 +429,7 @@ function CoachClasses({ currentDate, onSaved }) {
                   border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)' }} />
             </div>
             <div style={{ marginBottom: 8 }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)',
                 textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 3 }}>Focus</div>
               <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
                 {PATTERNS.map(p => {
@@ -444,7 +444,7 @@ function CoachClasses({ currentDate, onSaved }) {
               </div>
             </div>
             {form.videoUrl && (
-              <div style={{ fontSize: 10.5, color: 'var(--ghost)', marginBottom: 8 }}>
+              <div style={{ fontSize: 11, color: 'var(--ghost)', marginBottom: 8 }}>
                 Herkend als: {detectProvider(form.videoUrl)}.
                 {detectProvider(form.videoUrl) === 'youtube'
                   ? ' Speelt hier af als de rechthebbende embedden toestaat; anders opent hij op YouTube.'
@@ -475,7 +475,7 @@ export default function StrengthModes({ currentDate, saveFields, isFuture, Weigh
           </button>
         ))}
       </div>
-      <div style={{ fontSize: 10.5, color: 'var(--ghost)', marginBottom: 10 }}>
+      <div style={{ fontSize: 11, color: 'var(--ghost)', marginBottom: 10 }}>
         {MODES.find(m => m.id === mode)?.sub}
       </div>
 

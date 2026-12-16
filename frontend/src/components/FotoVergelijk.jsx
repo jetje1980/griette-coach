@@ -211,7 +211,7 @@ export default function FotoVergelijk({ onClose = null }) {
     <div data-fotovergelijk={fotos.length}>
       <div className="os-card" style={{ marginBottom: 8 }}>
         <div style={{ fontSize: 12.5, fontWeight: 800 }}>Tik twee foto's aan</div>
-        <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.45,
+        <div style={{ fontSize: 11, color: 'var(--sub)', lineHeight: 1.45,
           marginTop: 2 }}>
           De eerste en de laatste staan klaar. Tik een andere aan om te wisselen —
           de oudste van de twee valt dan af.
@@ -246,17 +246,17 @@ export default function FotoVergelijk({ onClose = null }) {
                 <div key={f.id} style={{ flex: 1 }}>
                   <img src={fotoUrl(f)} alt={f.date}
                     style={{ width: '100%', borderRadius: 8, display: 'block' }} />
-                  <div style={{ fontSize: 10.5, fontWeight: 700, marginTop: 3 }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, marginTop: 3 }}>
                     {i === 0 ? 'eerste' : 'laatste'} · {formatNLLong(f.date)}
                   </div>
-                  <div style={{ fontSize: 9.5, color: 'var(--ghost)' }}>
+                  <div style={{ fontSize: 10, color: 'var(--ghost)' }}>
                     {dagVan.get(f.date) ? `challengedag ${dagVan.get(f.date)}` : ''}
                     {DAILY_LABELS[f.type] ? ` · ${DAILY_LABELS[f.type]}` : ''}
                   </div>
                 </div>
               ))}
             </div>
-            <div style={{ fontSize: 10.5, color: 'var(--sub)', marginTop: 6 }}>
+            <div style={{ fontSize: 11, color: 'var(--sub)', marginTop: 6 }}>
               {daysBetween(eerste.date, laatste.date)} dagen ertussen
               {verg?.label ? ` · vergelijkbaarheid: ${verg.label}` : ''}
             </div>
@@ -302,7 +302,7 @@ export default function FotoVergelijk({ onClose = null }) {
 
             {oordeel ? (
               <>
-                <div style={{ fontSize: 10.5, color: 'var(--ghost)', marginTop: 2 }}>
+                <div style={{ fontSize: 11, color: 'var(--ghost)', marginTop: 2 }}>
                   Beoordeeld op {oordeel.enteredAt} · {oordeel.from} → {oordeel.to}
                 </div>
                 {ANALYSIS_FIELDS.map(f => {
@@ -321,7 +321,7 @@ export default function FotoVergelijk({ onClose = null }) {
                             ? 'var(--sage)' : 'var(--ghost)' }}>{w}</span>
                       </div>
                       {bewijs && (
-                        <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.45 }}>
+                        <div style={{ fontSize: 11, color: 'var(--sub)', lineHeight: 1.45 }}>
                           {bewijs}
                         </div>
                       )}
@@ -356,11 +356,11 @@ export default function FotoVergelijk({ onClose = null }) {
                   <div style={{ fontSize: 11, color: 'var(--alert)', lineHeight: 1.5,
                     marginTop: 5 }} data-ijk-fout>{fout}</div>
                 )}
-                <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.5,
+                <div style={{ fontSize: 11, color: 'var(--sub)', lineHeight: 1.5,
                   marginTop: 5 }}>
                   Dit zijn de vaste punten waarop beoordeeld wordt:
                 </div>
-                <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.5,
+                <div style={{ fontSize: 11, color: 'var(--sub)', lineHeight: 1.5,
                   marginTop: 3 }}>
                   {ANALYSIS_FIELDS.map(f => (
                     <div key={f.id}>· {f.label} — {f.ask}</div>
@@ -368,7 +368,7 @@ export default function FotoVergelijk({ onClose = null }) {
                 </div>
               </>
             )}
-            <div style={{ fontSize: 10, color: 'var(--ghost)', lineHeight: 1.45,
+            <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.45,
               marginTop: 6, paddingTop: 5, borderTop: '1px solid var(--border)' }}>
               Bij elk punt hoort niet alleen een oordeel te staan maar ook wát in het
               beeld dat oordeel draagt, of "niet te zien". Zonder dat is het een mening

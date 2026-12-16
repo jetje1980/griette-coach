@@ -27,7 +27,7 @@ const NOT_RECOGNIZED = 'niet betrouwbaar herkend';
 function Field({ label, children, hint }) {
   return (
     <div style={{ marginBottom: 10 }}>
-      <div style={{ fontSize: 10, color: 'var(--ghost)', textTransform: 'uppercase',
+      <div style={{ fontSize: 11, color: 'var(--ghost)', textTransform: 'uppercase',
         letterSpacing: '0.4px', fontWeight: 700, marginBottom: 3 }}>
         {label}{hint && <span style={{ fontWeight: 400, textTransform: 'none', marginLeft: 6 }}>{hint}</span>}
       </div>
@@ -447,7 +447,7 @@ export default function WorkoutForm({ defaultDate, defaultSessionNr, logs, saveF
                       { label: 'Deze', w: savedWorkout },
                     ].map(({ label, w }) => (
                       <div key={label}>
-                        <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700, marginBottom: 3 }}>{label}</div>
+                        <div style={{ fontSize: 11, color: 'var(--ghost)', fontWeight: 700, marginBottom: 3 }}>{label}</div>
                         <div style={{ fontSize: 12, lineHeight: 1.6 }}>
                           {[w.distance ? `${w.distance} km` : null,
                             (w.averagePace || computePace(w.distance, w.duration)) ? `${w.averagePace || computePace(w.distance, w.duration)}/km` : null,

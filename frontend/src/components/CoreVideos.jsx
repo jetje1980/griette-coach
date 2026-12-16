@@ -36,7 +36,7 @@ export default function CoreVideos() {
 
   return (
     <div className="os-card" style={{ marginBottom: 12 }} data-corevideos={videos.length}>
-      <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
+      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)',
         textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6 }}>
         Video's bij je krachtwerk
       </div>
@@ -64,7 +64,7 @@ export default function CoreVideos() {
 
       {videosByFocus(videos).map(groep => (
         <div key={groep.id} data-videogroep={groep.id}>
-          <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--sage)',
+          <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--sage)',
             marginTop: 8, marginBottom: 2 }}>
             {groep.label}
           </div>
@@ -73,7 +73,7 @@ export default function CoreVideos() {
       ))}
 
       {/* De herkomst van de lijst, niet weggestopt. */}
-      <div style={{ fontSize: 10, color: 'var(--ghost)', lineHeight: 1.5, marginTop: 8,
+      <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.5, marginTop: 8,
         paddingTop: 8, borderTop: '1px solid var(--border)' }} data-video-herkomst>
         {VIDEO_SOURCE_NOTE}
       </div>
@@ -158,11 +158,11 @@ function videoRij(v, verwijder) {
           ▶ {v.title}
         </a>
         <button type="button" onClick={verwijder} title="verwijderen"
-          style={{ fontSize: 10.5, padding: '2px 7px', borderRadius: 99,
+          style={{ fontSize: 11, padding: '2px 7px', borderRadius: 99,
             border: 'none', background: 'none', color: 'var(--ghost)',
             cursor: 'pointer' }}>✕</button>
       </div>
-      <div style={{ fontSize: 10, color: 'var(--ghost)', marginTop: 2 }}>
+      <div style={{ fontSize: 11, color: 'var(--ghost)', marginTop: 2 }}>
         {v.minutes ? `${v.minutes} min · ` : ''}
         {(v.tags || []).join(' · ')}
         {v.source === 'eigen' ? ((v.tags || []).length ? ' · ' : '') + 'zelf toegevoegd' : ''}

@@ -635,7 +635,7 @@ export default function CoachAdvice({ log, logs, currentDate }) {
 
       {/* Why bullets */}
       <div style={{ padding: '4px 14px 10px', display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)', letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 2 }}>Waarom</div>
+        <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)', letterSpacing: 0.5, textTransform: 'uppercase', marginBottom: 2 }}>Waarom</div>
         {why.map((w, i) => (
           <div key={i} style={{ display: 'flex', gap: 6, alignItems: 'flex-start', fontSize: 11.5, color: 'var(--text)', lineHeight: 1.4 }}>
             <span style={{ color, flexShrink: 0, marginTop: 1 }}>·</span>
@@ -647,14 +647,14 @@ export default function CoachAdvice({ log, logs, currentDate }) {
       {/* Toggle extra context */}
       <div
         onClick={() => setShowDetails(v => !v)}
-        style={{ padding: '6px 14px', fontSize: 10, color: 'var(--muted)', cursor: 'pointer', borderTop: `1px solid ${border}22`, display: 'flex', justifyContent: 'space-between' }}
+        style={{ padding: '6px 14px', fontSize: 11, color: 'var(--muted)', cursor: 'pointer', borderTop: `1px solid ${border}22`, display: 'flex', justifyContent: 'space-between' }}
       >
         <span>Op basis van: slaap, energie, herstel, symptomen, recente belasting</span>
         <span>{showDetails ? '▲' : '▼'}</span>
       </div>
 
       {showDetails && (
-        <div style={{ padding: '8px 14px 10px', fontSize: 10.5, color: 'var(--muted)', lineHeight: 1.6, borderTop: `1px solid ${border}22` }}>
+        <div style={{ padding: '8px 14px 10px', fontSize: 11, color: 'var(--muted)', lineHeight: 1.6, borderTop: `1px solid ${border}22` }}>
           <div>Slaap: {log?.sleep_quality != null ? ['Slecht','Matig','Goed','Top'][log.sleep_quality] : '–'}{log?.sleep_hours ? ` (${log.sleep_hours}u)` : ''}</div>
           <div>Energie: {log?.energy != null ? ['Leeg','Laag','Goed','Hoog'][log.energy] : '–'}</div>
           <div>Herstelgevoel: {log?.training_recovery != null ? ['Goed','Matig','PEM-achtig'][log.training_recovery] : '–'}</div>

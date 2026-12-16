@@ -168,19 +168,19 @@ export default function CockpitCard({
                 )}
               </div>
               {loopPoort.sessieWaarom && (
-                <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.45,
+                <div style={{ fontSize: 11, color: 'var(--sub)', lineHeight: 1.45,
                   marginTop: 2 }}>
                   {loopPoort.sessieWaarom}
                 </div>
               )}
               {loopPoort.terugname && (
-                <div style={{ fontSize: 10.5, color: 'var(--gold)', lineHeight: 1.45,
+                <div style={{ fontSize: 11, color: 'var(--gold)', lineHeight: 1.45,
                   marginTop: 2 }} data-terugname>
                   {loopPoort.terugname}
                 </div>
               )}
               {!loopPoort.vrij && (
-                <div style={{ fontSize: 10, color: 'var(--ghost)', lineHeight: 1.45,
+                <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.45,
                   marginTop: 2 }}>
                   Dit is de sessie op basis van vandaag. Valt er tussendoor een
                   respons tegen, dan kiest de coach opnieuw.
@@ -258,7 +258,7 @@ export default function CockpitCard({
           Een lege sectie met een uitnodiging erin las als een tweede knop. */}
       {!priorities.empty && priorities.items.length > 0 && (
         <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid rgba(0,0,0,0.08)' }}>
-          <div style={{ fontSize: 9.5, fontWeight: 700, color: 'var(--muted)',
+          <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
             textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
             Vandaag telt alleen
           </div>
@@ -291,7 +291,7 @@ export default function CockpitCard({
 
           {notToday.length > 0 && (
             <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid rgba(0,0,0,0.08)' }}>
-              <div style={{ fontSize: 9.5, fontWeight: 700, color: 'var(--muted)',
+              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
                 textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>
                 Wat je vandaag niet hoeft
               </div>
@@ -305,7 +305,7 @@ export default function CockpitCard({
           )}
 
           {result.detail.review.items.length > 0 && (
-            <div style={{ fontSize: 10.5, color: 'var(--ghost)', marginTop: 8 }}>
+            <div style={{ fontSize: 11, color: 'var(--ghost)', marginTop: 8 }}>
               Weer kijken: {result.detail.review.items
                 .map(r => `${r.what} op ${r.when.slice(5)}`).join(' · ')}.
             </div>
@@ -313,12 +313,12 @@ export default function CockpitCard({
 
           <div onClick={(e) => { e.stopPropagation(); setConflicts(c => !c); }}
             style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid rgba(0,0,0,0.08)',
-              fontSize: 10.5, color: 'var(--muted)', cursor: 'pointer',
+              fontSize: 11, color: 'var(--muted)', cursor: 'pointer',
               display: 'flex', justifyContent: 'space-between' }}>
             <span>Hoe de coaches het eens werden</span><span>{conflicts ? '▲' : '▼'}</span>
           </div>
           {conflicts && (
-            <div style={{ fontSize: 10.5, color: 'var(--ghost)', lineHeight: 1.55, marginTop: 5 }}>
+            <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.55, marginTop: 5 }}>
               {explainConflicts(result).map((c, i) => (
                 <div key={i} style={{ marginBottom: 3 }}>
                   <strong>{c.coach}</strong> wilde {c.wanted} — {c.outcome}

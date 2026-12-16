@@ -42,7 +42,7 @@ function Timer({ sec, onKlaar }) {
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}
       data-kracht-timer>
       <button type="button" onClick={() => setLoopt(l => !l)}
-        style={{ minHeight: 40, minWidth: 76, borderRadius: 8, fontSize: 12,
+        style={{ minHeight: 44, minWidth: 76, borderRadius: 8, fontSize: 12,
           fontWeight: 700, border: '1px solid var(--border)',
           background: loopt ? 'var(--gold)' : 'transparent', color: 'inherit' }}>
         {loopt ? 'pauze' : 'start'}
@@ -51,7 +51,7 @@ function Timer({ sec, onKlaar }) {
         {over}s
       </span>
       <button type="button" onClick={() => { setLoopt(false); setOver(sec); }}
-        style={{ minHeight: 40, borderRadius: 8, fontSize: 11, padding: '0 10px',
+        style={{ minHeight: 44, borderRadius: 8, fontSize: 11, padding: '0 10px',
           border: '1px solid var(--border)', background: 'transparent', color: 'var(--sub)' }}>
         opnieuw
       </button>
@@ -80,7 +80,7 @@ function Oefening({ o, index, waarde, onWijzig }) {
         <button type="button" onClick={() => onWijzig({ completed: !gedaan,
           overgeslagen: false })}
           data-kracht-af
-          style={{ minHeight: 40, minWidth: 44, borderRadius: 8, fontSize: 16,
+          style={{ minHeight: 44, minWidth: 44, borderRadius: 8, fontSize: 16,
             border: '1px solid var(--border)', color: 'inherit',
             background: gedaan ? 'var(--gold)' : 'transparent' }}>
           {gedaan ? '✓' : '○'}
@@ -90,7 +90,7 @@ function Oefening({ o, index, waarde, onWijzig }) {
       {o.timerSec && !over && <Timer sec={o.timerSec} />}
 
       <button type="button" onClick={() => setOpen(v => !v)} data-kracht-meer
-        style={{ marginTop: 6, minHeight: 36, fontSize: 11, border: 'none',
+        style={{ marginTop: 6, minHeight: 44, fontSize: 11, border: 'none',
           background: 'transparent', color: 'var(--sub)', padding: 0 }}>
         {open ? 'minder' : 'techniek, historie en invullen'}
       </button>
@@ -100,51 +100,51 @@ function Oefening({ o, index, waarde, onWijzig }) {
           {o.techniek && (
             <div style={{ fontSize: 11, lineHeight: 1.5 }} data-kracht-techniek>
               {o.techniek}
-              <div style={{ fontSize: 10, color: 'var(--ghost)' }}>
+              <div style={{ fontSize: 11, color: 'var(--ghost)' }}>
                 Letterlijk uit je sessie van {o.techniekDatum}
                 {o.vindplaatsen ? ` · ${o.vindplaatsen}× in je historie` : ''}
               </div>
             </div>
           )}
           {o.letOp && (
-            <div style={{ fontSize: 10.5, color: 'var(--rust)', marginTop: 4 }}>
+            <div style={{ fontSize: 11, color: 'var(--rust)', marginTop: 4 }}>
               {o.letOp}
             </div>
           )}
           {o.historisch && (
-            <div style={{ fontSize: 10.5, color: 'var(--sub)', marginTop: 4 }}
+            <div style={{ fontSize: 11, color: 'var(--sub)', marginTop: 4 }}
               data-kracht-historisch>
               Vroeger: {o.historisch}. Dat is waar je stond, niet waar je nu begint.
             </div>
           )}
           {o.ambigu?.length > 0 && (
-            <div style={{ fontSize: 10.5, color: 'var(--clay)', marginTop: 4 }}
+            <div style={{ fontSize: 11, color: 'var(--clay)', marginTop: 4 }}
               data-kracht-ambigu>
               In de bron staat hier “{o.ambigu[0].tekst}” ({o.ambigu[0].datum}), terwijl
               dezelfde oefening elders in seconden staat. Daarom geen timer; kies zelf.
             </div>
           )}
           {o.materiaal?.length > 0 && (
-            <div style={{ fontSize: 10.5, color: 'var(--sub)', marginTop: 4 }}>
+            <div style={{ fontSize: 11, color: 'var(--sub)', marginTop: 4 }}>
               Nodig: {o.materiaal.join(', ')}
             </div>
           )}
           {o.links?.length > 0 && (
-            <div style={{ fontSize: 10.5, marginTop: 4 }}>
+            <div style={{ fontSize: 11, marginTop: 4 }}>
               {o.links.map((u, i) => (
                 <a key={i} href={u} target="_blank" rel="noreferrer"
                   style={{ color: 'var(--sub)', marginRight: 8 }} data-kracht-link>
                   instructie {i + 1} ↗
                 </a>
               ))}
-              <div style={{ fontSize: 9.5, color: 'var(--ghost)' }}>
+              <div style={{ fontSize: 10, color: 'var(--ghost)' }}>
                 Oude links uit je sessies. Niet gecontroleerd; werkt hij niet, dan
                 staat de techniek hierboven.
               </div>
             </div>
           )}
           {pr.bekend && (
-            <div style={{ fontSize: 10.5, color: 'var(--sub)', marginTop: 4 }}
+            <div style={{ fontSize: 11, color: 'var(--sub)', marginTop: 4 }}
               data-kracht-progressie>
               Jij deed deze {pr.keer}× sinds {pr.eerste}. Laatst ({pr.laatste}):
               {' '}{pr.laatsteSec ? `${pr.laatsteSec} sec` : ''}
@@ -158,14 +158,14 @@ function Oefening({ o, index, waarde, onWijzig }) {
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
             {[['sets', 'sets'], ['reps', 'herh.'], ['sec', 'sec'], ['gewicht', 'kg']]
               .map(([veld, label]) => (
-                <label key={veld} style={{ fontSize: 10, color: 'var(--sub)' }}>
+                <label key={veld} style={{ fontSize: 11, color: 'var(--sub)' }}>
                   {label}<br />
                   <input type="number" inputMode="numeric"
                     data-kracht-veld={veld}
                     value={waarde[veld] ?? ''}
                     onChange={e => onWijzig({ [veld]: e.target.value === ''
                       ? null : Number(e.target.value) })}
-                    style={{ width: 54, minHeight: 40, fontSize: 13,
+                    style={{ width: 54, minHeight: 44, fontSize: 13,
                       borderRadius: 6, border: '1px solid var(--border)',
                       background: 'transparent', color: 'inherit', padding: '0 6px' }} />
                 </label>
@@ -174,13 +174,13 @@ function Oefening({ o, index, waarde, onWijzig }) {
           <input type="text" placeholder="klacht of opmerking (mag leeg)"
             data-kracht-klacht value={waarde.klacht ?? ''}
             onChange={e => onWijzig({ klacht: e.target.value || null })}
-            style={{ width: '100%', minHeight: 40, marginTop: 8, fontSize: 12,
+            style={{ width: '100%', minHeight: 44, marginTop: 8, fontSize: 12,
               borderRadius: 6, border: '1px solid var(--border)',
               background: 'transparent', color: 'inherit', padding: '0 8px' }} />
 
           <button type="button" data-kracht-over
             onClick={() => onWijzig({ overgeslagen: !over, completed: false })}
-            style={{ marginTop: 8, minHeight: 40, fontSize: 11, padding: '0 10px',
+            style={{ marginTop: 8, minHeight: 44, fontSize: 11, padding: '0 10px',
               borderRadius: 8, border: '1px solid var(--border)',
               background: 'transparent', color: 'var(--sub)' }}>
             {over ? 'toch doen' : 'overslaan'}
@@ -189,7 +189,7 @@ function Oefening({ o, index, waarde, onWijzig }) {
             <input type="text" placeholder="waarom overgeslagen? (mag leeg)"
               data-kracht-reden value={waarde.reden ?? ''}
               onChange={e => onWijzig({ reden: e.target.value || null })}
-              style={{ width: '100%', minHeight: 40, marginTop: 6, fontSize: 12,
+              style={{ width: '100%', minHeight: 44, marginTop: 6, fontSize: 12,
                 borderRadius: 6, border: '1px solid var(--border)',
                 background: 'transparent', color: 'inherit', padding: '0 8px' }} />
           )}
@@ -234,11 +234,11 @@ export default function KrachtSessie({ datum = todayLocal(), titel = null,
   return (
     <div data-kracht-sessie={voorstel.blok}>
       <div className="os-card" style={{ marginBottom: 8 }}>
-        <div style={{ fontSize: 9.5, fontWeight: 700, color: 'var(--muted)',
+        <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
           textTransform: 'uppercase', letterSpacing: '0.4px' }}>
           Blok {voorstel.blok} · {voorstel.blokTitel}
         </div>
-        <div style={{ fontSize: 10.5, color: 'var(--rust)', lineHeight: 1.45,
+        <div style={{ fontSize: 11, color: 'var(--rust)', lineHeight: 1.45,
           marginTop: 3 }} data-kracht-herkomst>
           Uit je eigen oefeningen bij Cathelijne, niet uit Science2Move. Een
           voorstel, geen voorschrift — kies wat vandaag past.
@@ -246,7 +246,7 @@ export default function KrachtSessie({ datum = todayLocal(), titel = null,
         {/* De veiligheidspoort. Die staat vóór de oefeningen en niet
             eronder: als er een klacht is, hoort dat het eerste te zijn
             wat zij leest, niet iets wat na het afvinken verschijnt. */}
-        <div style={{ fontSize: 10.5, lineHeight: 1.45, marginTop: 6,
+        <div style={{ fontSize: 11, lineHeight: 1.45, marginTop: 6,
           color: poort.mag ? 'var(--sub)' : 'var(--clay)' }} data-kracht-poort={poort.poort}>
           {poort.poort === POORT.ONBEKEND ? poort.advies
             : poort.mag ? poort.advies
@@ -262,7 +262,7 @@ export default function KrachtSessie({ datum = todayLocal(), titel = null,
 
       {voorstel.optioneel.length > 0 && (
         <details style={{ marginBottom: 8 }} data-kracht-optioneel>
-          <summary style={{ fontSize: 11, color: 'var(--sub)', minHeight: 36 }}>
+          <summary style={{ fontSize: 11, color: 'var(--sub)', minHeight: 44 }}>
             Nog {voorstel.optioneel.length} oefening(en) uit dit blok
           </summary>
           {voorstel.optioneel.filter(o => !toegevoegd.some(t => t.id === o.id))
@@ -270,7 +270,7 @@ export default function KrachtSessie({ datum = todayLocal(), titel = null,
               <button key={o.id} type="button" data-kracht-erbij={o.id}
                 onClick={() => setToegevoegd(t => [...t, { ...o }])}
                 style={{ display: 'block', width: '100%', textAlign: 'left',
-                  minHeight: 40, fontSize: 12, marginTop: 4, borderRadius: 8,
+                  minHeight: 44, fontSize: 12, marginTop: 4, borderRadius: 8,
                   border: '1px solid var(--border)', background: 'transparent',
                   color: 'inherit', padding: '0 10px' }}>
                 + {o.naam}
@@ -281,10 +281,10 @@ export default function KrachtSessie({ datum = todayLocal(), titel = null,
 
       {extra.later.length > 0 && (
         <details style={{ marginBottom: 8 }} data-kracht-later>
-          <summary style={{ fontSize: 11, color: 'var(--ghost)', minHeight: 36 }}>
+          <summary style={{ fontSize: 11, color: 'var(--ghost)', minHeight: 44 }}>
             Zwaardere varianten uit je historie ({extra.later.length})
           </summary>
-          <div style={{ fontSize: 10.5, color: 'var(--rust)', padding: '4px 0' }}>
+          <div style={{ fontSize: 11, color: 'var(--rust)', padding: '4px 0' }}>
             Deze horen niet bij de start. Alleen als je belastbaarheid dat toelaat,
             en dan met opzet en niet omdat de app ze voorstelt.
           </div>
@@ -302,20 +302,20 @@ export default function KrachtSessie({ datum = todayLocal(), titel = null,
           {RPE.map(n => (
             <button key={n} type="button" data-kracht-rpe={n}
               onClick={() => setRpe(n)}
-              style={{ minHeight: 40, minWidth: 30, borderRadius: 8, fontSize: 12,
+              style={{ minHeight: 44, minWidth: 30, borderRadius: 8, fontSize: 12,
                 border: '1px solid var(--border)', color: 'inherit',
                 background: rpe === n ? 'var(--gold)' : 'transparent' }}>
               {n}
             </button>
           ))}
         </div>
-        <div style={{ fontSize: 10, color: 'var(--ghost)', marginTop: 3 }}>
+        <div style={{ fontSize: 11, color: 'var(--ghost)', marginTop: 3 }}>
           1 is heel licht, 10 is alles wat je had.
         </div>
         <input type="text" placeholder="klachten tijdens of na de sessie (mag leeg)"
           data-kracht-klachten value={klachten}
           onChange={e => setKlachten(e.target.value)}
-          style={{ width: '100%', minHeight: 40, marginTop: 8, fontSize: 12,
+          style={{ width: '100%', minHeight: 44, marginTop: 8, fontSize: 12,
             borderRadius: 6, border: '1px solid var(--border)',
             background: 'transparent', color: 'inherit', padding: '0 8px' }} />
         <textarea placeholder="hoe voelde het? (mag leeg)" rows={2}

@@ -87,7 +87,7 @@ export default function DailyFeed({ currentDate = todayLocal(), refreshKey = 0 }
               + `Kijk naar het verschil tussen die twee en niet naar gisteren.`}
         </div>
         {st.phase && (
-          <div style={{ fontSize: 10.5, color: 'var(--ghost)', lineHeight: 1.5, marginTop: 6 }}>
+          <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.5, marginTop: 6 }}>
             {st.phase.label} — {st.phase.visible}
           </div>
         )}
@@ -107,7 +107,7 @@ export default function DailyFeed({ currentDate = todayLocal(), refreshKey = 0 }
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
             {[eerste, laatste].map((f, i) => (
               <div key={`${f.date}_${f.type}`}>
-                <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700,
+                <div style={{ fontSize: 11, color: 'var(--ghost)', fontWeight: 700,
                   marginBottom: 3 }}>
                   {i === 0 ? 'Dag' : 'Dag'} {f.day} · {f.date.slice(5)}
                 </div>
@@ -117,7 +117,7 @@ export default function DailyFeed({ currentDate = todayLocal(), refreshKey = 0 }
               </div>
             ))}
           </div>
-          <div style={{ fontSize: 10.5, color: 'var(--ghost)', lineHeight: 1.5, marginTop: 8 }}>
+          <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.5, marginTop: 8 }}>
             {laatste.day - eerste.day} dagen ertussen. Verschil in licht of houding
             is geen verschil in lichaam — let op de omtrek, niet op de schaduw.
           </div>
@@ -146,12 +146,12 @@ export default function DailyFeed({ currentDate = todayLocal(), refreshKey = 0 }
                   style={{ width: '100%', aspectRatio: '3/4', objectFit: 'cover',
                     borderRadius: 6, display: 'block' }} />
                 <div style={{ position: 'absolute', left: 4, bottom: 4,
-                  fontSize: 9.5, fontWeight: 800, color: '#fff',
+                  fontSize: 10, fontWeight: 800, color: '#fff',
                   textShadow: '0 1px 3px rgba(0,0,0,0.8)' }}>
                   {f.day}{f.type !== DAILY_TYPE ? ' ·2' : ''}
                 </div>
                 {!f.cloudOk && (
-                  <div style={{ position: 'absolute', right: 4, top: 4, fontSize: 9,
+                  <div style={{ position: 'absolute', right: 4, top: 4, fontSize: 10,
                     color: '#fff', textShadow: '0 1px 3px rgba(0,0,0,0.8)' }}
                     title="staat nog niet online">○</div>
                 )}
@@ -186,13 +186,13 @@ export default function DailyFeed({ currentDate = todayLocal(), refreshKey = 0 }
             textAlign: 'center', maxWidth: 320, lineHeight: 1.5 }}>
             {phaseForDay(groot.day).label}
           </div>
-          <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: 10, marginTop: 10 }}>
+          <div style={{ color: 'rgba(255,255,255,0.5)', fontSize: 11, marginTop: 10 }}>
             tik om te sluiten
           </div>
         </div>
       )}
 
-      <div style={{ fontSize: 10.5, color: 'var(--ghost)', lineHeight: 1.55, marginTop: 12 }}>
+      <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.55, marginTop: 12 }}>
         Deze reeks staat los van je wekelijkse progressiefoto's (voor, zij, achter,
         gezicht). Die zijn een meting met maten en gewicht ernaast; dit is een
         dagelijkse reeks. Ze delen de opslag en de cloud, maar niet de tijdlijn —

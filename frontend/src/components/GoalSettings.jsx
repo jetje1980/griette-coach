@@ -43,20 +43,20 @@ function GoalRow({ goal, logs, onChange }) {
         <div style={{ padding: '0 12px 12px' }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 8 }}>
             <div>
-              <div style={{ fontSize: 10, color: 'var(--ghost)', textTransform: 'uppercase', marginBottom: 3 }}>
+              <div style={{ fontSize: 11, color: 'var(--ghost)', textTransform: 'uppercase', marginBottom: 3 }}>
                 Doel ({info.unit || 'waarde'})
               </div>
               <input className="os-input" defaultValue={goal.target_value ?? ''}
                 onBlur={e => upd({ target_value: e.target.value === '' ? null : (isNaN(parseFloat(e.target.value)) ? e.target.value : parseFloat(e.target.value)) })} />
             </div>
             <div>
-              <div style={{ fontSize: 10, color: 'var(--ghost)', textTransform: 'uppercase', marginBottom: 3 }}>Streefdatum</div>
+              <div style={{ fontSize: 11, color: 'var(--ghost)', textTransform: 'uppercase', marginBottom: 3 }}>Streefdatum</div>
               <input className="os-input" type="date" defaultValue={goal.target_date || ''}
                 onBlur={e => upd({ target_date: e.target.value || null })} />
             </div>
           </div>
 
-          <div style={{ fontSize: 10, color: 'var(--ghost)', textTransform: 'uppercase', marginBottom: 4 }}>Prioriteit</div>
+          <div style={{ fontSize: 11, color: 'var(--ghost)', textTransform: 'uppercase', marginBottom: 4 }}>Prioriteit</div>
           <div style={{ display: 'flex', gap: 5, marginBottom: 8 }}>
             {GOAL_PRIORITIES.map(p => (
               <button key={p} className={`os-toggle-chip ${goal.priority === p ? 'active green' : ''}`}
@@ -71,7 +71,7 @@ function GoalRow({ goal, logs, onChange }) {
           {check && (
             <div style={{ background: 'var(--card)', border: `1px solid ${VERDICT_STYLE[check.verdict]?.color || 'var(--border)'}`,
               borderRadius: 8, padding: '9px 11px', marginBottom: 8 }}>
-              <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700, textTransform: 'uppercase',
+              <div style={{ fontSize: 11, color: 'var(--ghost)', fontWeight: 700, textTransform: 'uppercase',
                 letterSpacing: '0.4px', marginBottom: 3 }}>Haalbaarheidscheck</div>
               <div style={{ fontSize: 13, fontWeight: 700, color: VERDICT_STYLE[check.verdict]?.color,
                 marginBottom: 3 }}>
@@ -182,7 +182,7 @@ export default function GoalSettings({ logs }) {
                 { k: 'rpeThreshold', label: 'RPE grens',        unit: '/10' },
               ].map(f => (
                 <div key={f.k}>
-                  <div style={{ fontSize: 10, color: 'var(--ghost)', textTransform: 'uppercase', marginBottom: 3 }}>
+                  <div style={{ fontSize: 11, color: 'var(--ghost)', textTransform: 'uppercase', marginBottom: 3 }}>
                     {f.label} ({f.unit})
                   </div>
                   <input className="os-input" type="number" defaultValue={hr[f.k] ?? ''}

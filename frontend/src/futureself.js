@@ -143,6 +143,14 @@ function dagGetal(datum) {
   return h;
 }
 
+const NL_MAANDEN = ['januari', 'februari', 'maart', 'april', 'mei', 'juni',
+  'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+function nlDatum(iso) {
+  if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso || '';
+  const d = new Date(`${iso}T12:00:00`);
+  return `${d.getDate()} ${NL_MAANDEN[d.getMonth()]} ${d.getFullYear()}`;
+}
+
 function dagenWoord(n) {
   if (n === 0) return 'vandaag';
   if (n === 1) return 'morgen';
@@ -187,9 +195,13 @@ export function kandidaten({ currentDate = todayLocal(), logs = {},
       soort: SOORT.RACE,
       boven: race.name,
       kop: 'Sterk over de finish.',
-      regel: [race.distanceKm ? `${race.distanceKm} km` : null,
-        dagenWoord(dagen)].filter(Boolean).join(' · '),
-      bewijs: `race op ${race.date}`,
+      // Nederlandse komma, en een datum die je kunt uitspreken. Er
+      // stond "21.1 km" en "race op 2027-11-06"; dat eerste is een
+      // Engelse punt en het tweede is een databaseveld.
+      regel: [race.distanceKm
+        ? `${String(race.distanceKm).replace('.', ',')} km` : null,
+      dagenWoord(dagen)].filter(Boolean).join(' · '),
+      bewijs: `race op ${nlDatum(race.date)}`,
       dagen,
     });
   }
@@ -280,16 +292,18 @@ export function kandidaten({ currentDate = todayLocal(), logs = {},
   // zichtbaar tekort haalde de uitvoering omlaag in plaats van omhoog.
   // Let op: niet reeks() uit groenedag.js. Dat is de húidige reeks en die
   // kán breken; hier telt alleen wat ooit gebeurd is.
-  if (r && r.groeneDagen > 0) {
-    uit.push({
-      id: 'ritme',
-      soort: SOORT.RITME,
-      boven: 'Jouw ritme',
-      kop: `${r.groeneDagen} dagen waarop je iets voor jezelf deed.`,
-      regel: 'Dat getal gaat nooit terug naar nul.',
-      bewijs: `${r.groeneDagen} dagen geteld`,
-    });
-  }
+  //
+  // ── Maar niet hier, en niet vandaag ───────────────────────────
+  //
+  // Dit onderwerp stond als hoofdbeeld boven de kaart Mijn Ritme, die
+  // hetzelfde getal nog twee keer noemt. Op haar scherm stond "61" vier
+  // keer onder elkaar: hier, in "61 dagen geteld", in "61 dagen
+  // bijgehouden", en in de groene balk. Eén getal, vier plekken.
+  // De kaart eronder is de betere plek — die laat ook de week zien.
+  // Dit onderwerp blijft bestaan voor schermen zonder die kaart, maar
+  // het dingt niet langer mee om het hoofdbeeld.
+  // Daarom staat hier geen kandidaat meer. `r` blijft hierboven wel
+  // berekend: de zelfzorgregel leunt erop.
 
   // 7 · Het plan van Science2Move.
   const v = veilig(() => planVoortgang({ currentDate }), null);

@@ -90,10 +90,10 @@ export default function WeekFotos({ date, onChanged }) {
         })}
       </div>
       {melding && (
-        <div style={{ fontSize: 10.5, color: 'var(--sage)', marginTop: 4 }}
+        <div style={{ fontSize: 11, color: 'var(--sage)', marginTop: 4 }}
           data-weekfoto-melding>{melding}</div>
       )}
-      <div style={{ fontSize: 10, color: 'var(--ghost)', lineHeight: 1.45,
+      <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.45,
         marginTop: 4 }}>
         Zelfde plek, zelfde licht, zelfde moment. Vier aanzichten hoeft niet —
         met één aanzicht dat je volhoudt zie je meer dan met vier die je

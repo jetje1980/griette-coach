@@ -49,7 +49,7 @@ function Section({ title, hint, children }) {
   return (
     <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--border)' }}>
       <div style={{ fontSize: 11.5, fontWeight: 700, marginBottom: hint ? 2 : 6 }}>{title}</div>
-      {hint && <div style={{ fontSize: 10.5, color: 'var(--ghost)', lineHeight: 1.4,
+      {hint && <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.4,
         marginBottom: 6 }}>{hint}</div>}
       {children}
     </div>
@@ -159,7 +159,7 @@ export default function RecoveryCheck({ log, logs, currentDate, saveField }) {
             <Chips options={MUSCLE_TYPES} value={log?.muscle_type || 'none'}
               onChange={v => saveField('muscle_type', v || 'none')} />
             {log?.muscle_type && log.muscle_type !== 'none' && (
-              <div style={{ fontSize: 10.5, color: 'var(--ghost)', marginTop: 5, lineHeight: 1.45 }}>
+              <div style={{ fontSize: 11, color: 'var(--ghost)', marginTop: 5, lineHeight: 1.45 }}>
                 {MUSCLE_TYPES.find(m => m.id === log.muscle_type)?.hint}
               </div>
             )}
@@ -171,7 +171,7 @@ export default function RecoveryCheck({ log, logs, currentDate, saveField }) {
               onChange={v => saveField('migraine_type', v || 'none')} />
             {migraineOn && (
               <div style={{ marginTop: 8 }}>
-                <div style={{ fontSize: 10.5, color: 'var(--ghost)', marginBottom: 5 }}>
+                <div style={{ fontSize: 11, color: 'var(--ghost)', marginBottom: 5 }}>
                   Wat speelde mee?
                 </div>
                 <Chips options={MIGRAINE_TRIGGERS} value={log?.migraine_triggers} multi
@@ -191,7 +191,7 @@ export default function RecoveryCheck({ log, logs, currentDate, saveField }) {
             <Chips options={INFECTION_TYPES} value={log?.infection_type || 'none'}
               onChange={v => saveField('infection_type', v || 'none')} />
             {ziekOn && (
-              <div style={{ fontSize: 10.5, color: 'var(--ghost)', marginTop: 6,
+              <div style={{ fontSize: 11, color: 'var(--ghost)', marginTop: 6,
                 lineHeight: 1.45 }} data-ziek-uitleg>
                 Genoteerd als infectie. Grieperig gevoel, rillingen, koorts en
                 hersenmist worden deze dagen niet gelezen als reactie op je

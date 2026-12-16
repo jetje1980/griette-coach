@@ -90,7 +90,7 @@ export default function ExerciseTechnique({ exercise }) {
             <div data-oefening-gewicht style={{ fontSize: 11.5, lineHeight: 1.55,
               marginBottom: 8, paddingLeft: 8,
               borderLeft: '2px solid var(--sage)' }}>
-              <span style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 700,
+              <span style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700,
                 textTransform: 'uppercase', letterSpacing: '0.4px', display: 'block',
                 marginBottom: 1 }}>Wat pak je vast</span>
               {tech.gewicht}
@@ -98,7 +98,7 @@ export default function ExerciseTechnique({ exercise }) {
           )}
 
           {/* Precies drie aanwijzingen */}
-          <div style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 700,
+          <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700,
             textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 3 }}>
             Waar je op let
           </div>
@@ -132,7 +132,7 @@ export default function ExerciseTechnique({ exercise }) {
           {url && (
             <button type="button" onClick={() => { setVideos(saveExerciseVideo(exercise.id, '')); }}
               style={{ background: 'none', border: 'none', padding: '6px 0 0', cursor: 'pointer',
-                fontSize: 10.5, color: 'var(--ghost)' }}>
+                fontSize: 11, color: 'var(--ghost)' }}>
               Link verwijderen
             </button>
           )}

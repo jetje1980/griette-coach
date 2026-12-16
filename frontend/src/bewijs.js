@@ -243,23 +243,40 @@ export function afgeleid({ currentDate = todayLocal(), logs = {} } = {}) {
   // 5 · Verstandige aanpassing: een dag waarop zij meette dat het niet
   //     ging, en niet ging trainen. Dat is een besluit en geen gat — maar
   //     alleen als er een meting staat; anders weten we niets.
+  //
+  // ── Eén kaart, niet één per keer ──────────────────────────────
+  //
+  // Dit duwde per datum een eigen mijlpaal naar buiten, en op haar
+  // scherm stond "Je luisterde naar je lichaam" daardoor drie keer
+  // woordelijk hetzelfde onder elkaar, alleen met een andere datum.
+  // Dat holt precies uit wat deze kaart moet doen: drie keer hetzelfde
+  // leest als opvulling, niet als bewijs.
+  // Het worden er nu één, met het aantal erin. Dat is sterker ook:
+  // één keer kan toeval zijn, zes keer is een gewoonte.
+  const aanpassingen = [];
   for (const [datum, l] of Object.entries(logs || {})) {
     if (datum > currentDate) continue;
     const gemeten = bodemGehaald(l || {}).groen;
     const nietGetraind = !actiefOp(logs, datum);
     const slechtGevoel = Number(l?.energy) <= 1
       || Number(l?.headache_severity) >= 2 || l?.recovery_check === 'poor';
-    if (gemeten && nietGetraind && slechtGevoel) {
-      uit.push({
-        id: `aanpassing:${datum}`,
-        soort: SOORT.AANPASSING,
-        datum,
-        titel: 'Je luisterde naar je lichaam',
-        tekst: 'Gemeten, gewogen, en niet gegaan. Dat is de beslissing die '
-          + 'een seizoen heel houdt.',
-        bewijs: `meting zonder training op ${datum}`,
-      });
-    }
+    if (gemeten && nietGetraind && slechtGevoel) aanpassingen.push(datum);
+  }
+  if (aanpassingen.length) {
+    aanpassingen.sort();
+    const laatste = aanpassingen[aanpassingen.length - 1];
+    const n = aanpassingen.length;
+    uit.push({
+      id: `aanpassing:${laatste}`,
+      soort: SOORT.AANPASSING,
+      datum: laatste,
+      titel: n === 1 ? 'Je luisterde naar je lichaam'
+        : `${n}× luisterde je naar je lichaam`,
+      tekst: 'Gemeten, gewogen, en niet gegaan. Dat is de beslissing die '
+        + 'een seizoen heel houdt.',
+      bewijs: n === 1 ? `meting zonder training op ${laatste}`
+        : `${n} dagen gemeten zonder te trainen, laatst op ${laatste}`,
+    });
   }
 
   return uit;

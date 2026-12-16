@@ -307,7 +307,7 @@ function AjoviTracker() {
       {/* Historie — inclusief historische injecties toevoegen */}
       <div style={{ marginTop: 12 }}>
         {hist.length > 0 && (
-          <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700, textTransform: 'uppercase',
+          <div style={{ fontSize: 11, color: 'var(--ghost)', fontWeight: 700, textTransform: 'uppercase',
             letterSpacing: '0.4px', marginBottom: 4 }}>Historie ({hist.length})</div>
         )}
         {hist.slice(0, 24).map(h => (
@@ -464,7 +464,7 @@ function KrachtModule({ currentDate, saveFields, isFuture, logs = {} }) {
               onClick={() => setProgram(p)}
               style={{ padding: '8px 2px' }}>
               <div style={{ fontSize: 14 }}>{pr.emoji}</div>
-              <div style={{ fontSize: 9.5, marginTop: 2, fontWeight: 700 }}>
+              <div style={{ fontSize: 10, marginTop: 2, fontWeight: 700 }}>
                 {p === 'snack' ? 'Snack' : p === 'A' || p === 'B' ? `Vol ${p}` : p}
               </div>
               <div style={{ fontSize: 8.5, color: 'var(--ghost)', marginTop: 1 }}>
@@ -531,7 +531,7 @@ function KrachtModule({ currentDate, saveFields, isFuture, logs = {} }) {
               <div style={{ flex: 1 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <span style={{ fontWeight: 700, fontSize: 14 }}>{ex.name}</span>
-                  <span style={{ fontSize: 10, background: 'var(--border)', color: 'var(--sub)',
+                  <span style={{ fontSize: 11, background: 'var(--border)', color: 'var(--sub)',
                     borderRadius: 4, padding: '1px 6px', fontWeight: 600 }}
                     title={patternInfo(ex.pattern)?.wat}>
                     {PATTERN_LABELS[ex.pattern]}
@@ -575,7 +575,7 @@ function KrachtModule({ currentDate, saveFields, isFuture, logs = {} }) {
                     <div style={{ display: 'flex', gap: 6, marginTop: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
                       {!ex.bodyweight && (
                         <div>
-                          <div style={{ fontSize: 10, color: 'var(--ghost)', marginBottom: 2 }}>kg</div>
+                          <div style={{ fontSize: 11, color: 'var(--ghost)', marginBottom: 2 }}>kg</div>
                           <input className="os-input-num" type="number" step="0.5" inputMode="decimal"
                             style={{ width: 58 }}
                             value={e.weight ?? ''}
@@ -584,7 +584,7 @@ function KrachtModule({ currentDate, saveFields, isFuture, logs = {} }) {
                         </div>
                       )}
                       <div>
-                        <div style={{ fontSize: 10, color: 'var(--ghost)', marginBottom: 2 }}>sets</div>
+                        <div style={{ fontSize: 11, color: 'var(--ghost)', marginBottom: 2 }}>sets</div>
                         <input className="os-input-num" type="number" inputMode="numeric"
                           style={{ width: 48 }}
                           value={e.sets ?? ''}
@@ -592,7 +592,7 @@ function KrachtModule({ currentDate, saveFields, isFuture, logs = {} }) {
                           onChange={ev => upd(ex.id, 'sets', ev.target.value)} />
                       </div>
                       <div>
-                        <div style={{ fontSize: 10, color: 'var(--ghost)', marginBottom: 2 }}>{ex.repsLabel || 'reps'}</div>
+                        <div style={{ fontSize: 11, color: 'var(--ghost)', marginBottom: 2 }}>{ex.repsLabel || 'reps'}</div>
                         <input className="os-input-num" type="number" inputMode="numeric"
                           style={{ width: 48 }}
                           value={e.reps ?? ''}
@@ -601,7 +601,7 @@ function KrachtModule({ currentDate, saveFields, isFuture, logs = {} }) {
                       </div>
                     </div>
                     <div style={{ display: 'flex', gap: 4, marginTop: 8, alignItems: 'center' }}>
-                      <span style={{ fontSize: 10, color: 'var(--ghost)', marginRight: 4 }}
+                      <span style={{ fontSize: 11, color: 'var(--ghost)', marginRight: 4 }}
                         title={RESERVE_UITLEG}>Over</span>
                       {[0, 1, 2, 3, 4].map(n => (
                         <button key={n}
@@ -770,7 +770,7 @@ function RunRoadmap({ logs, currentDate, nextSession }) {
                   </span>
                 )}
                 {r.status === 'DONE' && r.sources.includes('strava') && (
-                  <span style={{ fontSize: 10, color: 'var(--ghost)' }}>via Strava</span>
+                  <span style={{ fontSize: 11, color: 'var(--ghost)' }}>via Strava</span>
                 )}
               </div>
 
@@ -1271,7 +1271,7 @@ export default function LichaamScreen({ log, logs, currentDate, setDate, saveFie
               {savingHr ? '…' : 'Sla op'}
             </button>
           </div>
-          <div style={{ fontSize: 10.5, color: 'var(--ghost)', lineHeight: 1.5,
+          <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.5,
             marginBottom: 14 }}>
             Je laagste hartslag van vannacht, of direct na het wakker worden vóór
             je opstaat. Hij telt mee in je herstelbeeld en in je cycluspatronen.
@@ -1398,7 +1398,7 @@ export default function LichaamScreen({ log, logs, currentDate, setDate, saveFie
                   : `Volgende sessie${nextSession.purposeLabel ? ` — ${nextSession.purposeLabel}` : ''}`}
               </div>
               {nextSession.race && (
-                <div style={{ fontSize: 10.5, color: 'var(--sage)', fontWeight: 700,
+                <div style={{ fontSize: 11, color: 'var(--sage)', fontWeight: 700,
                   marginBottom: 4 }}>
                   richting {nextSession.race.distanceKm} km · {nextSession.race.targetMinutes}:00
                   {nextSession.race.daysOut != null ? ` · nog ${nextSession.race.daysOut} dagen` : ''}
@@ -2080,7 +2080,7 @@ export default function LichaamScreen({ log, logs, currentDate, setDate, saveFie
                 value={maten[f.key]}
                 onChange={e => setMaten(prev => ({ ...prev, [f.key]: e.target.value }))} />
               {f.hint && (
-                <div style={{ fontSize: 9.5, color: 'var(--ghost)', lineHeight: 1.4, marginTop: 3 }}>
+                <div style={{ fontSize: 10, color: 'var(--ghost)', lineHeight: 1.4, marginTop: 3 }}>
                   {f.hint}
                 </div>
               )}
@@ -2118,7 +2118,7 @@ export default function LichaamScreen({ log, logs, currentDate, setDate, saveFie
             style={{ resize: 'vertical', fontFamily: 'var(--font)', lineHeight: 1.55,
               width: '100%', fontSize: 12.5 }} />
           {cycleDayOf(matenDate) != null && (
-            <div style={{ fontSize: 10.5, color: 'var(--ghost)', marginTop: 5 }}
+            <div style={{ fontSize: 11, color: 'var(--ghost)', marginTop: 5 }}
               data-maat-cyclusdag>
               Cyclusdag {cycleDayOf(matenDate)} — die gaat automatisch mee, die hoef je
               er niet bij te typen.
@@ -2191,7 +2191,7 @@ export default function LichaamScreen({ log, logs, currentDate, setDate, saveFie
                     {(meta?.note || cond.length > 0) && (
                       <tr data-maat-context-rij={m.date}>
                         <td colSpan={MAAT_FIELDS.length + 3}
-                          style={{ padding: '0 4px 8px', fontSize: 10.5, lineHeight: 1.5,
+                          style={{ padding: '0 4px 8px', fontSize: 11, lineHeight: 1.5,
                             color: 'var(--sub)' }}>
                           {cond.length > 0 && (
                             <span style={{ color: 'var(--gold)', fontWeight: 700 }}>
@@ -2209,7 +2209,7 @@ export default function LichaamScreen({ log, logs, currentDate, setDate, saveFie
                 </tbody>
               </table>
             </div>
-            <div style={{ fontSize: 10.5, color: 'var(--ghost)', lineHeight: 1.6, marginTop: 6 }}
+            <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.6, marginTop: 6 }}
               data-maten-teller>
               {measurements.length > 8
                 ? `De laatste 8 van ${measurements.length} metingen. `
@@ -2277,7 +2277,7 @@ export default function LichaamScreen({ log, logs, currentDate, setDate, saveFie
 
       {/* Readiness header */}
       <div className="os-readiness" style={{ borderRadius: 0, margin: 0, border: 'none', borderBottom: '1px solid var(--divide)' }}>
-        <div className="os-readiness-label" style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.8px', textTransform: 'uppercase', color: 'var(--ghost)', marginBottom: 4 }}>
+        <div className="os-readiness-label" style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.8px', textTransform: 'uppercase', color: 'var(--ghost)', marginBottom: 4 }}>
           Herstelstatus vandaag
         </div>
         <div className={`os-readiness-word ${r.cls}`} style={{ fontSize: 38, marginBottom: 4 }}>{r.word}</div>

@@ -102,7 +102,7 @@ function TabFocus({ logs }) {
           placeholder="Naam van dit seizoen…" style={{ marginBottom: 12 }} />
         {EXEC_FIELDS.map(f => (
           <div key={f.key} style={{ marginBottom: 10 }}>
-            <div style={{ fontSize: 10, color: 'var(--ghost)', textTransform: 'uppercase',
+            <div style={{ fontSize: 11, color: 'var(--ghost)', textTransform: 'uppercase',
               letterSpacing: '0.4px', fontWeight: 700, marginBottom: 3 }}>{f.label}</div>
             <input className="os-input" value={exec[f.key] || ''}
               onChange={e => updExec(f.key, e.target.value)} placeholder={f.ph} />
@@ -524,14 +524,14 @@ function DreamBoard() {
                 </div>
 
                 <div style={{ marginBottom: 8 }}>
-                  <div style={{ fontSize: 10, color: 'var(--ghost)', textTransform: 'uppercase',
+                  <div style={{ fontSize: 11, color: 'var(--ghost)', textTransform: 'uppercase',
                     letterSpacing: '0.5px', marginBottom: 3 }}>Future-self zin</div>
                   <input className="os-input" value={data.sentence || ''}
                     onChange={e => updDomain(dom.id, 'sentence', e.target.value)}
                     placeholder={`Ik ben iemand die… (${dom.label.toLowerCase()})`} />
                 </div>
                 <div style={{ marginBottom: 8 }}>
-                  <div style={{ fontSize: 10, color: 'var(--ghost)', textTransform: 'uppercase',
+                  <div style={{ fontSize: 11, color: 'var(--ghost)', textTransform: 'uppercase',
                     letterSpacing: '0.5px', marginBottom: 3 }}>Doel over 1 jaar</div>
                   <input className="os-input" value={data.goal1y || ''}
                     onChange={e => updDomain(dom.id, 'goal1y', e.target.value)}
@@ -539,14 +539,14 @@ function DreamBoard() {
                 </div>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 10, color: 'var(--ghost)', textTransform: 'uppercase',
+                    <div style={{ fontSize: 11, color: 'var(--ghost)', textTransform: 'uppercase',
                       letterSpacing: '0.5px', marginBottom: 3 }}>6 mnd milestone</div>
                     <input className="os-input" value={data.goal6m || ''}
                       onChange={e => updDomain(dom.id, 'goal6m', e.target.value)}
                       placeholder="Optioneel…" />
                   </div>
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 10, color: 'var(--ghost)', textTransform: 'uppercase',
+                    <div style={{ fontSize: 11, color: 'var(--ghost)', textTransform: 'uppercase',
                       letterSpacing: '0.5px', marginBottom: 3 }}>3 mnd milestone</div>
                     <input className="os-input" value={data.goal3m || ''}
                       onChange={e => updDomain(dom.id, 'goal3m', e.target.value)}

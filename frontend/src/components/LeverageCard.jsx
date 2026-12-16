@@ -36,7 +36,7 @@ export default function LeverageCard({
   if (!result.available) {
     return (
       <div className="os-card" style={{ marginBottom: 10, borderLeft: '4px solid var(--blue)' }}>
-        <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
+        <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)',
           textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
           Grootste hefboom vandaag
         </div>
@@ -56,11 +56,11 @@ export default function LeverageCard({
   return (
     <div className="os-card" style={{ marginBottom: 10, borderLeft: '4px solid var(--sage)' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 5 }}>
-        <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
+        <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)',
           textTransform: 'uppercase', letterSpacing: '0.5px', flex: 1 }}>
           Grootste hefboom vandaag
         </div>
-        <span style={{ fontSize: 10, fontWeight: 700, color: st.color,
+        <span style={{ fontSize: 11, fontWeight: 700, color: st.color,
           border: `1px solid ${st.color}`, borderRadius: 99, padding: '1px 7px' }}>
           {result.driver.label.toLowerCase()}
         </span>
@@ -110,7 +110,7 @@ export default function LeverageCard({
           ))}
           {result.alternatives.length > 0 && (
             <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--border)' }}>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)',
                 textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>
                 Ook mogelijk
               </div>
@@ -137,7 +137,7 @@ export function LeveragePanel({ logs, currentDate = todayLocal() }) {
 
   return (
     <div>
-      <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
+      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)',
         textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 6 }}>
         Per doel: wat houdt het tegen?
       </div>
@@ -160,7 +160,7 @@ export function LeveragePanel({ logs, currentDate = todayLocal() }) {
                     {r.bottleneck?.label || '—'}</span>
                 </div>
               </div>
-              <span style={{ fontSize: 10, color: 'var(--ghost)' }}>{open ? '▲' : '▼'}</span>
+              <span style={{ fontSize: 11, color: 'var(--ghost)' }}>{open ? '▲' : '▼'}</span>
             </div>
 
             {open && (
@@ -169,7 +169,7 @@ export function LeveragePanel({ logs, currentDate = todayLocal() }) {
                   {r.reason}
                 </div>
 
-                <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
+                <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)',
                   textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>
                   Alle factoren
                 </div>
@@ -187,7 +187,7 @@ export function LeveragePanel({ logs, currentDate = todayLocal() }) {
                   );
                 })}
 
-                <div style={{ fontSize: 10.5, color: 'var(--ghost)', lineHeight: 1.5, marginTop: 8,
+                <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.5, marginTop: 8,
                   paddingTop: 8, borderTop: '1px solid var(--border)' }}>
                   <div><strong>Beoordeling:</strong> {r.decision} · zekerheid {conf.label}</div>
                   <div><strong>Meten aan:</strong> {r.measures.join(', ')}.</div>
@@ -206,7 +206,7 @@ export function LeveragePanel({ logs, currentDate = todayLocal() }) {
         );
       })}
 
-      <div style={{ fontSize: 10.5, color: 'var(--ghost)', lineHeight: 1.55, marginTop: 4 }}>
+      <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.55, marginTop: 4 }}>
         Niet elk doel wordt elke dag beoordeeld. Herstel en slaap dagelijks,
         trainingsbelasting en routines wekelijks, lichaamssamenstelling en
         loopeconomie pas na vier tot acht weken. Kleine dagschommelingen zijn ruis.

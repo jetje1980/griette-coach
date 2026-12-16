@@ -107,7 +107,7 @@ function Veld({ id, waarde, onSave }) {
         {invoer()}
       </div>
       {open && (
-        <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.5, marginTop: 3 }}>
+        <div style={{ fontSize: 11, color: 'var(--sub)', lineHeight: 1.5, marginTop: 3 }}>
           {meta.waarom}
         </div>
       )}
@@ -133,7 +133,7 @@ function DagKaart({ dag, log, onSave, openDefault, buren, onRuil }) {
           <div style={{ fontSize: 12, fontWeight: 800 }}>
             {dag.dayShort} {dag.date.slice(8)}-{dag.date.slice(5, 7)}
           </div>
-          <div style={{ fontSize: 9.5, color: 'var(--ghost)' }}>
+          <div style={{ fontSize: 10, color: 'var(--ghost)' }}>
             {/* daysToRace is nul op de racerij zélf, ook als die nog vier
                 dagen weg is. Er stond dus "vandaag race" op zaterdag
                 terwijl het dinsdag was. */}
@@ -148,7 +148,7 @@ function DagKaart({ dag, log, onSave, openDefault, buren, onRuil }) {
             {dag.run ? <span style={{ fontWeight: 400 }}> — {dag.run.description}</span> : null}
             {dag.strength ? <span style={{ fontWeight: 400 }}> — {dag.strength.naam}</span> : null}
           </div>
-          <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.45 }}>
+          <div style={{ fontSize: 11, color: 'var(--sub)', lineHeight: 1.45 }}>
             {dag.note}
           </div>
           {/* ── Afspraken van die dag ─────────────────────────────
@@ -156,7 +156,7 @@ function DagKaart({ dag, log, onSave, openDefault, buren, onRuil }) {
               staat er een plan dat haar dag niet kent, en dan loopt ze
               ná de massage met losse benen een ijking die niets meet. */}
           {dag.agenda && (
-            <div style={{ fontSize: 10.5, lineHeight: 1.45, marginTop: 4,
+            <div style={{ fontSize: 11, lineHeight: 1.45, marginTop: 4,
               color: 'var(--clay)' }} data-agenda={dag.date}>
               <strong>{dag.agenda.kop}</strong>
               {dag.agenda.hoe ? <span style={{ color: 'var(--sub)' }}> {dag.agenda.hoe}</span> : null}
@@ -165,19 +165,19 @@ function DagKaart({ dag, log, onSave, openDefault, buren, onRuil }) {
         </div>
         <div style={{ textAlign: 'right' }}>
           {dag.isToday && (
-            <span style={{ fontSize: 9, fontWeight: 800, color: 'var(--gold)',
+            <span style={{ fontSize: 10, fontWeight: 800, color: 'var(--gold)',
               border: '1px solid var(--gold)', borderRadius: 99, padding: '1px 6px' }}>
               vandaag
             </span>
           )}
           {gedaan?.run && (
-            <div style={{ fontSize: 10, color: 'var(--sage)', fontWeight: 700 }}>✓ gelopen</div>
+            <div style={{ fontSize: 11, color: 'var(--sage)', fontWeight: 700 }}>✓ gelopen</div>
           )}
           {dag.lateLuteal && (
-            <div style={{ fontSize: 9, color: 'var(--gold)' }}>luteaal</div>
+            <div style={{ fontSize: 10, color: 'var(--gold)' }}>luteaal</div>
           )}
           {dag.swappedWith && (
-            <div style={{ fontSize: 9, color: 'var(--gold)' }} data-geruild={dag.swappedWith}>
+            <div style={{ fontSize: 10, color: 'var(--gold)' }} data-geruild={dag.swappedWith}>
               geruild
             </div>
           )}
@@ -201,13 +201,13 @@ function DagKaart({ dag, log, onSave, openDefault, buren, onRuil }) {
               {/* Hoe hard en op welke hartslag — hetzelfde voorschrift als
                   op de dagkaart, niet een tweede berekening. */}
               {dag.run.taperHoe && (
-                <div data-taper-hoe style={{ marginTop: 3, fontSize: 10.5,
+                <div data-taper-hoe style={{ marginTop: 3, fontSize: 11,
                   color: 'var(--sub)', lineHeight: 1.45 }}>
                   {dag.run.taperHoe}
                 </div>
               )}
               {dag.run.strides?.how && (
-                <div data-versnelling-hoe style={{ marginTop: 3, fontSize: 10.5,
+                <div data-versnelling-hoe style={{ marginTop: 3, fontSize: 11,
                   color: 'var(--sub)', lineHeight: 1.45 }}>
                   {dag.run.strides.how}
                 </div>
@@ -243,18 +243,18 @@ function DagKaart({ dag, log, onSave, openDefault, buren, onRuil }) {
                         && ' (andere hartslag — alleen als ruwe vergelijking)'}
                     </div>
                   )}
-                  <div style={{ fontSize: 10, color: 'var(--ghost)', lineHeight: 1.45 }}>
+                  <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.45 }}>
                     {dag.run.target.why}
                   </div>
                 </div>
               )}
               {!dag.run.target && dag.run.targetWhy && (
-                <div style={{ fontSize: 10.5, color: 'var(--ghost)', marginTop: 4 }}
+                <div style={{ fontSize: 11, color: 'var(--ghost)', marginTop: 4 }}
                   data-geen-doel>{dag.run.targetWhy}</div>
               )}
 
               {dag.run.fromPlanner && (
-                <div style={{ fontSize: 10.5, color: 'var(--sage)', marginTop: 2 }}
+                <div style={{ fontSize: 11, color: 'var(--sage)', marginTop: 2 }}
                   data-uit-planner>
                   Uit de dagkaart van vandaag.
                   {dag.run.templateDescription
@@ -279,7 +279,7 @@ function DagKaart({ dag, log, onSave, openDefault, buren, onRuil }) {
                   <li key={o} style={{ fontSize: 11, color: 'var(--sub)' }}>{o}</li>
                 ))}
               </ul>
-              <div style={{ fontSize: 10.5, color: 'var(--ghost)', marginTop: 3 }}>
+              <div style={{ fontSize: 11, color: 'var(--ghost)', marginTop: 3 }}>
                 {dag.strength.waarom}
               </div>
             </div>
@@ -295,7 +295,7 @@ function DagKaart({ dag, log, onSave, openDefault, buren, onRuil }) {
               <div style={{ fontSize: 11.5 }}>
                 <strong>{t.label}:</strong> {t.waarde}
               </div>
-              <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.45 }}>
+              <div style={{ fontSize: 11, color: 'var(--sub)', lineHeight: 1.45 }}>
                 {t.waarom}
               </div>
             </div>
@@ -319,7 +319,7 @@ function DagKaart({ dag, log, onSave, openDefault, buren, onRuil }) {
               </button>
               {ruilOpen && (
                 <div style={{ marginTop: 5 }} data-ruil-keuzes={buren.length}>
-                  <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.45,
+                  <div style={{ fontSize: 11, color: 'var(--sub)', lineHeight: 1.45,
                     marginBottom: 4 }}>
                     De twee dagen wisselen van inhoud. Wat aan de kalender hangt —
                     je cyclus, de taper, het niveau van die week — blijft bij de datum.
@@ -341,7 +341,7 @@ function DagKaart({ dag, log, onSave, openDefault, buren, onRuil }) {
                     <button type="button" data-ruil-terug
                       onClick={() => { onRuil(dag.date, dag.swappedWith); setRuilOpen(false); }}
                       style={{ background: 'none', border: 'none', padding: '4px 0 0',
-                        cursor: 'pointer', fontSize: 10.5, color: 'var(--rust)' }}>
+                        cursor: 'pointer', fontSize: 11, color: 'var(--rust)' }}>
                       ruil terugdraaien
                     </button>
                   )}
@@ -351,7 +351,7 @@ function DagKaart({ dag, log, onSave, openDefault, buren, onRuil }) {
           )}
 
           <div style={{ marginTop: 8 }} data-invoer={dag.inputs.length}>
-            <div style={{ fontSize: 10, fontWeight: 800, color: 'var(--ghost)',
+            <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--ghost)',
               letterSpacing: '0.4px', marginBottom: 2 }}>
               VANDAAG INVULLEN · tik op een naam om te zien wat ermee gebeurt
             </div>
@@ -479,7 +479,7 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
             <span style={{ fontSize: 11 }}>{formatNLLong(plan.raceDate)}</span>
           </div>
         </div>
-        <div style={{ fontSize: 10.5, color: 'var(--ghost)', lineHeight: 1.5, marginTop: 6 }}>
+        <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.5, marginTop: 6 }}>
           {plan.note}
         </div>
       </div>
@@ -503,7 +503,7 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
               {plan.gate.binding.unlock}
             </div>
           )}
-          <div style={{ fontSize: 10.5, color: 'var(--ghost)', lineHeight: 1.5, marginTop: 6,
+          <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.5, marginTop: 6,
             paddingTop: 6, borderTop: '1px solid var(--border)' }}>
             De dagen hieronder staan daarom op kracht of rust tot die datum. De sessie die
             klaarligt staat op de eerste loopdag die weer mag.
@@ -530,13 +530,13 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
                 style={{ padding: '7px 0',
                   borderTop: i === 0 ? 'none' : '1px solid var(--border)' }}>
                 <div style={{ display: 'flex', gap: 6, alignItems: 'baseline' }}>
-                  <span style={{ fontSize: 10, fontWeight: 900, color: 'var(--ghost)',
+                  <span style={{ fontSize: 11, fontWeight: 900, color: 'var(--ghost)',
                     fontFamily: 'var(--font-serif)' }}>{i + 1}</span>
                   <span style={{ fontSize: 12, fontWeight: 800, flex: 1 }}>{r.label}</span>
                 </div>
                 <div style={{ fontSize: 11, lineHeight: 1.5 }}>nu: {r.stand}</div>
                 {r.kost && (
-                  <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.45,
+                  <div style={{ fontSize: 11, color: 'var(--sub)', lineHeight: 1.45,
                     marginTop: 2 }}>{r.kost}</div>
                 )}
                 <div style={{ fontSize: 11, color: 'var(--sage)', lineHeight: 1.5,
@@ -544,7 +544,7 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
               </div>
             ))}
             {plan.brakes.goed?.length > 0 && (
-              <div style={{ fontSize: 10, color: 'var(--ghost)', lineHeight: 1.45,
+              <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.45,
                 marginTop: 7, paddingTop: 6, borderTop: '1px solid var(--border)' }}>
                 Staat wel goed: {plan.brakes.goed.map(g => g.label.toLowerCase()).join(', ')}.
               </div>
@@ -589,7 +589,7 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
                   ['reserve', plan.raceDag.reserve.known
                     ? `${plan.raceDag.reserve.meters} m` : '—']]).map(([l, v]) => (
                   <div key={l}>
-                    <div style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 700,
+                    <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700,
                       textTransform: 'uppercase', letterSpacing: '0.4px' }}>{l}</div>
                     <div style={{ fontSize: 15, fontWeight: 800,
                       fontFamily: 'var(--font-serif)' }}>{v}</div>
@@ -601,7 +601,7 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11,
                 fontVariantNumeric: 'tabular-nums' }}>
                 <thead>
-                  <tr style={{ color: 'var(--ghost)', fontSize: 9.5, fontWeight: 700,
+                  <tr style={{ color: 'var(--ghost)', fontSize: 10, fontWeight: 700,
                     textTransform: 'uppercase', letterSpacing: '0.4px' }}>
                     {['vanaf', 'grond', 'tempo', 'hr tot', ''].map((k, i) => (
                       <th key={k + i} style={{ textAlign: i <= 1 || i === 4 ? 'left' : 'right',
@@ -622,7 +622,7 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
                       {/* Welke ondergrond: het verschil tussen 7:01 en 6:27
                           is het terrein en niet haar inspanning, en zonder
                           dit label leest de kolom als wisselvallig. */}
-                      <td style={{ padding: '5px 5px 5px 0', fontSize: 9.5,
+                      <td style={{ padding: '5px 5px 5px 0', fontSize: 10,
                         color: 'var(--ghost)', textTransform: 'uppercase',
                         letterSpacing: '0.3px', whiteSpace: 'nowrap' }}
                       data-racesoort={k.soort || ''}>{k.soort || ''}</td>
@@ -633,7 +633,7 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
                       title={k.hrBron ? `${k.hrBron.naam} 2023: hartslag ${k.hrBron.hr}` : ''}>
                         {k.hrTot ?? 'vrij'}
                       </td>
-                      <td style={{ padding: '5px 0 5px 8px', fontSize: 10.5,
+                      <td style={{ padding: '5px 0 5px 8px', fontSize: 11,
                         color: 'var(--sub)', lineHeight: 1.4 }}>{k.wat}</td>
                     </tr>
                   ))}
@@ -659,7 +659,7 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
             {plan.raceDag.band?.known && plan.raceDag.band.hr.known && (
               <div style={{ marginTop: 10, paddingTop: 8,
                 borderTop: '1px solid var(--border)' }} data-raceband>
-                <div style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 700,
+                <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700,
                   textTransform: 'uppercase', letterSpacing: '0.4px' }}>
                   Hartslag op dit tempo
                 </div>
@@ -669,13 +669,13 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
                   <strong>{plan.raceDag.band.gemRace.hr}</strong>, het midden van drie
                   bronnen die elk iets anders weten:
                 </div>
-                <ul style={{ fontSize: 10.5, lineHeight: 1.5, margin: '4px 0 0',
+                <ul style={{ fontSize: 11, lineHeight: 1.5, margin: '4px 0 0',
                   paddingLeft: 16, color: 'var(--sub)' }} data-hrbronnen>
                   {plan.raceDag.band.gemRace.bronnen.map(b => (
                     <li key={b.id}>{b.wat}</li>
                   ))}
                 </ul>
-                <div style={{ fontSize: 10.5, lineHeight: 1.5, marginTop: 5,
+                <div style={{ fontSize: 11, lineHeight: 1.5, marginTop: 5,
                   color: 'var(--sub)' }}>
                   Het verloop per kilometer is niet door mij gekozen maar het verloop
                   dat je zélf liep op dit parcours in 2023: laag op de verharde start,
@@ -688,7 +688,7 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
                 </div>
                 <div style={{ display: 'flex', gap: 10, marginTop: 6, flexWrap: 'wrap' }}>
                   {plan.raceDag.band.hr.metingen.map(m => (
-                    <div key={m.date + m.pace} style={{ fontSize: 10,
+                    <div key={m.date + m.pace} style={{ fontSize: 11,
                       color: 'var(--sub)', background: 'var(--wash)',
                       padding: '3px 7px', borderRadius: 4 }} data-raceblok={m.pace}>
                       {m.date.slice(8)}-{m.date.slice(5, 7)} · {m.pace}/km · hr {m.hr}
@@ -706,7 +706,7 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
               <div style={{ marginTop: 10, paddingTop: 8,
                 borderTop: '1px solid var(--border)' }}
               data-cyclus={plan.raceCyclus.dag}>
-                <div style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 700,
+                <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700,
                   textTransform: 'uppercase', letterSpacing: '0.4px' }}>
                   Je cyclus op de racedag
                 </div>
@@ -717,7 +717,7 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11,
                   marginTop: 6, fontVariantNumeric: 'tabular-nums' }}>
                   <thead>
-                    <tr style={{ color: 'var(--ghost)', fontSize: 9,
+                    <tr style={{ color: 'var(--ghost)', fontSize: 10,
                       textTransform: 'uppercase', letterSpacing: '0.3px' }}>
                       <th style={{ textAlign: 'left', padding: '0 6px 3px 0',
                         borderBottom: '1px solid var(--border)' }}>fase</th>
@@ -750,7 +750,7 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
                     })}
                   </tbody>
                 </table>
-                <div style={{ fontSize: 9.5, lineHeight: 1.45, marginTop: 4,
+                <div style={{ fontSize: 10, lineHeight: 1.45, marginTop: 4,
                   color: 'var(--ghost)' }}>
                   Kosten is hartslag per eenheid snelheid: hoeveel slagen een fase je
                   vraagt voor hetzelfde tempo. Grijze regels hebben te weinig sessies om
@@ -766,7 +766,7 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
             {plan.raceDag.band?.known && plan.raceDag.band.boven?.known && (
               <div style={{ marginTop: 10, paddingTop: 8,
                 borderTop: '1px solid var(--border)' }} data-bovengrens>
-                <div style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 700,
+                <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700,
                   textTransform: 'uppercase', letterSpacing: '0.4px' }}>
                   Hoe bekend is dit gebied voor je
                 </div>
@@ -790,7 +790,7 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
                     ))}
                   </tbody>
                 </table>
-                <div style={{ fontSize: 10.5, lineHeight: 1.5, marginTop: 5,
+                <div style={{ fontSize: 11, lineHeight: 1.5, marginTop: 5,
                   color: 'var(--sub)' }}>
                   Je liep de halve hier in 2023 op hartslag 167 gemiddeld en de 10 km in
                   2024 op 171, en je 5 km van augustus 2024 op 176. Je hart kan dit
@@ -798,7 +798,7 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
                   kunt blijven, en dat lees je hierboven af. Dát is het vraagteken van
                   zaterdag, niet het tempo.
                 </div>
-                <div style={{ fontSize: 9.5, lineHeight: 1.45, marginTop: 4,
+                <div style={{ fontSize: 10, lineHeight: 1.45, marginTop: 4,
                   color: 'var(--ghost)' }}>
                   Gerekend over {plan.raceDag.band.boven.sessies} sessies met blokdata in
                   de laatste {plan.raceDag.band.boven.venster} dagen. Staan er meer
@@ -823,7 +823,7 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
                     terwijl 35:00 gewoon de langzame rand van haar eigen
                     band is: 7:00/km is de onderkant, 6:30 de bovenkant.
                     Dus staat de band er nu als band. */}
-                <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700,
+                <div style={{ fontSize: 11, color: 'var(--ghost)', fontWeight: 700,
                   textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 3 }}>
                   {plan.raceDag.band?.known
                     ? `Jouw band: ${plan.raceDag.band.band.van}–${plan.raceDag.band.band.tot}/km`
@@ -851,7 +851,7 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
             {plan.raceDag.terrein && (
               <div style={{ marginTop: 10, paddingTop: 8,
                 borderTop: '1px solid var(--border)' }} data-terrein>
-                <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700,
+                <div style={{ fontSize: 11, color: 'var(--ghost)', fontWeight: 700,
                   textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>
                   Het parcours, uit je eigen race van 2023
                 </div>
@@ -861,17 +861,17 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
                     <div style={{ display: 'flex', justifyContent: 'space-between',
                       alignItems: 'baseline', gap: 8, fontVariantNumeric: 'tabular-nums' }}>
                       <span style={{ fontSize: 11.5, fontWeight: 700 }}>{st.naam}</span>
-                      <span style={{ fontSize: 10.5, color: 'var(--sub)',
+                      <span style={{ fontSize: 11, color: 'var(--sub)',
                         whiteSpace: 'nowrap' }}>
                         {fmtPace(st.paceMin)}/km · hr {st.hr}
                         {st.klimM ? ` · +${st.klimM} m` : ''}
                       </span>
                     </div>
-                    <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.45,
+                    <div style={{ fontSize: 11, color: 'var(--sub)', lineHeight: 1.45,
                       marginTop: 1 }}>{st.wat}</div>
                   </div>
                 ))}
-                <div style={{ fontSize: 9.5, color: 'var(--ghost)', lineHeight: 1.45,
+                <div style={{ fontSize: 10, color: 'var(--ghost)', lineHeight: 1.45,
                   marginTop: 6 }}>
                   Gemeten op {plan.raceDag.terrein.bron.datum.slice(8)}-
                   {plan.raceDag.terrein.bron.datum.slice(5, 7)}-
@@ -884,12 +884,12 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
               </div>
             )}
 
-            <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.5,
+            <div style={{ fontSize: 11, color: 'var(--sub)', lineHeight: 1.5,
               marginTop: 8, paddingTop: 6, borderTop: '1px solid var(--border)' }}>
               {plan.raceDag.drempel.uitleg}
             </div>
             {plan.raceDag.reserve.known && (
-              <div style={{ fontSize: 10.5, color: 'var(--sub)', lineHeight: 1.5,
+              <div style={{ fontSize: 11, color: 'var(--sub)', lineHeight: 1.5,
                 marginTop: 5 }} data-reserve={plan.raceDag.reserve.meters}>
                 {plan.raceDag.reserve.uitleg}
               </div>
@@ -897,7 +897,7 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
             {/* De herkomstregel. Zonder recente tijdrit staat de kaart
                 alleen op haar blokken, en dan hoort hier niet te staan
                 dat er een tijdrit onder ligt. */}
-            <div style={{ fontSize: 9.5, color: 'var(--ghost)', lineHeight: 1.45,
+            <div style={{ fontSize: 10, color: 'var(--ghost)', lineHeight: 1.45,
               marginTop: 6 }}>
               {plan.raceDag.tijdrit && plan.raceDag.verwacht ? (
                 <>
@@ -927,7 +927,7 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
       {plan.warnings?.length > 0 && (
         <div className="os-card" style={{ marginBottom: 12,
           borderLeft: '3px solid var(--gold)' }} data-waarschuwingen={plan.warnings.length}>
-          <div style={{ fontSize: 10, fontWeight: 800, color: 'var(--ghost)',
+          <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--ghost)',
             letterSpacing: '0.4px', marginBottom: 4 }}>
             WAT OPVALT AAN DE INDELING
           </div>
@@ -940,7 +940,7 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
               </span>{' '}{w.text}
             </div>
           ))}
-          <div style={{ fontSize: 10, color: 'var(--ghost)', lineHeight: 1.45, marginTop: 4 }}>
+          <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.45, marginTop: 4 }}>
             Niets hiervan blokkeert iets — jij beslist. Dit staat er zodat je weet wat een
             ruil met de rest van de week doet.
           </div>
@@ -962,7 +962,7 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
         <div className="os-card" style={{ marginBottom: 12 }}
           data-corrigeren={gelopenRecent.length}>
           <div className="card-body">
-            <div style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 700,
+            <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700,
               textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 6 }}>
               Klopt er iets niet aan een training?
             </div>
@@ -977,7 +977,7 @@ export default function RacePlanScreen({ logs = {}, currentDate = todayLocal(), 
                 </button>
               ))}
             </div>
-            <div style={{ fontSize: 10, color: 'var(--ghost)', lineHeight: 1.45,
+            <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.45,
               marginTop: 6 }}>
               Tik op een datum om de gegevens van die training aan te passen.
             </div>

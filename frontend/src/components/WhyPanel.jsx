@@ -113,7 +113,7 @@ export default function WhyPanel({ asOf = todayLocal(), compact = false }) {
         style={{ display: 'flex', alignItems: 'center', gap: 8, width: '100%',
           background: 'none', border: 'none', padding: 0, cursor: 'pointer',
           textAlign: 'left' }}>
-        <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
+        <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)',
           textTransform: 'uppercase', letterSpacing: '0.5px', flex: 1 }}>
           Waarom dit advies?
         </span>
@@ -132,7 +132,7 @@ export default function WhyPanel({ asOf = todayLocal(), compact = false }) {
             {L.explanation}
           </div>
           {L.secondary && (
-            <div style={{ fontSize: 10.5, color: 'var(--ghost)', lineHeight: 1.5, marginTop: 3 }}>
+            <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.5, marginTop: 3 }}>
               Daarachter: {L.secondaryLabel}.
             </div>
           )}
@@ -142,20 +142,20 @@ export default function WhyPanel({ asOf = todayLocal(), compact = false }) {
       {/* Zekerheid, altijd zichtbaar. Wie hem moet openklappen leest hem niet. */}
       <div style={{ display: 'flex', gap: 6, alignItems: 'center', marginTop: 8,
         flexWrap: 'wrap' }} data-why-confidence>
-        <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 7px', borderRadius: 99,
+        <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 7px', borderRadius: 99,
           background: 'var(--surface)', border: '1px solid var(--border)',
           color: zekerheid === 'laag' ? 'var(--rust)' : zekerheid === 'hoog' ? 'var(--sage)' : 'var(--gold)' }}>
           Zekerheid: {zekerheid}
         </span>
         {R && (
-          <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 7px', borderRadius: 99,
+          <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 7px', borderRadius: 99,
             background: 'var(--surface)', border: '1px solid var(--border)',
             color: PESE_KLEUR[R.pese] || 'var(--ghost)' }}>
             PESE {R.pese}
           </span>
         )}
         {ctx.balance && (
-          <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 7px', borderRadius: 99,
+          <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 7px', borderRadius: 99,
             background: 'var(--surface)', border: '1px solid var(--border)',
             color: RISK_KLEUR[ctx.balance.risk] || 'var(--ghost)' }}>
             {ctx.balance.risk}
@@ -163,7 +163,7 @@ export default function WhyPanel({ asOf = todayLocal(), compact = false }) {
         )}
       </div>
       {used.missingLabels.length > 0 && (
-        <div style={{ fontSize: 10.5, color: 'var(--ghost)', lineHeight: 1.5, marginTop: 4 }}>
+        <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.5, marginTop: 4 }}>
           Beperkt door wat ontbreekt: {used.missingLabels.join(', ')}.
         </div>
       )}
@@ -174,7 +174,7 @@ export default function WhyPanel({ asOf = todayLocal(), compact = false }) {
             <div style={{ marginTop: 12, padding: '9px 10px', borderRadius: 8,
               background: 'var(--surface)', border: '1px solid var(--border)' }}
               data-why-causal>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)',
                 textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
                 De redenering
               </div>
@@ -189,7 +189,7 @@ export default function WhyPanel({ asOf = todayLocal(), compact = false }) {
               data-why-attribution>
               {ctx.attribution.explanation}
               {ctx.attribution.note && (
-                <span style={{ display: 'block', color: 'var(--ghost)', fontSize: 10.5,
+                <span style={{ display: 'block', color: 'var(--ghost)', fontSize: 11,
                   marginTop: 4 }}>{ctx.attribution.note}</span>
               )}
             </div>
@@ -197,7 +197,7 @@ export default function WhyPanel({ asOf = todayLocal(), compact = false }) {
 
           {L?.signals?.length > 0 && (
             <>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)',
                 textTransform: 'uppercase', letterSpacing: '0.5px', margin: '12px 0 4px' }}>
                 Waarop de beperking berust
               </div>
@@ -208,7 +208,7 @@ export default function WhyPanel({ asOf = todayLocal(), compact = false }) {
             </>
           )}
 
-          <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
+          <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)',
             textTransform: 'uppercase', letterSpacing: '0.5px', margin: '12px 0 4px' }}>
             Gebruikte gegevens
           </div>
@@ -222,14 +222,14 @@ export default function WhyPanel({ asOf = todayLocal(), compact = false }) {
                 textAlign: 'right' }}>
                 {it.value}
                 {it.when && (
-                  <span style={{ fontSize: 9.5, color: 'var(--ghost)', fontWeight: 600,
+                  <span style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 600,
                     display: 'block' }}>{it.when}</span>
                 )}
               </span>
             </div>
           ))}
 
-          <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
+          <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)',
             textTransform: 'uppercase', letterSpacing: '0.5px', margin: '12px 0 4px' }}>
             Wat ontbreekt
           </div>
@@ -242,7 +242,7 @@ export default function WhyPanel({ asOf = todayLocal(), compact = false }) {
 
           {lg && (
             <>
-              <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)',
                 textTransform: 'uppercase', letterSpacing: '0.5px', margin: '12px 0 4px' }}>
                 Waarop dit gebaseerd mag zijn
               </div>
@@ -261,7 +261,7 @@ export default function WhyPanel({ asOf = todayLocal(), compact = false }) {
             </>
           )}
 
-          <div style={{ fontSize: 10, color: 'var(--ghost)', lineHeight: 1.5, marginTop: 10,
+          <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.5, marginTop: 10,
             paddingTop: 8, borderTop: '1px solid var(--border)' }}>
             Peildatum {ctx.asOf} · {ctx.history.totalObservations} waarnemingen
             {ctx.history.firstObservation ? ` vanaf ${ctx.history.firstObservation}` : ''} ·

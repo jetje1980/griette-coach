@@ -88,7 +88,7 @@ export function syncSummary() {
     const parts = [];
     if (queued) parts.push(`${queued} wijziging${queued > 1 ? 'en' : ''}`);
     if (failedMedia) parts.push(`${failedMedia} foto${failedMedia > 1 ? "'s" : ''}`);
-    return { state: 'error', icon: '⚠', label: 'Online opslaan mislukt',
+    return { state: 'error', icon: '⚠', label: 'Niet opgeslagen',
       detail: parts.length ? `${parts.join(' en ')} staan nog niet in de cloud. Ze blijven bewaard.`
         : 'De laatste schrijfactie kwam niet aan. Niets is verloren.',
       queued, failedMedia };

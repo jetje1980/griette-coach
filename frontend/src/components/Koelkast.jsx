@@ -123,7 +123,7 @@ export default function Koelkast({ currentDate, onChanged }) {
                       border: '1px dashed var(--border)', display: 'flex',
                       alignItems: 'center', justifyContent: 'center',
                       padding: 12, textAlign: 'center' }}>
-                    <div style={{ fontSize: 10.5, color: 'var(--sub)',
+                    <div style={{ fontSize: 11, color: 'var(--sub)',
                       lineHeight: 1.45 }}>
                       Beeld staat in de cloud en wordt opgehaald
                     </div>
@@ -163,7 +163,7 @@ export default function Koelkast({ currentDate, onChanged }) {
       )}
 
       {melding && (
-        <div style={{ fontSize: 10.5, color: 'var(--sage)', marginTop: 8 }}
+        <div style={{ fontSize: 11, color: 'var(--sage)', marginTop: 8 }}
           data-koelkast-melding>{melding}</div>
       )}
 
@@ -193,7 +193,7 @@ export default function Koelkast({ currentDate, onChanged }) {
               border: '1px solid var(--border)', background: 'var(--card)' }}>
             {THEMAS.map(t => <option key={t} value={t}>{t}</option>)}
           </select>
-          <div style={{ fontSize: 9.5, color: 'var(--ghost)', lineHeight: 1.45 }}>
+          <div style={{ fontSize: 10, color: 'var(--ghost)', lineHeight: 1.45 }}>
             Het thema zie je niet terug op de koelkast. Het bepaalt alleen
             welk beeld bij welk onderwerp op Vandaag verschijnt.
           </div>

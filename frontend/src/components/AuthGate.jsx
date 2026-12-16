@@ -82,13 +82,13 @@ export default function AuthGate({ children }) {
           </div>
         ) : (
           <form className="os-card" onSubmit={doSignIn}>
-            <div style={{ fontSize: 10, color: 'var(--ghost)', textTransform: 'uppercase',
+            <div style={{ fontSize: 11, color: 'var(--ghost)', textTransform: 'uppercase',
               letterSpacing: '0.4px', fontWeight: 700, marginBottom: 3 }}>E-mail</div>
             <input className="os-input" type="email" autoComplete="username"
               value={email} onChange={e => setEmail(e.target.value)}
               placeholder="jij@voorbeeld.nl" style={{ marginBottom: 10 }} />
 
-            <div style={{ fontSize: 10, color: 'var(--ghost)', textTransform: 'uppercase',
+            <div style={{ fontSize: 11, color: 'var(--ghost)', textTransform: 'uppercase',
               letterSpacing: '0.4px', fontWeight: 700, marginBottom: 3 }}>Wachtwoord</div>
             <input className="os-input" type="password" autoComplete="current-password"
               value={password} onChange={e => setPassword(e.target.value)}

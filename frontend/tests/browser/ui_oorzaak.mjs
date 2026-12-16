@@ -72,10 +72,18 @@ await p.reload({ waitUntil: 'networkidle' });
 await p.waitForTimeout(1200);
 
 // ── De weg terug ─────────────────────────────────────────────
-ok('er staan datumpijlen op Vandaag', await p.locator('.os-nav-arrow').count() >= 1,
-  String(await p.locator('.os-nav-arrow').count()));
+// De pijltjes stonden onderaan Vandaag, achter het hele scherm. Ze
+// staan nu bovenaan in de dagkop (DagKop.jsx), met de datum erbij.
+// Deze test volgt die verplaatsing; wat hij bewaakt blijft hetzelfde,
+// namelijk dat de weg naar een eerdere dag bestaat en werkt.
+const pijlTerug = '[data-kop-terug], .os-nav-arrow';
+ok('er staan datumpijlen op Vandaag', await p.locator(pijlTerug).count() >= 1,
+  String(await p.locator(pijlTerug).count()));
+ok('en ze staan boven het eerste scherm, niet eronder',
+  (await p.locator('[data-kop-terug]').first().boundingBox())?.y < 300,
+  JSON.stringify(await p.locator('[data-kop-terug]').first().boundingBox()));
 for (let i = 0; i < 2; i++) {
-  await p.locator('.os-nav-arrow').first().click();
+  await p.locator(pijlTerug).first().click();
   await p.waitForTimeout(400);
 }
 

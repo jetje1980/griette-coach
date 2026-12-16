@@ -96,7 +96,7 @@ export function ClassPlayer({ cls, band, onClose, onDone }) {
             </a>
           </div>
           {showVideo && embed && (
-            <div style={{ fontSize: 10.5, color: 'var(--ghost)', marginBottom: 8, lineHeight: 1.5 }}>
+            <div style={{ fontSize: 11, color: 'var(--ghost)', marginBottom: 8, lineHeight: 1.5 }}>
               Speelt de video hier niet af? Dan staat embedden voor deze video uit —
               gebruik dan de knop hierboven om hem op YouTube te openen.
             </div>
@@ -170,7 +170,7 @@ export function StrengthFeedback({ cls, band, date, onSave, onCancel }) {
 
   const Row = ({ label, children }) => (
     <div style={{ marginBottom: 12 }}>
-      <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--muted)',
+      <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--muted)',
         textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 5 }}>{label}</div>
       {children}
     </div>
@@ -246,7 +246,7 @@ export function StrengthFeedback({ cls, band, date, onSave, onCancel }) {
         )}
       </div>
       {rpe == null && (
-        <div style={{ fontSize: 10.5, color: 'var(--ghost)', marginTop: 6 }}>
+        <div style={{ fontSize: 11, color: 'var(--ghost)', marginTop: 6 }}>
           Alleen de RPE is verplicht — zonder die vraag kan ik de volgende les niet afstemmen.
         </div>
       )}
@@ -317,12 +317,12 @@ export default function StrengthToday({
   return (
     <div className="os-card" style={{ marginBottom: 10, borderLeft: `4px solid ${gate.color}` }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-        <span style={{ fontSize: 10, fontWeight: 800, color: gate.color,
+        <span style={{ fontSize: 11, fontWeight: 800, color: gate.color,
           textTransform: 'uppercase', letterSpacing: '0.6px', flex: 1 }}>
           {gate.action === 'RECOVERY_FLOW' ? 'Herstel vandaag' : 'Kracht vandaag'}
         </span>
         {forecast.available && (
-          <span style={{ fontSize: 10, fontWeight: 700, color: conf.color,
+          <span style={{ fontSize: 11, fontWeight: 700, color: conf.color,
             border: `1px solid ${conf.color}`, borderRadius: 99, padding: '1px 7px' }}>
             {conf.label}
           </span>
@@ -361,7 +361,7 @@ export default function StrengthToday({
       {/* Tijd is de enige keuze die de gebruiker hier hoeft te maken. */}
       {!compact || minutes != null ? null : (
         <div style={{ marginTop: 10, paddingTop: 8, borderTop: '1px solid var(--border)' }}>
-          <div style={{ fontSize: 10, color: 'var(--ghost)', fontWeight: 700,
+          <div style={{ fontSize: 11, color: 'var(--ghost)', fontWeight: 700,
             textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 4 }}>
             Andere tijd beschikbaar?
           </div>
@@ -374,10 +374,10 @@ export default function StrengthToday({
         </div>
       )}
       {minutes != null && (
-        <div style={{ fontSize: 10.5, color: 'var(--ghost)', marginTop: 8 }}>
+        <div style={{ fontSize: 11, color: 'var(--ghost)', marginTop: 8 }}>
           Afgestemd op {minutes} minuten. <button onClick={() => setMinutes(null)}
             style={{ background: 'none', border: 'none', color: 'var(--sage)',
-              cursor: 'pointer', fontSize: 10.5, padding: 0, fontWeight: 700 }}>herstel</button>
+              cursor: 'pointer', fontSize: 11, padding: 0, fontWeight: 700 }}>herstel</button>
         </div>
       )}
 

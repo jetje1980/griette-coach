@@ -94,13 +94,13 @@ export default function Challenge75({ currentDate = todayLocal(), onChanged }) {
           van {st.totalDays} · {st.doneCount} afgerond · {st.photoCount}
           {st.photoCount === 1 ? ' foto' : " foto's"}
           {!isVandaag && (
-            <div style={{ fontSize: 10.5, color: 'var(--gold)' }}>
+            <div style={{ fontSize: 11, color: 'var(--gold)' }}>
               je kijkt naar {currentDate} — achteraf invullen kan hier
             </div>
           )}
         </div>
         {st.streak >= 2 && (
-          <span style={{ fontSize: 10, fontWeight: 700, color: 'var(--sage)',
+          <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--sage)',
             border: '1px solid var(--sage)', borderRadius: 99, padding: '1px 7px' }}>
             {st.streak} op rij
           </span>
@@ -148,7 +148,7 @@ export default function Challenge75({ currentDate = todayLocal(), onChanged }) {
               style={knopTekst}>annuleren</button>
           </div>
           {nieuweStart && (
-            <div style={{ fontSize: 10.5, color: 'var(--ghost)', marginTop: 6 }}
+            <div style={{ fontSize: 11, color: 'var(--ghost)', marginTop: 6 }}
               data-challenge-startdatum-voorbeeld>
               Vandaag wordt dan dag {Math.max(1, daysBetween(nieuweStart, todayLocal()) + 1)}.
             </div>
@@ -230,7 +230,7 @@ export default function Challenge75({ currentDate = todayLocal(), onChanged }) {
               textDecoration: 'none' }}>
             ▶ {CHALLENGE.videoTitle}
           </a>
-          <div style={{ fontSize: 10, color: 'var(--gold)', lineHeight: 1.5,
+          <div style={{ fontSize: 11, color: 'var(--gold)', lineHeight: 1.5,
             marginTop: 4, marginBottom: 8 }} data-challenge-video-noot>
             {CHALLENGE.videoNote}
           </div>
@@ -239,7 +239,7 @@ export default function Challenge75({ currentDate = todayLocal(), onChanged }) {
             <div key={o.id} style={{ padding: '7px 0', borderTop: '1px solid var(--border)' }}
               data-oefening={o.id}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-                <span style={{ fontSize: 10, color: 'var(--ghost)', minWidth: 16,
+                <span style={{ fontSize: 11, color: 'var(--ghost)', minWidth: 16,
                   fontVariantNumeric: 'tabular-nums' }}>{i + 1}</span>
                 <span style={{ fontSize: 12.5, fontWeight: 700, flex: 1 }}>{o.name}</span>
                 <span style={{ fontSize: 11, color: 'var(--sage)', fontWeight: 700 }}>
@@ -248,13 +248,13 @@ export default function Challenge75({ currentDate = todayLocal(), onChanged }) {
               </div>
               <div style={{ fontSize: 11, color: 'var(--sub)', lineHeight: 1.45,
                 marginTop: 2, paddingLeft: 22 }}>{o.cue}</div>
-              <div style={{ fontSize: 10.5, color: 'var(--ghost)', lineHeight: 1.45,
+              <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.45,
                 paddingLeft: 22, marginTop: 2 }}>
                 <em>Waarom:</em> {o.why} · <em>Voel je in:</em> {o.felt}
               </div>
             </div>
           ))}
-          <div style={{ fontSize: 10.5, color: 'var(--ghost)', marginTop: 8,
+          <div style={{ fontSize: 11, color: 'var(--ghost)', marginTop: 8,
             paddingTop: 6, borderTop: '1px solid var(--border)' }}>
             Totaal {Math.round(CIRCUIT_TOTAL_SECONDS / 60)} minuten werk zonder pauze.
           </div>
@@ -301,7 +301,7 @@ export default function Challenge75({ currentDate = todayLocal(), onChanged }) {
       <Challenge75Grid currentDate={currentDate} onChanged={ververs} />
 
       {/* ── Hoe dit naast het hardlopen staat ───────────────── */}
-      <div style={{ fontSize: 10.5, color: 'var(--ghost)', lineHeight: 1.5, marginTop: 8,
+      <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.5, marginTop: 8,
         paddingTop: 8, borderTop: '1px solid var(--border)' }}>
         Je hardloopdoelen lopen hiernaast door: de coach blijft je looptrainingen,
         de Bereloop en de Adventure Run plannen zoals hij deed. Acht minuten
@@ -322,6 +322,6 @@ const knopSecundair = {
   border: '1px solid var(--border)', background: 'transparent', color: 'var(--sub)',
 };
 const knopTekst = {
-  fontSize: 10.5, padding: '2px 6px', border: 'none', background: 'none',
+  fontSize: 11, padding: '2px 6px', border: 'none', background: 'none',
   color: 'var(--ghost)', cursor: 'pointer',
 };

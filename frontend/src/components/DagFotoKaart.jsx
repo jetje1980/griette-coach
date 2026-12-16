@@ -49,7 +49,7 @@ export default function DagFotoKaart({ currentDate }) {
           Foto van vandaag
         </div>
         {dagNr != null && (
-          <div style={{ fontSize: 10.5, color: 'var(--ghost)' }}
+          <div style={{ fontSize: 11, color: 'var(--ghost)' }}
             data-dagfotokaart-dag={dagNr}>dag {dagNr}</div>
         )}
       </div>

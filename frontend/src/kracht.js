@@ -96,7 +96,20 @@ export function stelSessieVoor({ datum = todayLocal(), titel = null,
   const b = bib || loadBib();
   const code = blok || blokVoor(titel, b);
   if (!b || !code) return null;
-  const alle = oefeningenVan(code, b);
+  // ── Oefeningen mét startvoorstel eerst ────────────────────────
+  //
+  // Hier stond `alle.slice(0, 4)` op naamvolgorde. Op haar eerste
+  // krachtdag leverde dat Bird dog en Rechte plank op, allebei met
+  // "geen startvoorstel in de bron — vul zelf in": twee van de vier
+  // vakjes leeg voordat ze begint. Niet fout, wel een slechte eerste
+  // sessie.
+  // Een oefening met een lichte startvariant gaat nu voor. De volgorde
+  // binnen elke groep blijft zoals hij was, zodat het rijtje niet elke
+  // dag anders is.
+  const alle = [...oefeningenVan(code, b)]
+    .map((o, i) => ({ o, i, heeft: o.voorgestelde_start ? 0 : 1 }))
+    .sort((a, b2) => a.heeft - b2.heeft || a.i - b2.i)
+    .map(x => x.o);
   return {
     datum,
     blok: code,
