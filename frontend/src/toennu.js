@@ -61,6 +61,7 @@
 // ─────────────────────────────────────────────────────────────────
 
 import { todayLocal, addDays, daysBetween } from './datetime';
+import { series } from './timeline';
 
 export const STAAT = {
   PROGRESSIE: 'progressie',
@@ -109,17 +110,67 @@ function spreiding(a) {
 
 // ── De metingen ─────────────────────────────────────────────────
 
-function loopMetingen(logs) {
-  return Object.entries(logs || {})
-    .map(([datum, l]) => {
-      const km = Number(l?.run_distance_km);
-      const min = Number(l?.run_minutes);
-      const hr = Number(l?.run_hr_avg);
-      if (!(km > 0) || !(min > 0)) return null;
-      return { datum, km, min, hr: hr > 0 ? hr : null, tempo: min / km };
-    })
-    .filter(Boolean)
-    .sort((a, b) => a.datum.localeCompare(b.datum));
+// ── Waar de looptrainingen vandaan komen ────────────────────────
+//
+// Hier stond alleen de daglogboek-variant, en die vond nooit iets: van
+// haar 1481 dagen bevatte er geen één een run_distance_km of
+// run_hr_avg. Die velden worden nergens geschreven — wat Strava en
+// TrainingPeaks binnenbrengen landt in gc_workouts. Gevolg: drie van de
+// vijf signalen op dit scherm stonden permanent op "te weinig om te
+// vergelijken", terwijl de metingen er gewoon waren. Dat is precies de
+// fout die CLAUDE.md beschrijft: zelf in een la kijken in plaats van
+// het aan de tijdlijn vragen.
+//
+// Nu komt het uit de tijdlijn, de enige projectie. Daardoor ziet dit
+// scherm dezelfde trainingen als Plan en Lijn, en werkt een correctie of
+// een nieuwe Strava-activiteit meteen door.
+//
+// De logboekvariant blijft staan als tweede bron: handmatig ingevoerde
+// loopgegevens mogen niet stil verdwijnen. Per datum wint de tijdlijn,
+// want daar staat de gemeten training.
+function loopUitTijdlijn(asOf) {
+  const perTraining = new Map();
+  for (const metric of ['distance', 'duration', 'avg_hr']) {
+    for (const o of series(metric, { asOf })) {
+      if ((o.meta?.activityType || 'run') !== 'run') continue;
+      if (typeof o.value !== 'number') continue;
+      const id = o.meta?.workoutId || o.observedAt;
+      const t = perTraining.get(id) || { datum: o.observedAt };
+      t[metric] = o.value;
+      perTraining.set(id, t);
+    }
+  }
+
+  // Twee trainingen op één dag: de langste telt. Optellen zou een
+  // ochtendrondje en een avondrondje tot één onmogelijk tempo smelten.
+  const perDag = new Map();
+  for (const t of perTraining.values()) {
+    if (!(t.distance > 0) || !(t.duration > 0)) continue;
+    const vorige = perDag.get(t.datum);
+    if (vorige && vorige.min >= t.duration) continue;
+    perDag.set(t.datum, {
+      datum: t.datum, km: t.distance, min: t.duration,
+      hr: t.avg_hr > 0 ? t.avg_hr : null,
+      tempo: t.duration / t.distance,
+    });
+  }
+  return [...perDag.values()];
+}
+
+function loopMetingen(logs, asOf = null) {
+  const perDag = new Map();
+
+  for (const [datum, l] of Object.entries(logs || {})) {
+    const km = Number(l?.run_distance_km);
+    const min = Number(l?.run_minutes);
+    const hr = Number(l?.run_hr_avg);
+    if (!(km > 0) || !(min > 0)) continue;
+    perDag.set(datum, { datum, km, min, hr: hr > 0 ? hr : null, tempo: min / km });
+  }
+
+  for (const m of loopUitTijdlijn(asOf)) perDag.set(m.datum, m);
+
+  return [...perDag.values()].sort((a, b) => a.datum.localeCompare(b.datum));
 }
 
 function veldMetingen(logs, veld) {
@@ -172,7 +223,7 @@ function vergelijk({ nu, toen, minVerschil, omlaagIsBeter }) {
 // je niets.
 export function hartslagBijTempo({ logs = {}, currentDate = todayLocal(),
   dagen = 28 } = {}) {
-  const alle = loopMetingen(logs);
+  const alle = loopMetingen(logs, currentDate);
   const nuVan = addDays(currentDate, -(dagen - 1));
   const toenVan = addDays(currentDate, -(2 * dagen - 1));
   const toenTot = addDays(nuVan, -1);
@@ -203,7 +254,7 @@ export function hartslagBijTempo({ logs = {}, currentDate = todayLocal(),
 // de vorm waarin conditieverbetering zich het eerst laat zien.
 export function tempoBijHartslag({ logs = {}, currentDate = todayLocal(),
   dagen = 28, bandBpm = 6 } = {}) {
-  const alle = loopMetingen(logs);
+  const alle = loopMetingen(logs, currentDate);
   const nuVan = addDays(currentDate, -(dagen - 1));
   const toenVan = addDays(currentDate, -(2 * dagen - 1));
   const toenTot = addDays(nuVan, -1);
@@ -243,7 +294,7 @@ export function veldTrend({ logs = {}, currentDate = todayLocal(), dagen = 28,
 // stijgt ook als zij vaker een kort rondje doet, en dat is iets anders.
 export function duurvermogen({ logs = {}, currentDate = todayLocal(),
   dagen = 28 } = {}) {
-  const alle = loopMetingen(logs);
+  const alle = loopMetingen(logs, currentDate);
   const nuVan = addDays(currentDate, -(dagen - 1));
   const toenVan = addDays(currentDate, -(2 * dagen - 1));
   const toenTot = addDays(nuVan, -1);

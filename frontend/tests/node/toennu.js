@@ -262,6 +262,61 @@ console.log('\n── 8 · De overige signalen ──');
     tb.staat === STAAT.PROGRESSIE, `${tb.staat} ${tb.toen}→${tb.nu}`);
 }
 
+// ── Trainingen uit gc_workouts tellen mee ───────────────────────
+//
+// Dit ging echt mis. De daglogboeken bevatten nooit run_distance_km of
+// run_hr_avg — die velden worden nergens geschreven; wat Strava en
+// TrainingPeaks binnenbrengen landt in gc_workouts. Daardoor stonden
+// drie van de vijf signalen hier permanent op "onvoldoende gegevens",
+// terwijl er honderden gemeten trainingen waren. Deze toets bewaakt dat
+// de module nu uit de tijdlijn leest en niet weer in één la kijkt.
+{
+  const EIND2 = '2026-12-16';
+  const workouts = [];
+  // Zestien trainingen, hetzelfde tempo, oplopende hartslag — hetzelfde
+  // patroon als hierboven, maar nu alleen in gc_workouts.
+  for (let i = 0; i < 8; i++) {
+    workouts.push({ id: `w_oud_${i}`, date: addDays('2026-10-17', i * 3),
+      activityType: 'run', source: 'strava',
+      distance: 6, duration: 42, averageHR: 150 });
+  }
+  for (let i = 0; i < 8; i++) {
+    workouts.push({ id: `w_nieuw_${i}`, date: addDays('2026-11-19', i * 3),
+      activityType: 'run', source: 'strava',
+      distance: 6, duration: 42, averageHR: 162 });
+  }
+  localStorage.setItem('gc_workouts', JSON.stringify(workouts));
+
+  const hb = hartslagBijTempo({ logs: {}, currentDate: EIND2, dagen: 28 });
+  ok('een Strava-training zonder daglogboek telt mee',
+    hb.staat !== STAAT.ONVOLDOENDE,
+    `kreeg "${hb.staat}" met nN=${hb.nN} toenN=${hb.toenN} — gc_workouts werd niet gelezen`);
+  ok('en hogere hartslag bij hetzelfde tempo wordt gezien',
+    hb.staat === STAAT.MOGELIJK_VERMOEID,
+    `kreeg "${hb.staat}", toen ${hb.toen} → nu ${hb.nu} bpm bij band ${hb.band}`);
+
+  const dv = duurvermogen({ logs: {}, currentDate: EIND2, dagen: 28 });
+  ok('en de langste training komt er ook uit',
+    dv.staat !== STAAT.ONVOLDOENDE,
+    `kreeg "${dv.staat}" — duurvermogen zag geen enkele training`);
+
+  // Twee trainingen op één dag mogen niet worden opgeteld: dan ontstaat
+  // een tempo dat zij nooit gelopen heeft.
+  localStorage.setItem('gc_workouts', JSON.stringify([
+    ...workouts,
+    { id: 'w_dubbel_a', date: '2026-12-01', activityType: 'run',
+      distance: 5, duration: 35, averageHR: 150 },
+    { id: 'w_dubbel_b', date: '2026-12-01', activityType: 'run',
+      distance: 3, duration: 21, averageHR: 150 },
+  ]));
+  const dv2 = duurvermogen({ logs: {}, currentDate: EIND2, dagen: 28 });
+  ok('twee trainingen op één dag worden niet opgeteld',
+    dv2.nu == null || dv2.nu <= 42,
+    `langste training kwam uit op ${dv2.nu} min; 35 + 21 = 56 zou optellen zijn`);
+
+  localStorage.removeItem('gc_workouts');
+}
+
 console.log(`\n${'█'.repeat(54)}`);
 console.log(`  ${pass} geslaagd, ${fail} mislukt`);
 console.log('█'.repeat(54));
