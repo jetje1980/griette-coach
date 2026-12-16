@@ -1,128 +1,141 @@
-# Stand van zaken
+# Status — 16 december 2026
 
-Bijgewerkt: 16 december 2026. Branch `claude/coach-app-archive-missing-0dgmzb`.
+Lees eerst `CLAUDE.md`. Dit bestand zegt wat er nú ligt en wat openstaat.
 
-## Waar het staat
+## Waar het draait
 
-De app draait op GitHub Pages vanaf de branch `gh-pages`. De hele testsuite is
-groen: ruim 1.800 controles in `tests/node/` en 21 browsersuites.
+| | |
+| --- | --- |
+| live | https://griette-coach.griette.workers.dev |
+| hosting | Cloudflare Workers, bouwt zelf vanaf `main` |
+| data | Supabase project `osuqtfsxmquwqsbgzlqn`, tabel `gc_coach_data` |
+| haar user_id | `667c4193-93b1-4fc2-8ea0-f8b80eca02d1` |
+| repository | privé sinds 16 december |
+| branch | `claude/coach-app-archive-missing-0dgmzb`, samengevoegd met `main` |
 
-`main` loopt op dit moment **268 commits achter** op de werkbranch. Wie de
-repository vers kloont krijgt dus code van vóór bijna al het werk hieronder.
-Dat samenvoegen is stap één van elke volgende sessie.
+Het oude adres op GitHub Pages werkt niet meer. Haar telefoonicoon wees daar
+nog naar; zij zet het zelf opnieuw op haar beginscherm.
 
-## Wat er de afgelopen tijd bij is gekomen
+Supabase moet het nieuwe adres in zijn **Redirect URLs** hebben staan
+(`https://griette-coach.griette.workers.dev/**`), anders komt een inloglink
+op het oude adres uit. Dat staat nu goed.
 
-**Het trainingsschema.** Science2Move is leidend: 111 kalenderitems,
-48 looptrainingen, 31 kracht/core, 32 rustdagen. Het blok is verschoven naar
-17 december en loopt tot 6 april. Die verschuiving staat apart in
-`gc_s2m_start` en wordt pas bij het lezen toegepast, zodat het originele
-schema onaangeroerd blijft; nog een keer uitstellen is één datum veranderen.
-Zie `src/science2move.js`.
+## Wat er op 16 december gebeurde
 
-**De krachtmodule.** De 31 krachtdagen hadden geen oefeningen — Science2Move
-levert die niet, en in haar WhatsApp-export met Cathelijne zijn de bijlagen
-gestript. De oefeningen komen nu uit een bibliotheek van 24 oefeningen die is
-opgebouwd uit haar eigen coachhistorie 2022–2024, elk met een letterlijke
-techniekzin uit een bronsessie, de datum, het aantal vindplaatsen, de
-historische dosering en een lichte startvariant. Daaromheen een uitvoerbare
-sessie met timer, afvinken, overslaan zonder straf, en registratie van wat er
-werkelijk gebeurde. Zie `src/kracht.js` en `src/components/KrachtSessie.jsx`.
+Vier fouten die er al lang in zaten, en waar de testsuite al die tijd groen
+bij stond:
 
-**De veiligheidspoort.** Leest haar daglog mee: symptomen, en apart de drie
-vertraagde velden die bij long covid het signaal zijn dat anders gemist wordt.
-Slaap wordt tegen haar eigen mediaan gelegd, niet tegen een norm. Klachten
-blokkeren opbouw, ook bij goede wearable-cijfers.
+1. **Toen & nu keek in de verkeerde la.** Drie van de vijf signalen stonden
+   permanent op "onvoldoende gegevens" omdat `loopMetingen` loopafstanden uit
+   de daglogboeken las. Van haar 1481 dagen bevat er nul een
+   `run_distance_km`; alles van Strava en TrainingPeaks landt in
+   `gc_workouts`. Leest nu uit `timeline.js`.
+2. **De app haalde 1000 van haar 1606 rijen op.** `restoreFromCloud` deed een
+   select zonder bereik; Supabase kapt dat stil af op duizend. Nu per
+   bladzijde: `allePaginas()` in `sync.js`, `tests/node/paginering.js`.
+3. **Haar gezondheidsgegevens stonden in `config.js`** — leeftijd, diagnoses,
+   medicatie met dosering, vakanties. Verwijderd of verhuisd naar haar opslag
+   (`gc_body_config`, `gc_medicatie`).
+4. **Lijn verzon een eigen trainingsvoorstel** naast dat van Plan.
 
-**Verlangen in plaats van een teller.** De groene balk telde dagen op rij.
-Dat beloont gisteren en maakt van vandaag een verplichting. Er staat nu wat
-het schema vraagt, waar dat heen leidt en wat er al beweegt — nooit een getal
-in de toekomst. Zie `src/dichterbij.js`.
+Verder gebouwd: de heropagina **Behaald**, de als-dan-zin op Vandaag, haar
+dagelijkse invoer van Lijn naar Vandaag, de krachtoefeningen op Vandaag zelf,
+en bijschrijven op een koelkasttegel.
 
-**Een doorloop als gebruiker** leverde acht verbeteringen op: datum en
-dagpijltjes naar boven, één bron voor "wat doe ik vandaag" (Vandaag en Plan
-spraken elkaar tegen), dubbelingen eruit, de synchronisatiemelding die
-knoppen afdekte, en alle tikdoelen naar 44 pixels.
+De hele suite is groen: ruim 1.800 node-controles en 21 browsersuites.
 
-## De opruiming van 16 december
+## Open, op volgorde van belang
 
-De wortel van de repository is teruggebracht tot wat er hoort: `README.md`,
-`CLAUDE.md`, dit bestand en `VERHUIZEN.md`.
+### 1. De racekaart liegt bij elke race die geen 5 km is
 
-**Weg: zes rapporten, 2.400 regels.** `AUDITRAPPORT.md`,
-`AUDITRAPPORT_INFRA_INTEGRATIES.md`, `AUDIT_2026-10-21.md`,
-`RAPPORT_HARDLOOPCOACH.md`, `RAPPORT_MASTEROPDRACHT.md` en
-`RAPPORT_STRENGTH_COACH.md`. Ze waren van mei tot oktober en beschreven een
-app die sindsdien flink anders is. Verouderde documentatie is erger dan geen,
-want iemand gelooft haar. Terughalen kan: `git show 91b2701:<bestandsnaam>`.
+Aangetoond, niet vermoed:
 
-**Weg: vier dode modules, 1.194 regels.** `performance.js` en `weekvooruit.js`
-werden door niets aangeroepen, ook niet door een test. `kwartaalanalyse.js` en
-`voortgang.js` waren volledig getest maar werden door geen enkel scherm
-bereikt — af, en onbereikbaar. Hun tests zijn mee verwijderd, en in
-`tests/node/hrv.js` en `tests/node/challengekracht.js` zijn de assertie-regels
-die ze aanriepen eruit gehaald. Wil je de kwartaalanalyse ooit alsnog, dan
-staat hij in dezelfde commit.
+```
+afstand  5   km  ->  5 kilometerregels   verhard, strand, strand, klim, verhard
+afstand 10   km  ->  5 kilometerregels   verhard, strand, strand, klim, verhard
+afstand 21,1 km  ->  5 kilometerregels   verhard, strand, strand, klim, verhard
+```
 
-**Weg: `kompas.html`.** Een complete andere app ("Mijn Kompas") van 76 kB die
-in de wortel van deze repository stond en door niets werd aangeroepen.
+`BAND_PROFIEL` in `raceDag.js` is het parcours van haar Ameland-5 km, en
+`bandIndeling` doet `slice(0, Math.round(afstandKm))`. Een halve marathon
+krijgt dus vijf kilometer mét strand en duin, inclusief teksten over wat zij
+daar in 2023 deed. Haar doel van 2027 is de Berenloop halve: dit is verzonnen
+structuur op haar belangrijkste doel.
 
-**Verplaatst: `robots.txt`** van de wortel naar `frontend/public/`, zodat hij
-ook echt in de build terechtkomt, met `Disallow: /`. In de wortel deed hij
-niets, en hij verwees naar het inmiddels verwijderde `kompas.html`.
+### 2. "Wat ging hieraan vooraf?" — er is geen patroonherkenning
 
-## Wat openstaat
+Zij vroeg hier twee keer om. Wat er is (Toen & nu, trendalarmen,
+cyclusanalyse) kijkt naar één grootheid over twee vensters. Dat is een trend,
+geen patroon.
 
-**Privacy, en dit is het dringendst.** De repository is openbaar en bevat in
-86 bestanden persoonlijke verwijzingen. `VERHUIZEN.md` beschrijft de volgorde:
-eerst de hosting naar Cloudflare Pages, controleren dat het werkt, en dán de
-repository privé zetten. Oude commits blijven tot GitHub ze opruimt bereikbaar
-via hun SHA.
+Het voorstel dat zij goedkeurde: een paneel dat je opent vanaf élk resultaat
+— een race, een training, een mijlpaal, een progressiefoto — en dat de
+veertien dagen ervóór toont: slaap, rusthartslag, HRV, krachtsessies,
+kilometers, cyclusdag, klachten. Daarnaast dezelfde veertien dagen vóór een
+vergelijkbaar resultaat van eerder. Zij ziet het patroon; de app verzint geen
+oorzaak. Dat laatste is een harde eis: samenhang is geen oorzaak, en een
+mindere dag mag niet automatisch uit haar cyclus of long covid verklaard
+worden.
 
-**Een privé-repository voor het gezondheidsarchief.** Zij maakt hem aan, daarna
-kan het archief eruit (de volledige Cathelijne-historie, foto's, exports).
+De basis ligt er: `timeline.js` heeft alles met een datum en een zekerheid.
 
-**De racekaart klopt niet bij een race die geen 5 km is.** `bandIndeling()`
-kapt `BAND_PROFIEL` af op `Math.round(afstandKm)`, waardoor een race van 10 km
-een eindtijd van 33:44 toont.
+### 3. Eén toets die de échte synchronisatie draait
 
-**Dode modules.** Een aantal modules is getest maar wordt nergens gebruikt.
-Die horen weg, niet verborgen.
+De browsertests kappen Supabase af, dus de paginering-fout kón er niet uit
+komen. Zonder zo'n toets blijft die klasse fouten een half jaar groen.
 
-**Twee getallen die niet kloppen met haar besluiten.** Het doelgewicht staat
-in de app op 55 kg terwijl haar doel voor 2027 op 53 staat (55 is daar een
-tussenstap in juli). En haar gewicht staat op vier plekken met vier getallen —
-allemaal juist, verschillende vensters, naast elkaar verwarrend. Allebei
-vragen ze eerst een keuze van haar.
+### 4. Vereenvoudigen
 
-**Slaap en klachten invullen zit op het verkeerde scherm.** Ze vult ze
-'s ochtends in, net als haar gewicht, maar haar gewicht staat op Vandaag en
-slaap twee tabbladen verder op Lijn. Dat hoort bij elkaar.
+112 modules en 51 schermen, samen 56.847 regels, voor één gebruiker. Maar
+opruimen is hier niet weggooien: alleen `efficiencyWhy.js` (288 regels) en
+`trends.js` (277) worden nergens geïmporteerd, en beide hebben tests. Al het
+andere is bereikbaar.
 
-**Geen importknop** voor nieuwe TrainingPeaks-bestanden; dat gaat nu met de
-hand.
+De winst zit in samenvoegen, en daar hoort een plan bij vóórdat er iets
+verandert:
 
-**De backend is dood maar staat er nog.** `backend/` is een Express-server met
-SQLite uit de tijd dat de app op haar Mac draaide. Op GitHub Pages bestaat hij
-niet, dus elke `fetch('/api/...')` in `src/store.js` mislukt en valt terug op
-`localStorage` — dat werkt, maar het is een hele laag code die nooit iets doet,
-en het `dev`-script in de hoofd-`package.json` start hem nog op. Opruimen
-betekent de `/api`-aanroepen uit `store.js` halen, en dat bestand beheert al
-haar gegevens. Dat is een eigen klus met een eigen testronde, niet iets om
-tussendoor te doen.
+- **Drie race-modules, 3.497 regels:** `racePlanDays.js` (1924),
+  `raceplan.js` (844), `raceDag.js` (729). Hier zit ook punt 1.
+- **`LichaamScreen.jsx`, 2210 regels**, bereikbaar via Lijn. Doet check-in,
+  maten, herstel, cyclus, voeding en medicatie in één bestand.
+- Elke fout van 16 december had dezelfde vorm: twee dingen die er één hadden
+  moeten zijn. Logboeken naast workouts, Lijn naast Plan, Vandaag naast Lijn.
+  Zoek naar die vorm, niet naar dode bestanden.
 
-**Rommel in haar eigen opslag.** Twee sleutels in Supabase zijn samen 180 kB en
-worden bij elke start opgehaald: `gc_predictions` (95 kB) en
-`gc_sport_img_swim` (85 kB — een afbeelding als base64, van augustus). Die
-laatste hoort in de fotoopslag of nergens. Nakijken voordat je iets weggooit:
-het is haar data.
+### 5. Kleiner, maar echt
 
-## Waar de gegevens staan
+- De veiligheidspoort leest haar HRV en rusthartslag niet (bewust uitgesteld;
+  zij wil dat bespreken).
+- Geen knop om een nieuw TrainingPeaks-schema te importeren.
+- `store.js` probeert bij het opstarten één keer een backend op `/api/*` die
+  niet meer bestaat; kost tot 1,2 seconde. `backend/` is dood.
+- Twee zware sleutels in de synchronisatie: `gc_predictions` (95 kB) en
+  `gc_sport_img_swim` (85 kB base64-afbeelding).
+- Haar dreamboard zegt bij *lijf* nog "over 1 jaar weeg ik 50 kilo", terwijl
+  haar doel op 55 staat met 53 als ondergrens. Haar eigen woorden, dus niet
+  stilletjes aanpassen — vragen.
+- De geschiedenis van deze repository bevat nog haar oude gezondheidsdata.
+  Privé zetten haalt dat er niet uit.
 
-Niet in deze repository. Alles leeft in `localStorage` met een `gc_`-prefix en
-wordt gespiegeld naar de Supabase-tabel `gc_coach_data`. Welke sleutels er zijn
-en wat ze betekenen staat in `src/timeline.js` (de projectie) en in de modules
-die ze schrijven.
+## Haar getallen, uit elkaar gehouden
 
-Het volledige historische coacharchief staat bewust niet in de app en niet
-hier: te groot voor een telefoon, te persoonlijk voor een repository.
+Samenvoegen laat er stil één veranderen:
+
+| getal | wat het is |
+| --- | --- |
+| 148 | drempelhartslag waar het Science2Move-schema mee rekent |
+| 156 / 132 | VT2 / VT1 uit haar CPET van februari 2025 |
+| 158 | werkdrempel die de app zelf meet |
+| 150 | harde bovengrens in de race — geen gemiddelde |
+| 55 kg | doelgewicht, met 53 kg als ondergrens |
+| 6:30/km | haar ambitie voor de Berenloop halve (2:17:09), geen voorspelling |
+
+Haar doeldefinitie van 10 december staat in `gc_doeldefinitie` en noemt
+6:40–7:05/km realistisch onder die grens van 150. 6:30 ligt daartussenin. Dat
+is haar keuze, en het staat als ambitie in de notitie bij het doel.
+
+## Agenda
+
+De dagelijkse **🌅 Coach check-in** van 07:30 liep tot 30 december. Er staat
+nu een nieuwe reeks vanaf 31 december zonder einddatum, met het nieuwe adres.
+De jaardoelcheck van 31 december staat op 55 kg met 53 als ondergrens.

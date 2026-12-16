@@ -24,10 +24,20 @@ node tests/tools/bundle.mjs tests/node/<naam>.js /tmp/x.mjs && node /tmp/x.mjs
 CHROMIUM_PATH=/opt/pw-browsers/chromium node tests/browser/<naam>.mjs
 ```
 
-Deployen gaat naar de branch `gh-pages`: bouwen, `dist/` erover kopiëren,
-committen, pushen. Controleer daarna dat `git hash-object dist/assets/<bundle>`
-gelijk is aan `git rev-parse origin/gh-pages:assets/<bundle>`. Zonder die
-controle weet je niet of wat je bouwde ook echt live staat.
+## Deployen
+
+Niets handmatigs meer. Cloudflare bouwt zelf vanaf GitHub zodra er iets op
+`main` staat:
+
+- live op **https://griette-coach.griette.workers.dev**
+- build command `cd frontend && npm install && npm run build:cf`
+- deploy command `cd frontend && npx wrangler deploy`
+- `build:cf` bakt `APP_BASE=/` in; zonder die variabele bouwt Vite voor een
+  submap, laadt de bundel niet, en krijg je een wit scherm zonder foutmelding
+- `frontend/wrangler.jsonc` zegt wat er gepubliceerd wordt
+
+Dus: werk op een eigen branch, voeg samen naar `main`, push. De oude route via
+`gh-pages` bestaat niet meer; die stopte toen de repository privé werd.
 
 ## Hoe het in elkaar zit
 
@@ -44,8 +54,21 @@ controle weet je niet of wat je bouwde ook echt live staat.
 - `src/sync.js` — `localStorage` met een `gc_`-prefix wordt gespiegeld naar de
   Supabase-tabel `gc_coach_data` (kolommen `user_id`, `key`, `value` als tekst).
   Bij het opstarten wint de cloud, behalve voor sleutels die nog in de wachtrij
-  staan.
+  staan. Ophalen gaat per bladzijde van duizend: Supabase kapt een select
+  zonder bereik stil af op duizend rijen, en zij heeft er meer.
+- `src/config.js` — alleen de vorm van haar profiel. De waarden staan in
+  `gc_body_config` en `gc_medicatie`, dus in haar opslag.
+- `src/dagvelden.js` — de keuzelijsten die Vandaag en Lijn delen.
+- `src/hero.js` — wat er op Behaald staat: races met hun echte uitslag en de
+  tijdlijn van mijlpalen en foto's.
 - Vier tabbladen: Vandaag, Lijn, Verlangen, Plan.
+
+**Eén plek per vraag.** Dit is waar het telkens misging. Wat je elke dag
+invult staat op **Vandaag** — slaap, energie, klachten, gewicht,
+rusthartslag, de oefeningen van die dag. Wat je traint komt alleen van
+**Plan** (Science2Move). **Lijn** is de lange lijn: trends, foto's, maten,
+corrigeren. **Verlangen** is koelkast, Behaald en Toen & nu. Zet een vraag
+nooit op twee schermen; dan lopen ze uit elkaar en moet zij raden welke telt.
 
 ## Regels die niet onderhandelbaar zijn
 
@@ -81,7 +104,8 @@ signalen staan los van gedragsoordelen.
 
 ## Persoonlijke gegevens
 
-Deze repository is openbaar en hoort dat niet te zijn (zie `VERHUIZEN.md`).
+Deze repository is sinds 16 december privé. De geschiedenis bevat nog wel
+haar oude gegevens; privé zetten haalt dat er niet uit.
 Zet er nooit gezondheidsgegevens, foto's, coachexports of gekochte
 trainingsschema's in. Die horen in haar eigen opslag: `localStorage` op haar
 toestel, gespiegeld naar Supabase. `/export/` staat daarom in `.gitignore`.
@@ -103,6 +127,17 @@ kies de datums in de test zo dat het geval altijd voorkomt.
 
 Verandert een test omdat het gedrag met opzet veranderde, zet er dan in een
 commentaarregel bij dat het een keuze was en welke.
+
+**Een overgeslagen test is geen geslaagde test.** De runner meldde ooit
+"alles groen · 20 overgeslagen" terwijl er geen server draaide en geen enkele
+browsertest gelopen had. Hij zegt nu `niets mislukt, maar N suite(s) NIET
+GEDRAAID` en geeft afloopcode 1. Lees die regel.
+
+**Weet wat groen betekent.** De browsertests draaien met Supabase afgekapt,
+dus de synchronisatie wordt niet getoetst. Op 16 december bleek dat drie van
+vijf signalen op Toen & nu nooit gewerkt hadden en dat tweederde van haar
+geschiedenis niet binnenkwam — met 1800 groene toetsen. Groen betekent: wat
+getoetst is klopt. Niet: de app klopt.
 
 ## Werkwijze
 
