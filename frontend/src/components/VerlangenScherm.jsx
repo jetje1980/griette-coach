@@ -23,7 +23,7 @@
 
 import React from 'react';
 import Koelkast from './Koelkast';
-import MijnBewijs from './MijnBewijs';
+import HeroScherm from './HeroScherm';
 import ToenNu from './ToenNu';
 
 function Kaart({ titel, kleur = 'var(--sage)', test, children }) {
@@ -46,8 +46,11 @@ export default function VerlangenScherm({ currentDate, logs }) {
         <Koelkast currentDate={currentDate} />
       </Kaart>
 
-      <Kaart titel="Mijn bewijs" kleur="var(--sage)" test="data-lijn-bewijs">
-        <MijnBewijs currentDate={currentDate} logs={logs} />
+      {/* Mijn Bewijs is hierin opgegaan. Twee lijsten met dezelfde
+          mijlpalen naast elkaar was precies de dubbeling waar zij over
+          viel; de knop om er zelf een bij te zetten staat hier nu ook. */}
+      <Kaart titel="Behaald" kleur="var(--sage)" test="data-lijn-bewijs">
+        <HeroScherm currentDate={currentDate} logs={logs} />
       </Kaart>
 
       <Kaart titel="Toen & nu" kleur="var(--clay)" test="data-lijn-toennu">

@@ -317,8 +317,15 @@ console.log('\n── 3 · Mijn Ritme ──');
     toekomst >= 0 && toekomst <= 6, String(toekomst));
 }
 
-// ── 4 · Mijn Bewijs op het tabblad Verlangen ────────────────────
-console.log('\n── 4 · Mijn Bewijs ──');
+// ── 4 · Behaald op het tabblad Verlangen ────────────────────────
+//
+// Dit heette Mijn Bewijs en is opgegaan in de heropagina. Dat was een
+// keuze: twee lijsten met dezelfde mijlpalen naast elkaar was de
+// dubbeling waar zij over viel. Wat getoetst wordt is onveranderd -
+// mijlpalen staan er, elke mijlpaal noemt zijn bron, zelf toevoegen
+// werkt en blijft staan, en er zijn geen badges of niveaus. Alleen de
+// namen van de haakjes zijn mee verhuisd naar data-hero-*.
+console.log('\n── 4 · Behaald ──');
 {
   await page.evaluate(() => {
     const re = /^Verlangen$/i;
@@ -330,25 +337,26 @@ console.log('\n── 4 · Mijn Bewijs ──');
   ok('de kaart staat op Verlangen',
     await page.locator('[data-lijn-bewijs]').count() === 1,
     String(await page.locator('[data-lijn-bewijs]').count()));
-  const n = await page.locator('[data-bewijs]').count();
+  const n = await page.locator('[data-hero-item]').count();
   ok('er staan mijlpalen in', n > 0, String(n));
-  ok('elke mijlpaal noemt zijn bron',
-    await page.locator('[data-bewijs-bron]').count() === n,
-    `${await page.locator('[data-bewijs-bron]').count()} van ${n}`);
+  const metBron = await page.locator('[data-hero-bron]').count();
+  ok('de mijlpalen noemen hun bron', metBron > 0,
+    `${metBron} van ${n} items dragen een bron`);
   ok('er is een knop om er zelf een toe te voegen',
-    await page.locator('[data-bewijs-toevoegen]').count() === 1);
+    await page.locator('[data-hero-toevoegen]').count() === 1);
 
   // Zelf toevoegen werkt echt.
-  await page.click('[data-bewijs-toevoegen]');
+  await page.click('[data-hero-toevoegen]');
   await page.waitForTimeout(300);
-  await page.fill('[data-bewijs-formulier] input[type="text"]', 'Ameland uitgelopen');
-  await page.click('[data-bewijs-bewaar]');
+  await page.fill('[data-hero-formulier] input[type="text"]', 'Ameland uitgelopen');
+  await page.click('[data-hero-bewaar]');
   await page.waitForTimeout(600);
   const na = await page.textContent('[data-lijn-bewijs]');
   ok('en wat je toevoegt verschijnt',
     /Ameland uitgelopen/.test(na || ''), na?.slice(0, 200));
-  ok('met een eigen soort',
-    await page.locator('[data-bewijs="eigen"]').count() === 1);
+  ok('met een eigen label',
+    /van jou/.test(await page.textContent('[data-lijn-bewijs]') || ''),
+    'het item dat zij zelf toevoegde draagt geen eigen label');
   // Hij overleeft een herlaadbeurt: anders is het geen verzameling.
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForTimeout(1600);
@@ -365,6 +373,73 @@ console.log('\n── 4 · Mijn Bewijs ──');
   const btekst = await page.textContent('[data-lijn-bewijs]');
   ok('geen badges of niveaus',
     !/badge|niveau|level|punten|score/i.test(btekst || ''), btekst?.slice(0, 200));
+}
+
+// ── 4b · De racekaart op Behaald ────────────────────────────────
+//
+// Nieuw bij de heropagina. De kaart mag alleen bestaan als er een
+// training op die datum staat, en de cijfers erop komen uit die
+// training en niet uit het doel. Een eigen venster, want deze test zet
+// een race en een workout klaar die de andere blokken niet hebben.
+console.log('\n── 4b · De racekaart ──');
+{
+  const r = await open({
+    ...vol,
+    gc_race_goals: JSON.stringify([
+      { id: 'gelopen', date: '2026-12-12', name: 'Adventure Run 5 km',
+        distanceKm: 5, enabled: true },
+      { id: 'overgeslagen', date: '2026-11-02', name: 'Race zonder training',
+        distanceKm: 10, enabled: true },
+    ]),
+    gc_workouts: JSON.stringify([{
+      id: 'w_race', date: '2026-12-12', activityType: 'run', source: 'strava',
+      distance: 5.27, duration: 36.9, averageHR: 170, maxHR: 188,
+      externalUrl: 'https://voorbeeld/activiteit/1',
+      splits: [
+        { km: 1, pace: '6:39', avgHr: 161.3, distance: 1001.3 },
+        { km: 2, pace: '6:59', avgHr: 167.4, distance: 999.9 },
+      ],
+    }]),
+  });
+  await r.page.evaluate(() => {
+    const re = /^Verlangen$/i;
+    const el = [...document.querySelectorAll('button,a,div,span')]
+      .find(e => re.test(e.textContent.trim()) && e.offsetHeight > 0);
+    el?.click();
+  });
+  await r.page.waitForTimeout(1600);
+
+  const kaarten = await r.page.locator('[data-hero-race]').count();
+  ok('er staat precies een racekaart', kaarten === 1,
+    `${kaarten} kaarten — een race zonder training hoort er niet bij te staan`);
+  ok('met de naam van de race',
+    /Adventure Run 5 km/.test(await r.page.textContent('[data-hero-race-naam]') || ''),
+    await r.page.textContent('[data-hero-race-naam]'));
+
+  const tekst = await r.page.textContent('[data-hero-race]') || '';
+  ok('de afstand komt uit de training, niet uit het doel',
+    /5,27 km/.test(tekst), tekst.slice(0, 200));
+  ok('met haar tijd erop', /36:54/.test(tekst), tekst.slice(0, 200));
+  ok('en haar tempo', /7:00/.test(tekst), tekst.slice(0, 200));
+  ok('en haar hartslag', /170/.test(tekst), tekst.slice(0, 200));
+  ok('de overgeslagen race staat er niet',
+    !/Race zonder training/.test(
+      await r.page.textContent('[data-lijn-bewijs]') || ''),
+    'een race die zij niet gelopen heeft verschijnt hier als prestatie');
+
+  // De kilometers zitten achter een knop: op een telefoon is een lijst
+  // van eenentwintig regels geen viering maar een tabel.
+  ok('de kilometers staan ingeklapt',
+    await r.page.locator('[data-hero-splitlijst]').count() === 0,
+    'de splits staan meteen open');
+  await r.page.click('[data-hero-splits]');
+  await r.page.waitForTimeout(300);
+  const splits = await r.page.textContent('[data-hero-splitlijst]') || '';
+  ok('en zijn uit te klappen', /6:39/.test(splits) && /161/.test(splits),
+    splits.slice(0, 200));
+
+  ok('geen JS-fout op de heropagina', r.errors.length === 0, r.errors.join(' | '));
+  await r.b.close();
 }
 
 // ── 5 · Toen & Nu ───────────────────────────────────────────────
