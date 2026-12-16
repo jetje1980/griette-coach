@@ -39,30 +39,46 @@ const lees = (k, leeg) => {
 //
 // Per soort dag één zin, in haar eigen taal. Geen opsomming van
 // voordelen: één ding, en dat ding is van haar.
+//
+// De vorm is met opzet "doe je dit, dan ...". Hier stonden wensen —
+// "Elke rustige kilometer maakt dezelfde snelheid goedkoper voor je
+// hart" — en zij las dat als een spreuk, niet als een reden om vandaag
+// iets te doen. Zij vroeg letterlijk om het verband: "zoiets als je
+// vandaag dit doet ... ben je stap dichter bij". Dus: een voorwaarde
+// die zij vandaag in de hand heeft, en een gevolg dat haar eigen doel
+// is.
+//
+// Wat er nooit in staat is een getal in de toekomst. "Dan weeg je
+// morgen 59,3" kan deze app niet waarmaken; haar gewicht schommelt een
+// kilo op vocht. Het gevolg is altijd een richting of een bestaand doel
+// van haar, nooit een voorspelde meting.
 function verlangen(it, doel, race) {
   const naam = race?.name || null;
   const wanneer = race?.date ? maandNaam(race.date) : null;
 
   if (it?.soort === 'Run') {
     return naam
-      ? `Elke rustige kilometer maakt ${naam} goedkoper voor je hart`
-        + (wanneer ? `, ${wanneer}.` : '.')
-      : 'Elke rustige kilometer maakt dezelfde snelheid goedkoper voor je hart.';
+      ? `Loop je dit rustig, dan ligt ${naam} vanavond een training `
+        + `dichterbij${wanneer ? ` — ${wanneer}` : ''}.`
+      : 'Loop je dit rustig, dan is dezelfde snelheid straks goedkoper '
+        + 'voor je hart.';
   }
   if (it?.soort === 'Strength') {
     // Blok A is stabiliteit en mobiliteit, blok B is kracht. De zin
     // verschilt omdat het doel verschilt.
     const blokB = /kracht/i.test(it.titel || '');
     return blokB
-      ? `Dit is wat je dij op ${doel.dijCm} en je arm op ${doel.armCm} houdt `
-        + 'terwijl het gewicht zakt.'
-      : 'Dit is het verschil tussen slank en alleen kleiner.';
+      ? `Doe je deze sessie, dan houd je je dij op ${doel.dijCm} en je arm `
+        + `op ${doel.armCm} terwijl het gewicht zakt.`
+      : 'Doe je deze sessie, dan word je slanker in plaats van alleen kleiner.';
   }
   if (it?.soort === 'Day Off') {
-    return 'Rust is waar de training van gisteren in je benen gaat zitten.';
+    return 'Neem je vandaag echt rust, dan zit de training van gisteren '
+      + 'morgen in je benen in plaats van in je hoofd.';
   }
   // Geen schema vandaag: dan is het lijf het doel.
-  return `Rank, slank en sterk — ${doel.doelKg} kg met je kracht nog erin.`;
+  return `Haal je vandaag je eiwit en je slaap, dan sta je morgen dichter `
+    + `bij ${doel.doelKg} kg met je kracht er nog in.`;
 }
 
 function maandNaam(datum) {

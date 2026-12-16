@@ -298,7 +298,12 @@ export function raceReadiness(race, { logs = {}, currentDate = todayLocal(), sta
   };
 }
 
-function formatTime(minutes) {
+// Geëxporteerd omdat LichaamScreen de doeltijd zelf opmaakte met
+// `${minuten}:00`. Dat las goed zolang de doeltijd een rond aantal
+// minuten was — 150 werd "150:00" — maar bij 137,15 minuten stond er
+// "137.15:00" op het scherm in plaats van 2:17:09. Eén opmaak, één
+// plek.
+export function formatTime(minutes) {
   if (minutes == null) return null;
   const total = Math.round(minutes * 60);
   const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;

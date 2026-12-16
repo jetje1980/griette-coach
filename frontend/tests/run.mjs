@@ -138,8 +138,19 @@ if (!alleenNode) {
   mislukt += r.mislukt; overgeslagen += r.overgeslagen;
 }
 
+// "alles groen · 20 overgeslagen" stond hier ooit, en dat is precies de
+// melding waar je in trapt: er was geen server, geen enkele browsertest
+// had gedraaid, en de samenvatting zei toch groen. Een overgeslagen
+// suite is geen geslaagde suite. Hij noemt het nu bij naam en geeft een
+// andere afloopcode, zodat het ook een script opvalt.
 console.log(`\n${'█'.repeat(56)}`);
-console.log(`  ${mislukt === 0 ? 'alles groen' : `${mislukt} suite(s) mislukt`}`
-  + (overgeslagen ? ` · ${overgeslagen} overgeslagen` : ''));
+if (mislukt) {
+  console.log(`  ${mislukt} suite(s) mislukt`
+    + (overgeslagen ? ` · ${overgeslagen} overgeslagen` : ''));
+} else if (overgeslagen) {
+  console.log(`  niets mislukt, maar ${overgeslagen} suite(s) NIET GEDRAAID`);
+} else {
+  console.log('  alles groen');
+}
 console.log('█'.repeat(56) + '\n');
-process.exit(mislukt ? 1 : 0);
+process.exit(mislukt || overgeslagen ? 1 : 0);
