@@ -35,17 +35,6 @@ import ActivityList from './ActivityList';
 
 import { easyHrLine } from '../hrModel';
 // ── Constants ────────────────────────────────────────────────────
-const SYMPTOMS_LIST = [
-  { id: 'symptom_pem',        label: 'PEM-crash' },
-  { id: 'symptom_exhaustion', label: 'Zware moeheid' },
-  { id: 'symptom_breathless', label: 'Kortademig' },
-  { id: 'symptom_brainfog',   label: 'Hersenmist' },
-  { id: 'symptom_pain',       label: 'Spier/gewrichtspijn' },
-  { id: 'symptom_headache',   label: 'Hoofdpijn' },
-  { id: 'symptom_hayfever',   label: 'Hooikoorts' },
-  { id: 'symptom_overdrive',  label: 'Overdrive' },
-];
-
 const MIGRAINE_TRIGGERS = [
   { id: 'hormonen',   label: 'Hormonen' },
   { id: 'slaap',      label: 'Slaap' },
@@ -56,36 +45,9 @@ const MIGRAINE_TRIGGERS = [
   { id: 'onbekend',   label: 'Onbekend' },
 ];
 
-// ── Waar komt dit volgens jou vandaan? ──────────────────────────
-//
-// De app leidde de oorzaak tot nu toe volledig zelf af uit de data, en dat
-// heeft één ingebouwde blinde vlek: elke moeheid komt uiteindelijk in de
-// buurt van de Long-COVID-laag terecht, omdat dat de laag is die het
-// scherpst kijkt. Maar niet elke slechte dag is post-exertioneel. Soms is
-// het de cyclus, soms is het gewoon een drukke week, en dan is stilliggen
-// precies de verkeerde raad.
-//
-// Zij weet dat vaak zelf, en beter dan een model dat naar rusthartslag
-// kijkt. Dus wordt het gevraagd. Meerdere oorzaken tegelijk kan: een drukke
-// week in de luteale fase is één toestand, geen keuze uit twee.
-//
-// Dit vervangt de afleiding niet — het staat ernaast. Als haar lezing en de
-// data uiteenlopen, wordt dat verschil getoond in plaats van dat een van de
-// twee stilzwijgend wint.
-const OORZAAK_OPTS = [
-  { id: 'pem',      label: 'Na-ijling van inspanning (PEM)' },
-  { id: 'cyclus',   label: 'Cyclus / hormonaal' },
-  { id: 'druk',     label: 'Gewoon druk gehad' },
-  { id: 'slaap',    label: 'Slecht geslapen' },
-  { id: 'stress',   label: 'Spanning / stress' },
-  { id: 'ziek',     label: 'Ziek / infectie' },
-  { id: 'migraine', label: 'Migraine' },
-  { id: 'geenidee', label: 'Geen idee' },
-];
-
-// En de vraag die het advies werkelijk stuurt. Bij een drukke week of een
-// hormonale dip helpt bewegen meestal; bij post-exertionele malaise kost het.
-// Dat verschil is aan haar, niet aan een formule.
+// De oorzaakvraag staat nu bij de dag zelf, op Vandaag; de lijst
+// woont in dagvelden.js zodat beide schermen dezelfde woorden
+// gebruiken.
 const BEWEGING_OPTS = [
   { id: 'helpt',   label: 'Bewegen helpt / lucht op' },
   { id: 'neutraal', label: 'Maakt niet veel uit' },
@@ -102,10 +64,6 @@ const TRAINING_ZONES = [
   { id: 'C', label: 'Zone C' }, { id: 'rust', label: 'Rust' },
 ];
 
-const SLAAPQ_OPTS = [
-  { v: 0, label: 'Slecht' }, { v: 1, label: 'Wisselend' },
-  { v: 2, label: 'Goed' }, { v: 3, label: 'Uitstekend' },
-];
 const SCALE3_OPTS = [
   { v: 0, label: 'Laag' }, { v: 1, label: 'Matig' },
   { v: 2, label: 'Goed' }, { v: 3, label: 'Hoog' },
@@ -113,7 +71,6 @@ const SCALE3_OPTS = [
 const HERSTEL_OPTS = [
   { v: 0, label: 'Fris' }, { v: 1, label: 'Matig' }, { v: 2, label: 'PEM-achtig' },
 ];
-const SLEEP_H_OPTS = [4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9];
 
 const BLEEDING_OPTS = [
   { id: 'geen',     label: 'Geen' },
@@ -1020,7 +977,6 @@ export default function LichaamScreen({ log, logs, currentDate, setDate, saveFie
     }
   }
 
-  function toggleSymptom(id)    { saveField(id, !log?.[id]); }
   function toggleMed(id)        { saveField(id, !log?.[id]); }
   function toggleSupplement(id) {
     const arr = log?.supplements || [];
@@ -1047,16 +1003,6 @@ export default function LichaamScreen({ log, logs, currentDate, setDate, saveFie
 
   function toggleToestand(id) {
     setMatenToestand(arr => arr.includes(id) ? arr.filter(x => x !== id) : [...arr, id]);
-  }
-
-  function toggleOorzaak(id) {
-    const arr = log?.feeling_causes || [];
-    const aan = arr.includes(id);
-    let nieuw;
-    if (aan) nieuw = arr.filter(x => x !== id);
-    else if (id === 'geenidee') nieuw = ['geenidee'];
-    else nieuw = [...arr.filter(x => x !== 'geenidee'), id];
-    saveField('feeling_causes', nieuw);
   }
 
   async function saveMaten() {
@@ -1223,30 +1169,22 @@ export default function LichaamScreen({ log, logs, currentDate, setDate, saveFie
 
         <DagDatumKop velden="Alles hieronder — slaap, energie, gewicht, rusthartslag, bloeddruk, body battery, notitie —" />
 
-        <div>
-          <SectionLabel style={{ marginTop: 0 }}>Energie</SectionLabel>
-          <ScaleBtns value={log?.energy} opts={SCALE3_OPTS} onSelect={v => saveField('energy', v)} />
+        {/* Slaap, energie en klachten zijn naar Vandaag verhuisd.
+            Zij vroeg twee keer waar zij haar slaap kwijt kon en vond het
+            niet: dit tabblad gaat over de lange lijn, en dan is het de
+            verkeerde plek voor wat je elke ochtend invult. Ze hier laten
+            staan zou ze op twee plekken zetten, en dat is precies de
+            dubbeling waar zij over viel. */}
+        <div data-naar-vandaag style={{ fontSize: 11.5, color: 'var(--sub)',
+          lineHeight: 1.55, background: 'var(--wash)', borderRadius: 10,
+          padding: '10px 12px' }}>
+          Je slaap, energie en klachten vul je op <strong>Vandaag</strong> in,
+          onder "Hoe gaat het vandaag?". Daar staat ook de dag waar je nu
+          naar kijkt.
         </div>
         <div>
           <SectionLabel style={{ marginTop: 0 }}>Herstelgevoel</SectionLabel>
           <ScaleBtns value={log?.training_recovery} opts={HERSTEL_OPTS} onSelect={v => saveField('training_recovery', v)} />
-        </div>
-        <div>
-          <SectionLabel style={{ marginTop: 0 }}>Slaapkwaliteit</SectionLabel>
-          <ScaleBtns value={log?.sleep_quality} opts={SLAAPQ_OPTS} onSelect={v => saveField('sleep_quality', v)} />
-        </div>
-        <div>
-          <SectionLabel style={{ marginTop: 0 }}>Slaapuren</SectionLabel>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {SLEEP_H_OPTS.map(h => (
-              <button key={h}
-                className={`os-toggle-chip ${log?.sleep_hours === h ? 'active green' : ''}`}
-                onClick={() => saveField('sleep_hours', h)}
-                style={{ fontSize: 13 }}>
-                {h}u
-              </button>
-            ))}
-          </div>
         </div>
         <div>
           <SectionLabel style={{ marginTop: 0 }}>Motivatie</SectionLabel>
@@ -1658,34 +1596,14 @@ export default function LichaamScreen({ log, logs, currentDate, setDate, saveFie
           </div>
         )}
 
-        <SectionLabel style={{ marginTop: 0 }}>Symptomen vandaag</SectionLabel>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 16 }}>
-          {SYMPTOMS_LIST.map(s => (
-            <button key={s.id}
-              className={`os-toggle-chip ${log?.[s.id] ? 'active' : ''}`}
-              onClick={() => toggleSymptom(s.id)}
-              style={{ fontSize: 13 }}>
-              {s.label}
-            </button>
-          ))}
-        </div>
-
-        <SectionLabel>Waar komt dit volgens jou vandaan?</SectionLabel>
-        <div style={{ fontSize: 11, color: 'var(--ghost)', lineHeight: 1.5, marginBottom: 7 }}>
-          Meerdere mag. Jouw lezing weegt zwaar mee — niet elke moeie dag is
-          post-exertioneel, en dat verschil bepaalt of bewegen vandaag helpt
-          of kost.
-        </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 }}
-          data-oorzaken>
-          {OORZAAK_OPTS.map(o => (
-            <button key={o.id} data-oorzaak={o.id}
-              className={`os-toggle-chip ${(log?.feeling_causes || []).includes(o.id) ? 'active' : ''}`}
-              onClick={() => toggleOorzaak(o.id)}
-              style={{ fontSize: 13 }}>
-              {o.label}
-            </button>
-          ))}
+        {/* Klachten en de oorzaakvraag staan nu op Vandaag; zie de
+            toelichting bij het check-in-tabblad hierboven. Wat hier
+            blijft is wat je niet elke dag invult. */}
+        <div data-naar-vandaag style={{ fontSize: 11.5, color: 'var(--sub)',
+          lineHeight: 1.55, background: 'var(--wash)', borderRadius: 10,
+          padding: '10px 12px', marginBottom: 14 }}>
+          Je klachten van vandaag, en waar ze volgens jou vandaan komen,
+          vul je op <strong>Vandaag</strong> in onder "Hoe gaat het vandaag?".
         </div>
 
         <SectionLabel style={{ marginTop: 0 }}>Wat doet bewegen vandaag?</SectionLabel>
