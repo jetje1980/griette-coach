@@ -44,6 +44,33 @@ dagpijltjes naar boven, één bron voor "wat doe ik vandaag" (Vandaag en Plan
 spraken elkaar tegen), dubbelingen eruit, de synchronisatiemelding die
 knoppen afdekte, en alle tikdoelen naar 44 pixels.
 
+## De opruiming van 16 december
+
+De wortel van de repository is teruggebracht tot wat er hoort: `README.md`,
+`CLAUDE.md`, dit bestand en `VERHUIZEN.md`.
+
+**Weg: zes rapporten, 2.400 regels.** `AUDITRAPPORT.md`,
+`AUDITRAPPORT_INFRA_INTEGRATIES.md`, `AUDIT_2026-10-21.md`,
+`RAPPORT_HARDLOOPCOACH.md`, `RAPPORT_MASTEROPDRACHT.md` en
+`RAPPORT_STRENGTH_COACH.md`. Ze waren van mei tot oktober en beschreven een
+app die sindsdien flink anders is. Verouderde documentatie is erger dan geen,
+want iemand gelooft haar. Terughalen kan: `git show 91b2701:<bestandsnaam>`.
+
+**Weg: vier dode modules, 1.194 regels.** `performance.js` en `weekvooruit.js`
+werden door niets aangeroepen, ook niet door een test. `kwartaalanalyse.js` en
+`voortgang.js` waren volledig getest maar werden door geen enkel scherm
+bereikt — af, en onbereikbaar. Hun tests zijn mee verwijderd, en in
+`tests/node/hrv.js` en `tests/node/challengekracht.js` zijn de assertie-regels
+die ze aanriepen eruit gehaald. Wil je de kwartaalanalyse ooit alsnog, dan
+staat hij in dezelfde commit.
+
+**Weg: `kompas.html`.** Een complete andere app ("Mijn Kompas") van 76 kB die
+in de wortel van deze repository stond en door niets werd aangeroepen.
+
+**Verplaatst: `robots.txt`** van de wortel naar `frontend/public/`, zodat hij
+ook echt in de build terechtkomt, met `Disallow: /`. In de wortel deed hij
+niets, en hij verwees naar het inmiddels verwijderde `kompas.html`.
+
 ## Wat openstaat
 
 **Privacy, en dit is het dringendst.** De repository is openbaar en bevat in
@@ -74,6 +101,21 @@ slaap twee tabbladen verder op Lijn. Dat hoort bij elkaar.
 
 **Geen importknop** voor nieuwe TrainingPeaks-bestanden; dat gaat nu met de
 hand.
+
+**De backend is dood maar staat er nog.** `backend/` is een Express-server met
+SQLite uit de tijd dat de app op haar Mac draaide. Op GitHub Pages bestaat hij
+niet, dus elke `fetch('/api/...')` in `src/store.js` mislukt en valt terug op
+`localStorage` — dat werkt, maar het is een hele laag code die nooit iets doet,
+en het `dev`-script in de hoofd-`package.json` start hem nog op. Opruimen
+betekent de `/api`-aanroepen uit `store.js` halen, en dat bestand beheert al
+haar gegevens. Dat is een eigen klus met een eigen testronde, niet iets om
+tussendoor te doen.
+
+**Rommel in haar eigen opslag.** Twee sleutels in Supabase zijn samen 180 kB en
+worden bij elke start opgehaald: `gc_predictions` (95 kB) en
+`gc_sport_img_swim` (85 kB — een afbeelding als base64, van augustus). Die
+laatste hoort in de fotoopslag of nergens. Nakijken voordat je iets weggooit:
+het is haar data.
 
 ## Waar de gegevens staan
 

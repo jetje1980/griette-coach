@@ -21,7 +21,6 @@ import { series, rollingMean } from '../../src/timeline.js';
 import { CYCLE_METRICS, RANGE_METRICS } from '../../src/cyclePatterns.js';
 import { restingDrift } from '../../src/restingDrift.js';
 import { buildCoachContext, contextAsText } from '../../src/coachContext.js';
-import { voortgang } from '../../src/voortgang.js';
 
 let pass = 0, fail = 0;
 const ok = (n, c, e = '') => {
@@ -138,13 +137,9 @@ S('6 · De coach ziet hem, en Progressie weegt hem');
   ok('met de waarschuwing dat alleen haar eigen verloop telt',
     /absolute waarde/.test(tekst), '');
 
-  const v = voortgang({ currentDate: TODAY, logs });
-  const dim = v.known ? v.byId.hrv : null;
-  console.log(`      ${dim?.regel}`);
-  ok('Progressie heeft HRV als eigen dimensie', !!dim, JSON.stringify(v.forward));
-  ok('en ziet dat hij achteruitgaat', dim.verdict === 'achteruit', dim.verdict);
-  ok('met de uitleg waarom dat bij haar extra telt',
-    /long COVID/.test(dim.toelichting), dim.toelichting);
+  // Hier stonden drie controles op voortgang.js. Die module is op
+  // 16 december verwijderd: hij was volledig getest en werd door geen
+  // enkel scherm aangeroepen. Zie STATUS.md.
 }
 
 console.log(`\n${'█'.repeat(52)}\n  ${pass} geslaagd, ${fail} mislukt\n${'█'.repeat(52)}`);

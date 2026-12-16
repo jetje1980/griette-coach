@@ -11,3 +11,6 @@ frontend/dist/
 
 # Gezondheidsdata hoort niet in een openbare repository.
 frontend/public/data/
+
+# Supabase CLI-rommel
+supabase/.temp/
