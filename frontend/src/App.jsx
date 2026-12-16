@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { USER } from './config';
+import { USER, herlaadProfiel, profielGeladen } from './config';
 import { store } from './store';
 import { restoreFromCloud } from './sync';
 import { importeerTrainingPeaks } from './tpImport';
@@ -75,6 +75,18 @@ function dayNumber(date) {
 
 export default function App() {
   const [tab, setTab] = useState(0);
+  // Haar profiel — startdatum, doelgewicht, hartslagafspraak — staat in
+  // haar opslag en niet in de code. Op een toestel dat het al eens heeft
+  // opgehaald staat het er meteen; op een nieuw toestel moet de cloud
+  // eerst binnen zijn. Tot die tijd tonen we de app niet, want een
+  // scherm dat één keer met een leeg profiel rekent onthoudt dat.
+  const [profielKlaar, setProfielKlaar] = useState(profielGeladen());
+  // Komt het profiel pas ná de eerste render binnen, dan moeten de
+  // schermen opnieuw rekenen: een useMemo met lege afhankelijkheden
+  // houdt anders het lege profiel vast. Deze teller zit in de key van de
+  // inhoud en zorgt voor één verse opbouw. Hij loopt alleen op als er
+  // echt iets veranderde, zodat er bij een normale start niets knippert.
+  const [profielTick, setProfielTick] = useState(0);
   // Komen er foto's uit de cloud terug terwijl de app al staat, dan moet
   // de Future Self-kaart opnieuw naar een beeld zoeken. Hetzelfde signaal
   // dat Lijn gebruikt; zie de uitleg bij restoreFromCloud hieronder.
@@ -155,7 +167,20 @@ export default function App() {
   useEffect(() => {
     // Cloud is de bron: eerst hydrateren, daarna media synchroniseren.
     (async () => {
+      // Het wachtscherm mag hooguit een tel duren. Supabase blijft bij
+      // een slechte verbinding acht tot tien seconden opnieuw proberen,
+      // en zo lang naar "even geduld" kijken is erger dan een scherm dat
+      // zichzelf een tel later bijwerkt. Vandaar het vangnet.
+      const vangnet = setTimeout(() => setProfielKlaar(true), 1500);
       const count = await restoreFromCloud().catch(() => 0);
+      clearTimeout(vangnet);
+
+      // Profiel bijtrekken vóór de imports en de dagboeken: die rekenen
+      // met haar startdatum en doelgewicht.
+      const voor = JSON.stringify(USER);
+      herlaadProfiel();
+      setProfielKlaar(true);
+      if (JSON.stringify(USER) !== voor) setProfielTick(t => t + 1);
       if (count > 0) loadLog(currentDate);
 
       // ── Vier jaar Garmin-geschiedenis, één keer ──────────────
@@ -302,12 +327,26 @@ export default function App() {
     );
   }
 
+  // Geen profiel, geen scherm. Liever een lege regel dan getallen die
+  // nergens vandaan komen; zie config.js.
+  if (!profielKlaar) {
+    return (
+      <div data-profiel-wacht style={{
+        minHeight: '100vh', display: 'flex', alignItems: 'center',
+        justifyContent: 'center', padding: 24, textAlign: 'center',
+        color: 'var(--muted)', fontSize: 14, lineHeight: 1.7,
+      }}>
+        Je profiel wordt opgehaald…
+      </div>
+    );
+  }
+
   if (!onboardingDone) {
     return <Onboarding onDone={() => { setOnboardingDone(true); loadLogs(); }} />;
   }
 
   return (
-    <>
+    <React.Fragment key={profielTick}>
       <div className={`flash ${flash ? 'visible' : ''}`}>
         <span className="flash-icon">{flash?.icon}</span>
         <span className="flash-text">{flash?.text}</span>
@@ -420,6 +459,6 @@ export default function App() {
           )}
         </PlanScherm>
       )}
-    </>
+    </React.Fragment>
   );
 }
