@@ -89,6 +89,15 @@ export default function ToenNu({ currentDate, logs }) {
                   : `${s.nN} metingen nu, ${s.toenN} toen · drempel `
                     + `${getal(s.drempel, s.eenheid)} ${s.eenheid}`}
               </div>
+              {/* Het voorbehoud hoort bij het getal en niet onderaan de
+                  kaart: wie alleen deze regel leest moet het meekrijgen.
+                  Zie duurVoorbehoud in toennu.js voor waarom. */}
+              {s.voorbehoud && (
+                <div data-toennu-voorbehoud={s.id} style={{ fontSize: 10,
+                  color: 'var(--sub)', marginTop: 3, lineHeight: 1.45 }}>
+                  {s.voorbehoud}
+                </div>
+              )}
             </div>
             {s.staat !== STAAT.ONVOLDOENDE && (
               <div style={{ textAlign: 'right', flexShrink: 0,

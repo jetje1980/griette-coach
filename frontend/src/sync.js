@@ -263,6 +263,28 @@ export async function saveKeysNow(keys) {
     : { ok: true, where: 'cloud' };
 }
 
+// ── Alles ophalen, bladzijde voor bladzijde ─────────────────────
+//
+// Los van de verbinding, zodat de lus na te rekenen is zonder Supabase.
+// Dit is precies de plek waar het misging, dus hij hoort een eigen
+// toets te hebben; zie tests/node/paginering.js.
+//
+// `haal(van, tot)` geeft één bladzijde terug. De lus stopt bij de eerste
+// onvolle bladzijde. De bovengrens is een noodrem: zou een server altijd
+// een volle bladzijde teruggeven, dan loopt dit anders eindeloos door en
+// hangt de app bij het opstarten.
+export async function allePaginas(haal, { pagina = 1000, maxPaginas = 50 } = {}) {
+  const rijen = [];
+  for (let n = 0; n < maxPaginas; n++) {
+    const data = await haal(n * pagina, n * pagina + pagina - 1);
+    if (data?.length) rijen.push(...data);
+    if (!data || data.length < pagina) return rijen;
+  }
+  console.warn(`Cloud restore stopte na ${maxPaginas} bladzijden; `
+    + 'er kunnen rijen ontbreken.');
+  return rijen;
+}
+
 // ── Vanuit de cloud hydrateren ──────────────────────────────────
 // Cloud wint bij het opstarten, behalve voor sleutels die nog in de
 // wachtrij staan — die zijn lokaal nieuwer en gaan juist omhoog.
@@ -271,13 +293,34 @@ export async function restoreFromCloud() {
   if (!userId) { setStatus('signed-out'); return 0; }
 
   try {
-    const { data, error } = await supabase.from(TABLE)
-      .select('key, value, updated_at').eq('user_id', userId);
-    if (error) throw error;
+    // ── Alles ophalen, niet de eerste duizend ──────────────────
+    //
+    // Hier stond één select zonder bereik. Supabase geeft dan maximaal
+    // duizend rijen terug, zonder fout en zonder waarschuwing: je krijgt
+    // een antwoord dat eruitziet als het hele antwoord. Zij had 1606
+    // rijen staan, dus ruim zeshonderd daglogboeken kwamen nooit aan.
+    //
+    // Op haar oude adres viel dat niet op, want die browser was in de
+    // loop van maanden zelf volgelopen. De verhuizing naar een nieuw
+    // adres begon met een lege browser en legde het bloot: "Toen & nu"
+    // vergeleek 24 metingen waar er 75 waren, en zei dus iets anders
+    // dan de gegevens.
+    //
+    // Nu per bladzijde, tot er een onvolle terugkomt. Op `key` sorteren
+    // is nodig: zonder vaste volgorde kan dezelfde rij op twee
+    // bladzijden staan en een andere op geen.
+    const rijen = await allePaginas(async (van, tot) => {
+      const { data, error } = await supabase.from(TABLE)
+        .select('key, value, updated_at').eq('user_id', userId)
+        .order('key', { ascending: true })
+        .range(van, tot);
+      if (error) throw error;
+      return data;
+    });
 
     const pending = loadPending();
     let applied = 0;
-    for (const row of data || []) {
+    for (const row of rijen) {
       if (!shouldSync(row.key) || row.value === null) continue;
       if (pending.has(row.key)) continue;           // lokale wijziging voorrang
       if (localStorage.getItem(row.key) !== row.value) {
