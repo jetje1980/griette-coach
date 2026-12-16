@@ -1,239 +1,263 @@
-// Komen haar krachttrainingen bij de coach terecht — ook achteraf ingevuld?
+// De krachtmodule: een uitvoerbare sessie uit haar eigen historie.
 //
-// WAT ER MIS WAS
+// ─────────────────────────────────────────────────────────────────
+// WAAROM DEZE SUITE BESTAAT
 //
-// De tijdlijnprojectie deed `if (!e?.name) continue;`, en een opgeslagen
-// oefening bewaart alleen een `id` (a_squat, c_plank). Dus werd élke
-// oefening weggegooid voordat de coach hem zag: de prompt had altijd een
-// lege lijst topLifts en in het coachtabblad stond niets over kracht, ook
-// als zij drie keer per week tilde.
+// De opdracht bij het overdrachtspakket noemt zeven acceptatiepunten.
+// Vier daarvan gaan over deze module en staan hieronder als aparte
+// secties, met het nummer erbij. De andere drie gaan over de import en
+// staan in de importcontrole.
 //
-// En een sessie met alleen lichaamsgewicht levert volume 0 op — niet te
-// onderscheiden van "niets gedaan".
+// De rode draad: deze module mag niets verzinnen en niets stilzwijgend
+// opbouwen. Haar historische getallen (20-30 herhalingen, 60 seconden
+// plank, 24 kg deadlift) zijn van vóór long covid. Ze mogen zichtbaar
+// zijn en nooit het voorstel worden.
+
 import './_storage-stub.js';
-import { upsertStrengthSession, loadStrengthSessions, exerciseName }
-  from '../../src/data/strengthSchema.js';
-import { series } from '../../src/timeline.js';
-import { saveSession } from '../../src/strength.js';
-import { buildCoachContext, contextAsText } from '../../src/coachContext.js';
+import { stelSessieVoor, blokVoor, oefeningenVan, extraOefeningen, timerUit,
+  logSessie, loadLogs, progressieVan, veiligheidspoort, herstelInvullen,
+  openHerstelvragen, POORT, BIB_KEY, LOG_KEY } from '../../src/kracht.js';
 
 let pass = 0, fail = 0;
 const ok = (n, c, e = '') => {
   if (c) { pass++; console.log(`  ✓ ${n}`); }
-  else { fail++; console.log(`  ✗ ${n}${e ? ' — ' + String(e).slice(0, 220) : ''}`); }
+  else { fail++; console.log(`  ✗ ${n}${e ? ` — ${String(e).slice(0, 240)}` : ''}`); }
 };
-const S = (t) => console.log(`\n── ${t} ${'─'.repeat(Math.max(0, 48 - t.length))}`);
+const S = t => console.log(`\n── ${t} ──`);
 
-const TODAY = '2026-10-24';
-const addDays = (d, n) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + n);
-  return x.toISOString().slice(0, 10); };
+const oef = (id, naam, groep, extra = {}) => ({
+  id, naam, groep, materiaal: [], techniek: `${naam}: doe zus en zo.`,
+  historische_dosering: null, voorgestelde_start: null, let_op: null,
+  links: [], bronstatus: 'startbibliotheek + zoekindex', ambigu: [],
+  bron_datum: '2022-11-26', vindplaatsen: 10, van: '2022-11-19', tot: '2024-09-17',
+  ...extra,
+});
 
-console.log('\n████ Kracht bij de coach ████');
+const BIB = {
+  versie: 1, ingelezen: '2026-12-16',
+  status: 'voorstel op basis van Cathelijne; geen Science2Move-voorschrift',
+  blokken: { A: 'Core, mobiliteit en stabiliteit', B: 'Kracht en core',
+    later: 'Alleen bij passende belastbaarheid', geen: 'Niet ingedeeld' },
+  koppeling: { 'Core & flexibiliteit': 'A', 'Kracht- & coretraining': 'B' },
+  regels: [{ regel: 'Op tijd maximaal 60 seconden.', wie: 'Cathelijne',
+    wanneer: '2022-11-22' }],
+  oefeningen: [
+    oef('ex-dead-bug', 'Dead bug', 'A', { voorgestelde_start: '1 × 5 per kant',
+      historische_dosering: 'Opbouwen tot 15 per kant' }),
+    oef('ex-zijplank-op-knie', 'Zijplank op knie', 'A',
+      { voorgestelde_start: '1 × 10 sec per kant',
+        historische_dosering: '2 sets; maximaal 60 sec' }),
+    oef('ex-running-man', 'Running man', 'A',
+      { voorgestelde_start: '1 × 5 per kant, steun indien nodig' }),
+    oef('ex-hip-bridge', 'Single-leg hip bridge', 'A',
+      { voorgestelde_start: '1 × 5 per kant' }),
+    oef('ex-rug-statisch', 'Rug statisch / superman', 'A', {
+      voorgestelde_start: 'Optioneel 1 × 10 sec zonder gewicht',
+      historische_dosering: 'Maximaal 60 sec; historisch 0,5–1 kg',
+      ambigu: [{ tekst: '60min', datum: '2022-11-21',
+        waarom: 'duur in minuten bij een oefening die elders in seconden staat' }],
+    }),
+    oef('ex-deadlift', 'Deadlift / hip hinge', 'B', {
+      voorgestelde_start: '1 × 6–8 licht of zonder gewicht',
+      historische_dosering: 'Maximaal 20; coach noemt 24 kg als optie',
+      let_op: '24 kg is historische optie, geen startgewicht' }),
+    oef('ex-squat-jump', 'Squat jump / hops', 'later',
+      { voorgestelde_start: 'Pas na passende belastbaarheid' }),
+    oef('ex-muurzit', 'Muurzit', null),
+  ],
+};
 
-S('1 · Een id wordt een leesbare naam');
+const zet = (logs = []) => globalThis.__testStorage.reset({
+  [BIB_KEY]: JSON.stringify(BIB),
+  [LOG_KEY]: JSON.stringify(logs),
+});
+
+// ─────────────────────────────────────────────────────────────────
+S('1 · Welk blok hoort bij welke dag (acceptatie 1)');
+
+zet();
+ok('"Core & flexibiliteit" is blok A', blokVoor('Core & flexibiliteit') === 'A');
+ok('"Kracht- & coretraining" is blok B', blokVoor('Kracht- & coretraining') === 'B');
+ok('een titel die de bron niet kent krijgt geen blok',
+  blokVoor('Iets anders') === null);
+ok('blok A heeft vijf oefeningen in deze test',
+  oefeningenVan('A').length === 5, String(oefeningenVan('A').length));
+
+// ─────────────────────────────────────────────────────────────────
+S('2 · Het voorstel: klein, en nooit het historische getal (acceptatie 4)');
+
 {
-  ok('een bekende id uit programma A', exerciseName('a_squat') === 'Goblet squat',
-    exerciseName('a_squat'));
-  ok('een id uit de lessen', !!exerciseName('bm_squat') && exerciseName('bm_squat') !== 'bm_squat',
-    exerciseName('bm_squat'));
-  ok('een onbekende id verdwijnt niet maar wordt leesbaar',
-    exerciseName('x_mysterie') === 'mysterie', exerciseName('x_mysterie'));
-  ok('een naam die al een naam is, blijft', exerciseName('Hip thrust') === 'Hip thrust');
-  ok('niets in, niets uit', exerciseName(null) === null);
+  const v = stelSessieVoor({ datum: '2026-12-18', titel: 'Core & flexibiliteit' });
+  ok('er komt een sessie uit', !!v);
+  ok('met vier oefeningen voorop', v.oefeningen.length === 4,
+    String(v.oefeningen.length));
+  ok('en de vijfde als optie eronder', v.optioneel.length === 1);
+  ok('de herkomst reist mee', /Cathelijne/.test(v.herkomst));
+  ok('en de status zegt dat het geen voorschrift is',
+    /geen Science2Move-voorschrift/.test(v.status), v.status);
+
+  const db = v.oefeningen.find(o => o.id === 'ex-dead-bug');
+  ok('de dosering is de voorgestelde start', db.dose === '1 × 5 per kant', db.dose);
+  ok('en het historische aantal staat er los naast',
+    db.historisch === 'Opbouwen tot 15 per kant', db.historisch);
+
+  // Dit is acceptatiepunt 4: 24 kg mag nooit het startgetal zijn.
+  const dl = stelSessieVoor({ titel: 'Kracht- & coretraining' })
+    .oefeningen.find(o => o.id === 'ex-deadlift');
+  ok('24 kg wordt niet de startdosering van de deadlift',
+    !/24/.test(dl.dose || ''), dl.dose);
+  ok('maar staat wel als historische context op de kaart',
+    /24 kg/.test(dl.historisch), dl.historisch);
+
+  ok('elke oefening draagt haar bronstatus',
+    v.oefeningen.every(o => o.bronstatus), '');
+  ok('en de datum van de techniektekst',
+    v.oefeningen.every(o => o.techniekDatum), '');
 }
 
-S('2 · Een sessie met gewicht komt bij de coach aan');
+// ─────────────────────────────────────────────────────────────────
+S('3 · Zwaardere varianten komen niet vanzelf mee');
+
 {
-  globalThis.__testStorage.reset();
-  upsertStrengthSession({ id: `${TODAY}_A`, date: TODAY, program: 'A', exercises: [
-    { id: 'a_squat', weight: '14', sets: 3, reps: 10, done: true },
-    { id: 'a_glutes', weight: '20', sets: 3, reps: 12, done: true },
-  ] });
-  const lifts = series('strength_lift', { asOf: TODAY });
-  console.log(`      lifts: ${lifts.map(l => `${l.meta.exercise} ${l.value}kg`).join(' · ')}`);
-  ok('beide oefeningen komen door', lifts.length === 2, String(lifts.length));
-  ok('met een leesbare naam', lifts.every(l => /[A-Za-z]{4,}/.test(l.meta.exercise)),
-    lifts.map(l => l.meta.exercise).join(','));
-  ok('en met het gewicht', lifts.some(l => l.value === 14) && lifts.some(l => l.value === 20),
-    lifts.map(l => l.value).join(','));
-  ok('de id gaat mee voor historie', lifts.every(l => !!l.meta.exerciseId),
-    JSON.stringify(lifts.map(l => l.meta.exerciseId)));
-  ok('het volume is berekend', series('strength_volume', { asOf: TODAY })[0]?.value > 0,
-    String(series('strength_volume', { asOf: TODAY })[0]?.value));
-  ok('en de dag is gemarkeerd als krachtdag',
-    series('strength_done', { asOf: TODAY }).length === 1);
+  const v = stelSessieVoor({ titel: 'Core & flexibiliteit' });
+  const namen = [...v.oefeningen, ...v.optioneel].map(o => o.naam);
+  ok('squat jump zit niet in het voorstel', !namen.includes('Squat jump / hops'),
+    namen.join(', '));
+  ok('en een oefening zonder blok ook niet', !namen.includes('Muurzit'));
+  const e = extraOefeningen();
+  ok('ze zijn wel op te zoeken', e.later.length === 1 && e.ongedeeld.length === 1,
+    `${e.later.length}/${e.ongedeeld.length}`);
 }
 
-S('3 · Lichaamsgewicht is óók training');
+// ─────────────────────────────────────────────────────────────────
+S('4 · "60min" wordt geen timer van een uur (acceptatie 4)');
+
+ok('"1 × 10 sec per kant" geeft een timer van 10 seconden',
+  timerUit('1 × 10 sec per kant') === 10, String(timerUit('1 × 10 sec per kant')));
+ok('een aantal herhalingen geeft geen timer',
+  timerUit('1 × 5 per kant') === null);
+ok('en een oefening met een ambigue bronregel krijgt nooit een timer',
+  timerUit('1 × 10 sec per kant',
+    [{ tekst: '60min' }]) === null);
 {
-  globalThis.__testStorage.reset();
-  upsertStrengthSession({ id: `${TODAY}_core`, date: TODAY, program: 'snack', exercises: [
-    { id: 'c_plank', reps: 30, sets: 3, done: true },
-    { id: 'c_hollow', reps: 20, sets: 3, done: true },
-  ] });
-  const lifts = series('strength_lift', { asOf: TODAY });
-  ok('de oefeningen komen door zonder gewicht', lifts.length === 2, String(lifts.length));
-  ok('en zijn gemarkeerd als lichaamsgewicht', lifts.every(l => l.meta.bodyweight === true),
-    JSON.stringify(lifts.map(l => l.meta.bodyweight)));
-  ok('de waarde is null, niet nul — geen gewicht is iets anders dan nul kilo',
-    lifts.every(l => l.value === null), JSON.stringify(lifts.map(l => l.value)));
-  ok('het volume is 0', series('strength_volume', { asOf: TODAY })[0]?.value === 0);
-  ok('maar de dag telt wel als krachtdag',
-    series('strength_done', { asOf: TODAY }).length === 1,
-    'anders is lichaamsgewichtwerk niet te onderscheiden van niets doen');
+  const rug = stelSessieVoor({ titel: 'Core & flexibiliteit' })
+    .optioneel.concat(stelSessieVoor({ titel: 'Core & flexibiliteit' }).oefeningen)
+    .find(o => o.id === 'ex-rug-statisch');
+  ok('de rug-oefening met "60min" in de bron heeft geen timerwaarde',
+    rug.timerSec === null, String(rug.timerSec));
+  ok('maar de markering blijft zichtbaar', rug.ambigu.length === 1);
 }
 
-S('4 · Achteraf invullen werkt en komt op de juiste dag');
-{
-  globalThis.__testStorage.reset();
-  const drieDagenTerug = addDays(TODAY, -3);
-  upsertStrengthSession({ id: `${drieDagenTerug}_B`, date: drieDagenTerug, program: 'B',
-    exercises: [{ id: 'b_squat', weight: '16', sets: 3, reps: 10, done: true }] });
-  ok('de sessie is bewaard', loadStrengthSessions().length === 1);
-  ok('op de ingevulde datum', loadStrengthSessions()[0].date === drieDagenTerug,
-    loadStrengthSessions()[0].date);
-  const lifts = series('strength_lift', { asOf: TODAY });
-  ok('en de coach ziet hem op die dag', lifts.length === 1
-    && lifts[0].observedAt === drieDagenTerug, JSON.stringify(lifts.map(l => l.observedAt)));
+// ─────────────────────────────────────────────────────────────────
+S('5 · Registreren en overslaan, zonder de bron te raken (acceptatie 5)');
 
-  // Nog een sessie op een andere eerdere dag: beide moeten blijven staan.
-  upsertStrengthSession({ id: `${addDays(TODAY, -5)}_A`, date: addDays(TODAY, -5),
-    program: 'A', exercises: [{ id: 'a_squat', weight: '14', sets: 3, reps: 10, done: true }] });
-  ok('twee achteraf ingevulde dagen blijven naast elkaar bestaan',
-    loadStrengthSessions().length === 2, String(loadStrengthSessions().length));
-  ok('en komen beide bij de coach', series('strength_done', { asOf: TODAY }).length === 2,
-    String(series('strength_done', { asOf: TODAY }).length));
-  ok('een sessie in de toekomst telt niet mee voor vandaag',
-    series('strength_done', { asOf: addDays(TODAY, -4) }).length === 1,
-    'de tijdlijn hoort op peildatum te filteren');
+{
+  zet();
+  // Precies de vorm die zij zelf stuurde: sessie, oefeningen met dose en
+  // completed, een rpe en een vrij veld.
+  const rij = logSessie({
+    datum: '2026-12-18', blok: 'A', sessie: 'Core & flexibiliteit',
+    oefeningen: [
+      { id: 'ex-running-man', naam: 'Running man', dose: '5 × per been', completed: true, reps: 5 },
+      { id: 'ex-dead-bug', naam: 'Dead bug', dose: '5 × per kant', completed: true, reps: 5 },
+      { id: 'ex-hip-bridge', naam: 'Single-leg hip bridge', dose: '5 × per been', completed: true },
+      { id: 'ex-zijplank-op-knie', naam: 'Zijplank op knie', dose: '10 sec per kant',
+        completed: false, overgeslagen: true, reden: 'pols deed zeer' },
+    ],
+    rpe: 3, feedback: '',
+    voorstel: { oefeningen: [{ id: 'ex-dead-bug', dose: '1 × 5 per kant' }] },
+  });
+  ok('de sessie is gelogd', loadLogs().length === 1);
+  ok('met de RPE die zij gaf', rij.rpe === 3);
+  ok('en een overgeslagen oefening met reden',
+    rij.oefeningen[3].overgeslagen === true && rij.oefeningen[3].reden === 'pols deed zeer');
+  ok('het oorspronkelijke voorstel blijft naast de uitvoering bewaard',
+    rij.voorstel.oefeningen[0].dose === '1 × 5 per kant');
+  ok('en de bibliotheek is niet veranderd',
+    JSON.parse(localStorage.getItem(BIB_KEY)).oefeningen.length === 8);
+
+  const pr = progressieVan('ex-dead-bug');
+  ok('progressie telt alleen wat echt is afgevinkt',
+    pr.bekend && pr.keer === 1 && pr.laatsteReps === 5, JSON.stringify(pr));
+  ok('een overgeslagen oefening telt niet mee',
+    progressieVan('ex-zijplank-op-knie').keer === 0);
+  ok('en een oefening die zij nooit deed heeft geen progressie',
+    progressieVan('ex-deadlift').bekend === false);
 }
 
-S('5 · Dezelfde dag en hetzelfde programma overschrijft, niet dupliceert');
+// ─────────────────────────────────────────────────────────────────
+S('6 · Klachten blokkeren opbouw, ook bij groen horloge (acceptatie 6)');
+
 {
-  globalThis.__testStorage.reset();
-  upsertStrengthSession({ id: `${TODAY}_A`, date: TODAY, program: 'A',
-    exercises: [{ id: 'a_squat', weight: '14', sets: 3, reps: 10, done: true }] });
-  upsertStrengthSession({ id: `${TODAY}_A`, date: TODAY, program: 'A',
-    exercises: [{ id: 'a_squat', weight: '16', sets: 3, reps: 10, done: true }] });
-  ok('één sessie, niet twee', loadStrengthSessions().length === 1,
-    String(loadStrengthSessions().length));
-  ok('met het nieuwe gewicht', series('strength_lift', { asOf: TODAY })[0].value === 16,
-    String(series('strength_lift', { asOf: TODAY })[0].value));
-  // Twee verschillende programma's op één dag mogen wél naast elkaar.
-  upsertStrengthSession({ id: `${TODAY}_core`, date: TODAY, program: 'snack',
-    exercises: [{ id: 'c_plank', reps: 30, sets: 3, done: true }] });
-  ok('een ander programma op dezelfde dag staat ernaast',
-    loadStrengthSessions().length === 2, String(loadStrengthSessions().length));
+  const rustig = d => ({ id: `l-${d}`, datum: d, oefeningen: [], rpe: 3,
+    herstel: { na24: 'goed', na48: 'goed' } });
+
+  zet([rustig('2026-12-10'), rustig('2026-12-12'), rustig('2026-12-14')]);
+  const vrij = veiligheidspoort({ datum: '2026-12-16' });
+  ok('na drie rustige sessies is er ruimte', vrij.mag === true, vrij.poort);
+
+  zet([rustig('2026-12-10'), rustig('2026-12-12'),
+    { id: 'l-x', datum: '2026-12-14', oefeningen: [], klachten: 'bonkend hoofd' }]);
+  const dicht = veiligheidspoort({ datum: '2026-12-16' });
+  ok('één klacht sluit de poort', dicht.mag === false && dicht.poort === POORT.KLACHT,
+    dicht.poort);
+  ok('en de reden staat erbij met datum',
+    dicht.redenen[0].wat === 'bonkend hoofd' && dicht.redenen[0].wanneer === '2026-12-14');
+
+  // Dit is het punt waar een gewone trainingsapp de fout in gaat: de
+  // sessie ging goed, de wearable staat groen, maar twee dagen later
+  // kwam het alsnog.
+  zet([rustig('2026-12-10'), rustig('2026-12-12'),
+    { id: 'l-y', datum: '2026-12-14', oefeningen: [], rpe: 2,
+      herstel: { na24: 'goed', na48: 'slechter' } }]);
+  const laat = veiligheidspoort({ datum: '2026-12-16' });
+  ok('een klacht die pas na 48 uur kwam sluit de poort ook',
+    laat.mag === false && laat.poort === POORT.NA_INSPANNING, laat.poort);
+
+  zet([{ id: 'l-z', datum: '2026-12-14', oefeningen: [], gestopt: true }]);
+  ok('een gestopte sessie telt als signaal',
+    veiligheidspoort({ datum: '2026-12-16' }).poort === POORT.GESTOPT);
+
+  zet([rustig('2026-12-14')]);
+  const weinig = veiligheidspoort({ datum: '2026-12-16' });
+  ok('met te weinig gegevens blijft het expliciet onbekend',
+    weinig.mag === false && weinig.poort === POORT.ONBEKEND, weinig.poort);
+  ok('en dat zegt het ook in gewone taal', /te weinig/.test(weinig.advies));
+
+  zet([rustig('2026-12-10'), rustig('2026-12-12'), rustig('2026-12-14')]);
+  ok('een klacht van vandaag sluit de poort ook zonder log',
+    veiligheidspoort({ datum: '2026-12-16', klachtenVandaag: 'moe en zwaar' })
+      .mag === false);
 }
 
-S('6 · Een les is een hele sessie, niet een halve');
+// ─────────────────────────────────────────────────────────────────
+S('7 · Later navragen hoe het ging');
+
 {
-  // WAT ER MIS WAS
-  //
-  // Negen van haar elf krachtsessies in de cloud zijn lessen: type
-  // coach_class met een classId, een duur, een RPE en een bandweerstand —
-  // en géén oefeningenlijst en géén programma. De projectie keek alleen
-  // naar oefeningen en gewicht, dus leverde zo'n sessie exact één feit op:
-  // volume 0. Dertig minuten op RPE 3 met medium banden was voor de coach
-  // niet te onderscheiden van niets gedaan.
-  globalThis.__testStorage.reset();
-  const dag = (n) => addDays(TODAY, n);
-  saveSession({ id: 'st_1', date: dag(-12), type: 'coach_class', classId: 'strong30',
-    duration: 30, rpe: 3, couldDoMore: 'beetje', bandResistance: 'medium', completed: 'full' });
-  saveSession({ id: 'st_2', date: dag(-11), type: 'coach_class', classId: 'strong15',
-    duration: 15, rpe: 3, couldDoMore: 'ja', bandResistance: 'medium', completed: 'full' });
-  saveSession({ id: 'st_3', date: dag(-9), type: 'coach_class', classId: 'strong15',
-    duration: 15, rpe: 2, couldDoMore: 'ja', bandResistance: 'light', completed: 'full' });
-
-  const duur = series('strength_duration', { asOf: TODAY });
-  const rpe = series('strength_rpe', { asOf: TODAY });
-  const band = series('strength_band', { asOf: TODAY });
-  console.log(`      duur: ${duur.map(o => `${o.observedAt}:${o.value}min`).join(' · ')}`);
-
-  ok('de duur van elke les komt door', duur.length === 3, String(duur.length));
-  ok('in minuten', duur.every(o => o.unit === 'min'));
-  ok('met de juiste waarden', duur.map(o => o.value).sort((a, b) => a - b).join(',') === '15,15,30',
-    duur.map(o => o.value).join(','));
-  ok('de RPE komt door', rpe.length === 3 && rpe.some(o => o.value === 2),
-    rpe.map(o => o.value).join(','));
-  ok('en of ze meer had gekund gaat mee', rpe.every(o => o.meta.couldDoMore != null),
-    JSON.stringify(rpe.map(o => o.meta.couldDoMore)));
-  ok('de bandweerstand komt door', band.length === 3 && band.some(o => o.value === 'light'),
-    band.map(o => o.value).join(','));
-  ok('de les-id gaat mee, zodat je weet welke les het was',
-    duur.every(o => !!o.meta.classId), JSON.stringify(duur.map(o => o.meta.classId)));
-
-  // Het punt waar het om begon: tellen ze als sessie?
-  const gedaan = series('strength_done', { asOf: TODAY });
-  ok('drie lessen zijn drie krachtdagen', gedaan.length === 3, String(gedaan.length));
-  ok('en zijn te herkennen als les', gedaan.every(o => o.meta.type === 'coach_class'),
-    JSON.stringify(gedaan.map(o => o.meta.type)));
-  ok('het volume is nul — een les tilt geen losse kilo\'s',
-    series('strength_volume', { asOf: TODAY }).every(o => o.value === 0));
-
-  // En wat de coach er dan van leest.
-  const ctx = buildCoachContext({ asOf: TODAY });
-  const tekst = contextAsText(ctx);
-  const krachtblok = tekst.split('KRACHT:')[1]?.split('\n\n')[0] || '';
-  console.log(`      coach leest:${krachtblok.split('\n').slice(0, 3).join('\n     ')}`);
-  ok('de coach ziet drie sessies, niet nul', ctx.strength.sessions28 === 3,
-    String(ctx.strength.sessions28));
-  ok('en weet dat het lessen waren', ctx.strength.classSessions28 === 3,
-    String(ctx.strength.classSessions28));
-  ok('met de minuten bij elkaar', ctx.strength.classMinutes28 === 60,
-    String(ctx.strength.classMinutes28));
-  ok('en de gemiddelde RPE', ctx.strength.avgClassRpe28 === 2.7,
-    String(ctx.strength.avgClassRpe28));
-  ok('de laatste sessie is de laatste les, niet null', ctx.strength.lastSession === dag(-9),
-    String(ctx.strength.lastSession));
-  ok('en het staat in de tekst die naar de coach gaat',
-    /waarvan 3 lessen, samen 60 min/.test(krachtblok), krachtblok.trim().slice(0, 120));
-  ok('met de uitleg dat duur hier de belasting is',
-    /duur de belasting/.test(krachtblok));
+  zet();
+  const r = logSessie({ datum: '2026-12-15', blok: 'A', oefeningen: [], rpe: 4 });
+  const open1 = openHerstelvragen({ datum: '2026-12-16' });
+  ok('een dag later staat de 24-uursvraag open',
+    open1.length === 1 && open1[0].veld === 'na24', JSON.stringify(open1));
+  herstelInvullen(r.id, 'na24', 'goed');
+  ok('na invullen is die vraag weg',
+    openHerstelvragen({ datum: '2026-12-16' }).length === 0);
+  const open2 = openHerstelvragen({ datum: '2026-12-17' });
+  ok('en twee dagen later komt de 48-uursvraag',
+    open2.length === 1 && open2[0].veld === 'na48', JSON.stringify(open2));
+  ok('op dag drie wordt er niet meer gevraagd',
+    openHerstelvragen({ datum: '2026-12-18' }).length === 0);
 }
 
-S('7 · Lessen en programma\'s door elkaar op één dag');
-{
-  // Zij doet een les én tilt soms op dezelfde dag. Dat mag niet in elkaar
-  // schuiven: twee prikkels op één dag is een ander gegeven dan één.
-  globalThis.__testStorage.reset();
-  saveSession({ id: 'st_les', date: TODAY, type: 'coach_class', classId: 'strong15',
-    duration: 15, rpe: 4, bandResistance: 'medium', completed: 'full' });
-  upsertStrengthSession({ id: `${TODAY}_A`, date: TODAY, program: 'A',
-    exercises: [{ id: 'a_squat', weight: '14', sets: 3, reps: 10, done: true }] });
-  ok('beide staan er', loadStrengthSessions().length === 2,
-    String(loadStrengthSessions().length));
-  ok('de coach ziet twee prikkels op die dag',
-    series('strength_done', { asOf: TODAY }).length === 2);
-  ok('het getilde gewicht blijft zichtbaar',
-    series('strength_lift', { asOf: TODAY }).length === 1);
-  ok('en de duur van de les ook',
-    series('strength_duration', { asOf: TODAY }).length === 1);
-  const ctx = buildCoachContext({ asOf: TODAY });
-  ok('de les wordt niet dubbel geteld als getild volume',
-    ctx.strength.classSessions28 === 1, String(ctx.strength.classSessions28));
-  ok('en de toplifts bevatten alleen echte lifts',
-    ctx.strength.topLifts.length === 1, JSON.stringify(ctx.strength.topLifts));
-}
+// ─────────────────────────────────────────────────────────────────
+S('8 · Zonder bibliotheek gebeurt er niets');
 
-S('8 · Een gemiste les achteraf invullen');
-{
-  globalThis.__testStorage.reset();
-  // Zij vulde op 24 oktober een les van 20 oktober in. Die hoort op 20
-  // oktober te staan en vanaf dat moment mee te tellen.
-  const toen = addDays(TODAY, -4);
-  saveSession({ id: 'st_laat', date: toen, type: 'coach_class', classId: 'strong30',
-    duration: 30, rpe: 5, bandResistance: 'heavy', completed: 'partial' });
-  const d = series('strength_duration', { asOf: TODAY });
-  ok('de les staat op de dag dat zij hem deed', d.length === 1 && d[0].observedAt === toen,
-    JSON.stringify(d.map(o => o.observedAt)));
-  ok('en telt op die dag al mee',
-    series('strength_done', { asOf: toen }).length === 1);
-  ok('niet eerder', series('strength_done', { asOf: addDays(toen, -1) }).length === 0);
-  ok('gedeeltelijk afgerond blijft gedeeltelijk',
-    series('strength_done', { asOf: TODAY })[0].meta.completed === 'partial',
-    String(series('strength_done', { asOf: TODAY })[0].meta.completed));
-}
+globalThis.__testStorage.reset({});
+ok('geen bibliotheek geeft geen sessie',
+  stelSessieVoor({ titel: 'Core & flexibiliteit' }) === null);
+ok('en geen blok', blokVoor('Core & flexibiliteit') === null);
+ok('de poort valt terug op onbekend',
+  veiligheidspoort({ datum: '2026-12-16' }).poort === POORT.ONBEKEND);
 
-console.log(`\n${'█'.repeat(52)}\n  ${pass} geslaagd, ${fail} mislukt\n${'█'.repeat(52)}`);
+console.log(`\n${'█'.repeat(54)}\n  ${pass} geslaagd, ${fail} mislukt\n${'█'.repeat(54)}`);
 process.exit(fail ? 1 : 0);

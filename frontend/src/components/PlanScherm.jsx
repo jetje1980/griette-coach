@@ -20,6 +20,8 @@
 
 import React, { useMemo, useState } from 'react';
 import { planWeek, planVoortgang, PLAN_DREMPEL_HR, PLAN_DREMPEL_TEMPO_MS } from '../science2move';
+import { loadBib } from '../kracht';
+import KrachtSessie from './KrachtSessie';
 import { todayLocal } from '../datetime';
 
 const KLEUR = {
@@ -69,7 +71,7 @@ function tempoUitSnelheid(ms) {
   return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
 }
 
-function Dag({ d, open, onOpen }) {
+function Dag({ d, open, onOpen, heeftBib }) {
   // De volledige Science2Move-uitleg staat achter een eigen knopje, los
   // van het uitklappen van de dag zelf: anders moet zij elke dag door een
   // scherm vol theorie heen om bij de stappen te komen.
@@ -191,7 +193,19 @@ function Dag({ d, open, onOpen }) {
               Elke oefening draagt het historische aantal én een
               startvariant, want het historische aantal is waar zij vóór
               long covid stond en niet waar ze morgen begint. */}
-          {p.kracht && (
+          {/* Met de oefenbibliotheek erin is de krachtdag geen lijstje
+              meer maar een sessie die je kunt doen: afvinken, timer,
+              overslaan, invullen wat er werkelijk gebeurde. Zonder die
+              bibliotheek valt het terug op de lijst eronder, zodat een
+              toestel dat hem nog niet heeft opgehaald niets mist. */}
+          {p.soort === 'Strength' && heeftBib && (
+            <div style={{ marginTop: 8, paddingTop: 8,
+              borderTop: '1px dashed var(--border)' }}>
+              <KrachtSessie datum={d.datum} titel={p.titel} />
+            </div>
+          )}
+
+          {p.kracht && !heeftBib && (
             <div style={{ marginTop: 8, paddingTop: 8,
               borderTop: '1px dashed var(--border)' }} data-plankracht={p.kracht.blok}>
               <div style={{ fontSize: 9.5, fontWeight: 700, color: 'var(--muted)',
@@ -283,6 +297,9 @@ function Dag({ d, open, onOpen }) {
 export default function PlanScherm({ currentDate = todayLocal(), children }) {
   const [open, setOpen] = useState(currentDate);
   const [dagen, setDagen] = useState(7);
+  const heeftBib = useMemo(() => {
+    try { return (loadBib()?.oefeningen || []).length > 0; } catch { return false; }
+  }, []);
 
   const week = useMemo(() => {
     try { return planWeek({ currentDate, dagen }); }
@@ -341,7 +358,8 @@ export default function PlanScherm({ currentDate = todayLocal(), children }) {
             ))}
           </div>
           {week.dagen.map(d => (
-            <Dag key={d.datum} d={d} open={open === d.datum} onOpen={setOpen} />
+            <Dag key={d.datum} d={d} open={open === d.datum} onOpen={setOpen}
+              heeftBib={heeftBib} />
           ))}
         </>
       )}
