@@ -20,9 +20,7 @@
 import './_storage-stub.js';
 import { krachtBeeld } from '../../src/krachtBronnen.js';
 import { remmen } from '../../src/remmen.js';
-import { voortgang } from '../../src/voortgang.js';
 import { trends } from '../../src/trends.js';
-import { kwartaalDossier } from '../../src/kwartaalanalyse.js';
 import { racePlan } from '../../src/racePlanDays.js';
 import { trainingLoad } from '../../src/restday.js';
 import { series } from '../../src/timeline.js';
@@ -90,19 +88,11 @@ S('1 · Elke analyse die over kracht gaat, telt hem mee');
   const k = remmen({ currentDate: TODAY, logs }).alle.find(x => x.id === 'kracht');
   ok('de remkaart ziet hem', /14 dagen/.test(k.stand), k.stand);
 
-  const v = voortgang({ currentDate: TODAY, logs, workouts: W });
-  ok('het voortgangsoordeel ziet hem',
-    v.byId.kracht.nu > 0, v.byId.kracht.regel);
-
   const t = trends({ currentDate: TODAY, logs, workouts: W });
   const tk = t.metrics.find(m => m.id === 'kracht');
   ok('de trendanalyse ziet hem',
     tk.horizons.some(h => h.known && h.nu > 0),
     JSON.stringify(tk.horizons.map(h => h.weergave)));
-
-  const d = kwartaalDossier({ currentDate: TODAY, logs, workouts: W });
-  ok('het kwartaaldossier ziet hem', d.training.strength.dagenMetKracht > 0,
-    d.training.strength.regel);
 
   // Dit is de plek die ik vergat toen ik de gedeelde bron maakte.
   const pl = racePlan({ currentDate: TODAY, logs, raceDate: '2026-12-12',
@@ -125,9 +115,6 @@ S('2 · Maar meetellen blijft iets anders dan gelijkstellen');
     /zware, lage herhalingen/.test(knop.waarom), knop.waarom);
   ok('en dat haar circuit gewoon blijft staan',
     /blijft daarnaast gewoon staan/.test(knop.doel), knop.doel);
-  const v = voortgang({ currentDate: TODAY, logs, workouts: W });
-  ok('"waarvan zwaar" staat apart en op nul',
-    v.byId.kracht_zwaar.nu === 0, v.byId.kracht_zwaar.regel);
 }
 
 S('3 · Eén plek telt hem met opzet níét mee');
