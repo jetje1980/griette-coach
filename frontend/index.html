@@ -15,19 +15,32 @@
   <!-- Zonder manifest is dit een snelkoppeling naar een website; met
        manifest is het een app met een eigen venster en een eigen scope.
        Dat laatste is wat voorkomt dat je er onverwacht uit valt. -->
-  <link rel="manifest" href="/griette-coach/manifest.webmanifest" />
-  <link rel="icon" type="image/png" sizes="192x192" href="/griette-coach/icon-192.png" />
-  <link rel="apple-touch-icon" href="/griette-coach/icon-192.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
 </head>
 <body>
   <div id="root"></div>
   <script type="module" src="/src/main.jsx"></script>
   <script>
-    // De worker registreren, en niet stilzwijgend falen. In de
-    // ontwikkelserver draait hij niet — daar is geen /griette-coach/ pad.
-    if ('serviceWorker' in navigator && location.pathname.startsWith('/griette-coach/')) {
+    // De worker registreren, en niet stilzwijgend falen.
+    //
+    // Hier stond /griette-coach/ hard ingetypt, op drie plekken in dit
+    // bestand en nog eens vier in het manifest en de worker zelf. Bij
+    // een verhuizing naar een host die vanaf de wortel uitlevert laadt
+    // de app dan wel, maar valt de PWA stil om: het manifest geeft 404,
+    // het icoon ook, en de worker registreert op een pad dat niet
+    // bestaat. Geen foutmelding, alleen geen app meer op haar
+    // beginscherm.
+    //
+    // Nu wordt het pad afgeleid van waar dit document staat. Daarmee
+    // werkt hij op /griette-coach/ én op de wortel, zonder instelling.
+    // Op de ontwikkelserver blijft hij uit: daar is geen gebouwde
+    // worker.
+    if ('serviceWorker' in navigator && location.protocol !== 'http:') {
+      var basis = location.pathname.replace(/[^/]*$/, '');
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('/griette-coach/sw.js', { scope: '/griette-coach/' })
+        navigator.serviceWorker.register(basis + 'sw.js', { scope: basis })
           .catch(function (e) { console.warn('service worker niet geregistreerd:', e.message); });
       });
     }
