@@ -37,6 +37,7 @@ export const PLAN_KEY = 'gc_s2m_plan';
 export const DETAIL_KEY = 'gc_s2m_details';
 export const TEKST_KEY = 'gc_s2m_teksten';
 export const START_KEY = 'gc_s2m_start';
+export const KRACHT_KEY = 'gc_s2m_kracht';
 
 // De ankers van het plan. Die staan hier los van haar eigen zones, en
 // dat is met opzet: het plan rekent met drempelhartslag 148, haar
@@ -120,6 +121,50 @@ export function loadDetails() { return schuifDetails(lees(DETAIL_KEY), verschuiv
 export function loadTeksten() { return lees(TEKST_KEY); }
 export function loadOrigineelPlan() { return lees(PLAN_KEY); }
 
+// ── De krachtdagen, die het plan leeg laat ──────────────────────
+//
+// Zij vroeg de core-oefeningen uit de WhatsApp van Cathelijne en uit
+// TrainingPeaks aan het plan toe te voegen. Wat ik vond is belangrijker
+// dan wat ze vroeg, dus eerst dat:
+//
+// Science2Move schrijft voor de 31 krachtdagen niets voor. Dat staat in
+// twee exports (geen enkele Strength-rij heeft een omschrijving) en het
+// trainingsregister zegt het zelf: "Kracht: het oorspronkelijke
+// Science2Move-voorschrift ontbreekt." De WhatsApp-export heeft de
+// oefeningen ook niet — 29 bijlagen zijn eruit gestript. Wat Cathelijne
+// daar wél geeft zijn doseringsregels.
+//
+// De oefeningen komen dus uit de oefenbibliotheek achterin het
+// trainingsregister, die is samengesteld uit haar historische
+// TrainingPeaks-oefeningen van 2022 tot 2024. Dat is iets anders dan een
+// voorschrift, en daarom draagt elke oefening haar brondatum en draagt
+// het geheel een herkomst mee die het scherm móét tonen. De module mag
+// niets verzinnen; dit verzint ook niets, maar het mag evenmin
+// doorgaan voor Science2Move.
+//
+// Welk blok bij welke dag hoort staat in de bibliotheek zelf, op titel:
+// "Core & flexibiliteit" is blok A, "Kracht- & coretraining" is blok B.
+// Die koppeling hoort bij de gegevens en niet in deze code, zodat een
+// volgend blok met andere titels niets aan de app verandert.
+export function loadKracht() { return lees(KRACHT_KEY); }
+
+export function krachtVoor(item, bib = null) {
+  const k = bib || loadKracht();
+  if (!k?.blokken || item?.soort !== 'Strength') return null;
+  const code = k.koppeling?.[item?.titel] || null;
+  const blok = code ? k.blokken[code] : null;
+  if (!blok) return null;
+  return {
+    blok: code,
+    titel: blok.titel,
+    oefeningen: blok.oefeningen || [],
+    later: k.blokken.later || null,
+    regels: k.regels || [],
+    herkomst: k.herkomst || null,
+    waarschuwing: k.waarschuwing || null,
+  };
+}
+
 // ── Hoe lang en hoe ver, in leesbare vorm ───────────────────────
 //
 // Het plan bewaart uren decimaal en meters, zoals de bron. Dat is juist
@@ -181,6 +226,12 @@ export function planOp(datum, plan = null) {
     // drempelhartslag maar een drempelsnelheid. Zonder dit veld kon het
     // scherm van een percentage geen tempo maken.
     drempelTempoMs: details?.workouts?.[datum]?.drempel_tempo_ms ?? null,
+    // De oefeningen voor een krachtdag. Null op een loopdag, en null
+    // zolang de bibliotheek niet is ingelezen. stappenBekend blijft
+    // hierbij bewust false: Science2Move heeft voor deze dag niets
+    // voorgeschreven, en dat verandert niet doordat er nu een
+    // persoonlijke invulling naast ligt.
+    kracht: krachtVoor(it),
   };
 }
 

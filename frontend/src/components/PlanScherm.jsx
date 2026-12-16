@@ -181,6 +181,66 @@ function Dag({ d, open, onOpen }) {
             </div>
           )}
 
+          {/* ── De oefeningen van een krachtdag ─────────────────
+              Science2Move schrijft voor de 31 krachtdagen niets voor.
+              Deze oefeningen komen uit haar eigen geschiedenis bij
+              Cathelijne, 2022 tot 2024, en zijn dus een voorstel en geen
+              voorschrift. Dat verschil staat erbij en wordt niet
+              weggepoetst: de regel hierboven blijft staan dat het schema
+              geen oefeningen geeft, en dit blok staat daar los onder.
+              Elke oefening draagt het historische aantal én een
+              startvariant, want het historische aantal is waar zij vóór
+              long covid stond en niet waar ze morgen begint. */}
+          {p.kracht && (
+            <div style={{ marginTop: 8, paddingTop: 8,
+              borderTop: '1px dashed var(--border)' }} data-plankracht={p.kracht.blok}>
+              <div style={{ fontSize: 9.5, fontWeight: 700, color: 'var(--muted)',
+                textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: 2 }}>
+                Blok {p.kracht.blok} · {p.kracht.titel}
+              </div>
+              <div style={{ fontSize: 10, color: 'var(--rust)', lineHeight: 1.45,
+                marginBottom: 6 }} data-plankracht-herkomst>
+                Uit je eigen oefeningen bij Cathelijne, niet uit Science2Move.
+                Kies er een paar die passen; alles hoeft niet.
+              </div>
+              {p.kracht.oefeningen.map((o, i) => (
+                <div key={i} style={{ fontSize: 11, lineHeight: 1.5, marginBottom: 5 }}
+                  data-plankracht-oefening>
+                  <strong>{o.naam}</strong>
+                  {o.start && (
+                    <span style={{ color: 'var(--gold)' }}> — begin met {o.start}</span>
+                  )}
+                  {o.historisch && (
+                    <div style={{ fontSize: 10, color: 'var(--sub)' }}>
+                      Vroeger: {o.historisch}
+                    </div>
+                  )}
+                  {o.let_op && (
+                    <div style={{ fontSize: 10, color: 'var(--ghost)' }}>
+                      {o.let_op}
+                    </div>
+                  )}
+                </div>
+              ))}
+              {p.kracht.regels.length > 0 && (
+                <div style={{ marginTop: 6, paddingTop: 6,
+                  borderTop: '1px dotted var(--border)' }} data-plankracht-regels>
+                  <div style={{ fontSize: 9.5, fontWeight: 700, color: 'var(--muted)',
+                    textTransform: 'uppercase', letterSpacing: '0.4px',
+                    marginBottom: 3 }}>
+                    Zoals Cathelijne het je leerde
+                  </div>
+                  {p.kracht.regels.map((r, i) => (
+                    <div key={i} style={{ fontSize: 10.5, lineHeight: 1.45,
+                      color: 'var(--sub)' }}>
+                      · {r.regel}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* ── De uitleg van Science2Move, letterlijk ──────────
               Zij vroeg: "ik wil dat je de exacte tekst en uitleg van mn
               trainingen overneemt." Dus staat hier de omschrijving uit de

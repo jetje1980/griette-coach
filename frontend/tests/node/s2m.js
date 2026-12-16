@@ -21,9 +21,9 @@
 
 import './_storage-stub.js';
 import { planOp, planWeek, planVoortgang, minuten, km, tempoPerKm,
-  verschuiving, loadPlan, loadDetails, loadOrigineelPlan,
+  verschuiving, loadPlan, loadDetails, loadOrigineelPlan, krachtVoor,
   PLAN_DREMPEL_HR, PLAN_KEY, DETAIL_KEY, TEKST_KEY,
-  START_KEY } from '../../src/science2move.js';
+  START_KEY, KRACHT_KEY } from '../../src/science2move.js';
 
 let pass = 0, fail = 0;
 const ok = (n, c, e = '') => {
@@ -330,6 +330,104 @@ const zetMetStart = (start) => globalThis.__testStorage.reset({
     w.voorStart === true && w.dagenTotStart === 2, String(w.dagenTotStart));
   ok('en de randtekst noemt 17 december en niet 14 december',
     /2026-12-17/.test(w.rand || '') && !/2026-12-14/.test(w.rand || ''), w.rand);
+}
+
+// ─────────────────────────────────────────────────────────────────
+S('7 · De krachtdagen, die Science2Move leeg laat');
+
+// Zij vroeg de core-oefeningen uit de WhatsApp van Cathelijne en uit
+// TrainingPeaks toe te voegen. In geen van beide stonden ze: elke
+// Strength-rij in de exports heeft een lege omschrijving en de 29
+// bijlagen zijn uit de WhatsApp gestript. De oefeningen komen uit de
+// oefenbibliotheek van haar trainingsregister, samengesteld uit haar
+// eigen historie bij Cathelijne.
+//
+// Wat hier bewaakt wordt is dus niet of de oefeningen kloppen, maar dat
+// ze niet doorgaan voor een Science2Move-voorschrift en dat de app er
+// zelf geen bij verzint.
+
+const KRACHT = {
+  herkomst: 'voorstel op basis van Cathelijne',
+  waarschuwing: 'Geen origineel Science2Move-voorschrift.',
+  regels: [{ regel: 'Op tijd maximaal 60 seconden, op herhaling maximaal 20, en alles twee keer.',
+    wie: 'Cathelijne', wanneer: '2022-11-22' }],
+  koppeling: { 'Core & flexibiliteit': 'A', 'Kracht- & coretraining': 'B' },
+  blokken: {
+    A: { titel: 'Core, mobiliteit en stabiliteit', oefeningen: [
+      { naam: 'Dead bug', historisch: 'Opbouwen tot 15 per kant',
+        start: '1 x 5 per kant', let_op: 'Neutrale rug', bron: ['2022-11-26'] },
+      { naam: 'Zijplank op knie', historisch: '2 sets; maximaal 60 sec',
+        start: '1 x 10 sec per kant', let_op: 'Adem door', bron: ['2022-11-26'] },
+    ] },
+    B: { titel: 'Kracht en core', oefeningen: [
+      { naam: 'Reverse lunge', historisch: 'Maximaal 20',
+        start: '1 x 5 per kant, zonder gewicht', let_op: 'Steun indien nodig',
+        bron: ['2023-09-18'] },
+    ] },
+    later: { titel: 'Alleen bij passende belastbaarheid', oefeningen: [
+      { naam: 'Squat jump / hops', start: 'Pas na passende belastbaarheid',
+        bron: ['2024-08-11'] },
+    ] },
+  },
+};
+const zetMetKracht = (bib) => globalThis.__testStorage.reset({
+  [PLAN_KEY]: JSON.stringify(PLAN),
+  [DETAIL_KEY]: JSON.stringify(DETAILS),
+  [TEKST_KEY]: JSON.stringify(TEKSTEN),
+  ...(bib ? { [KRACHT_KEY]: JSON.stringify(bib) } : {}),
+});
+
+{
+  zetMetKracht(null);
+  ok('zonder bibliotheek blijft de krachtdag leeg',
+    planOp('2026-12-15')?.kracht === null);
+}
+
+{
+  zetMetKracht(KRACHT);
+  const k = planOp('2026-12-15')?.kracht;
+  ok('"Core & flexibiliteit" krijgt blok A', k?.blok === 'A', k?.blok);
+  ok('met de titel uit de bibliotheek',
+    k?.titel === 'Core, mobiliteit en stabiliteit', k?.titel);
+  ok('en de twee oefeningen die erin staan', k?.oefeningen?.length === 2,
+    String(k?.oefeningen?.length));
+  ok('elke oefening heeft een naam, een startvariant en een brondatum',
+    k.oefeningen.every(o => o.naam && o.start && Array.isArray(o.bron) && o.bron.length),
+    JSON.stringify(k.oefeningen.map(o => [o.naam, o.start, o.bron])));
+
+  // Het historische aantal is waar zij vóór long covid stond. Dat mag
+  // zichtbaar blijven, maar nooit als het aantal van morgen.
+  const db = k.oefeningen.find(o => o.naam === 'Dead bug');
+  ok('het historische aantal staat er los van de startvariant',
+    db.historisch === 'Opbouwen tot 15 per kant' && db.start === '1 x 5 per kant',
+    `${db.historisch} | ${db.start}`);
+
+  ok('de regels van Cathelijne komen mee', k.regels.length === 1
+    && /maximaal 60 seconden/.test(k.regels[0].regel), JSON.stringify(k.regels));
+  ok('en de herkomst staat erbij', /Cathelijne/.test(k.herkomst || ''), k.herkomst);
+
+  // Dit is de kern: een persoonlijke invulling naast het plan maakt het
+  // plan niet ineens wél uitgewerkt.
+  ok('de dag telt nog steeds als "geen Science2Move-stappen"',
+    planOp('2026-12-15')?.stappenBekend === false,
+    String(planOp('2026-12-15')?.stappenBekend));
+}
+
+{
+  zetMetKracht(KRACHT);
+  ok('een loopdag krijgt geen krachtoefeningen',
+    planOp('2026-12-14')?.kracht === null);
+  ok('en een rustdag ook niet', planOp('2026-12-18')?.kracht === null);
+
+  // Geen gok op een titel die niet in de koppeling staat. Een volgend
+  // blok met andere namen hoort niets te krijgen, geen benadering.
+  ok('een onbekende krachttitel krijgt niets in plaats van een gok',
+    krachtVoor({ soort: 'Strength', titel: 'Iets anders' }, KRACHT) === null);
+  ok('blok B hoort bij "Kracht- & coretraining"',
+    krachtVoor({ soort: 'Strength', titel: 'Kracht- & coretraining' }, KRACHT)?.blok === 'B');
+  ok('en het later-blok reist mee zonder in de dag te staan',
+    krachtVoor({ soort: 'Strength', titel: 'Core & flexibiliteit' }, KRACHT)
+      ?.later?.oefeningen?.length === 1);
 }
 
 console.log(`\n${'█'.repeat(54)}\n  ${pass} geslaagd, ${fail} mislukt\n${'█'.repeat(54)}`);
