@@ -1,0 +1,15 @@
+{
+  // Cloudflare bouwt de app zelf vanaf GitHub. Dit bestand zegt wat hij
+  // moet publiceren: alleen de statische bundel uit dist/, geen server.
+  //
+  // "single-page-application": een onbekend pad krijgt index.html terug in
+  // plaats van een 404. Dat is nodig omdat de app zijn schermen in de
+  // browser regelt; zonder deze regel geeft een herlaadbeurt op een
+  // willekeurig adres een foutpagina in plaats van de app.
+  "name": "griette-coach",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}
