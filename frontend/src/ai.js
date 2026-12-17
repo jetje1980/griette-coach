@@ -51,32 +51,34 @@ async function callClaude(messages, maxTokens = 1024) {
   return data.content[0].text;
 }
 
+// ── Haar profiel komt uit haar opslag ───────────────────────────
+//
+// Hier stonden haar leeftijd, lengte, diagnoses, medicatie met dosering,
+// haar hormonale voorgeschiedenis, een operatie, een prikschema en haar
+// vakanties. Gezondheidsdata hoort niet in een repository (CLAUDE.md), en
+// het meeste was bovendien verlopen: het prikschema hield op in juli, de
+// vakanties waren voorbij, de Bereloop stond er als 10 km in 2026. Dat
+// kreeg het model na elke opgeslagen training mee als feit.
+//
+// Nu staat het profiel als vrije tekst in gc_coach_profiel, in haar
+// eigen opslag. Staat er niets, dan zegt de context dat ook — en dat het
+// model niets moet aannemen wat er niet staat.
+export const PROFIEL_TEKST_KEY = 'gc_coach_profiel';
+
+export function profielTekst() {
+  let tekst = '';
+  try { tekst = (localStorage.getItem(PROFIEL_TEKST_KEY) || '').trim(); } catch { tekst = ''; }
+  return tekst
+    ? `PROFIEL (door haar zelf bijgehouden):\n${tekst}`
+    : 'PROFIEL: niet ingesteld. Ga niet uit van diagnoses, medicatie of gebeurtenissen die hier niet staan.';
+}
+
 function buildContext(logs, measurements) {
   const allLogs = Object.values(logs).sort((a, b) => b.date.localeCompare(a.date));
   const recent  = allLogs.slice(0, 30);   // 30 dagen voor dagelijkse details
   const allTime = allLogs;                 // alle gelogde data incl. retroactief
 
-  // Mounjaro injection tracker
-  const PRIK_SCHEMA = [
-    { date: '2026-06-05', nr: 5 },
-    { date: '2026-06-16', nr: 6 },
-    { date: '2026-06-23', nr: 7 },
-    { date: '2026-06-30', nr: 8 },
-    { date: '2026-07-06', nr: 9 },
-    { date: '2026-07-17', nr: 10 },
-    { date: '2026-07-25', nr: 11 },
-  ];
   const today = todayLocal();
-  const huidigePrik = (() => {
-    const geweest = PRIK_SCHEMA.filter(p => p.date <= today);
-    if (!geweest.length) return { nr: 4, date: '2026-05-23', dagenGeleden: null };
-    const laatste = geweest[geweest.length - 1];
-    const dagenGeleden = Math.floor((new Date(today) - new Date(laatste.date)) / 86400000);
-    const volgende = PRIK_SCHEMA.find(p => p.date > today);
-    return { nr: laatste.nr, date: laatste.date, dagenGeleden, volgende: volgende?.date ?? null };
-  })();
-  const prikContext = `Huidige Mounjaro-prik: #${huidigePrik.nr} (gegeven ${huidigePrik.date}, ${huidigePrik.dagenGeleden ?? '?'} dagen geleden)${huidigePrik.volgende ? ` | Volgende prik: ${huidigePrik.volgende}` : ' | Laatste prik voor vakantie'}
-Werkingsfase: ${huidigePrik.nr <= 5 ? 'opbouwfase — eetlustremming nog niet op volle kracht' : huidigePrik.nr <= 7 ? 'opkomende volle werking — eetlust neemt merkbaar af' : 'volle therapeutische werking — optimale fase'}`;
 
   // Datumbereik van alle ingevoerde gegevens
   const dataFrom  = allTime.length ? allTime[allTime.length - 1].date : today;
@@ -128,7 +130,7 @@ Werkingsfase: ${huidigePrik.nr <= 5 ? 'opbouwfase — eetlustremming nog niet op
 
   // Symptomen: recente 30 dagen + alle tijd totaal
   const symptomIds = ['symptom_brainfog', 'symptom_exhaustion', 'symptom_breathless', 'symptom_pain', 'symptom_headache', 'symptom_hayfever', 'symptom_overdrive', 'symptom_pem'];
-  const symptomLabels = { symptom_brainfog: 'hersenmist', symptom_exhaustion: 'zware moeheid', symptom_breathless: 'kortademig', symptom_pain: 'spier/gewrichtspijn', symptom_headache: 'hoofdpijn', symptom_hayfever: 'hooikoorts', symptom_overdrive: 'overdrive/hyper (ADHD)', symptom_pem: 'PEM-crash' };
+  const symptomLabels = { symptom_brainfog: 'hersenmist', symptom_exhaustion: 'zware moeheid', symptom_breathless: 'kortademig', symptom_pain: 'spier/gewrichtspijn', symptom_headache: 'hoofdpijn', symptom_hayfever: 'hooikoorts', symptom_overdrive: 'overdrive/hyper', symptom_pem: 'PEM-crash' };
   const symptomSummary = symptomIds
     .map(id => {
       const recentCount = recent.filter(l => l[id]).length;
@@ -430,7 +432,7 @@ Werkingsfase: ${huidigePrik.nr <= 5 ? 'opbouwfase — eetlustremming nog niet op
     ? `Alcohol: ${alcoholDays.length} dag(en) in 14d | gem. ${(alcoholDays.reduce((s, l) => s + (l.alcohol_units || 1), 0) / alcoholDays.length).toFixed(1)} glazen/keer | datums: ${alcoholDays.map(l => l.date.slice(5)).join(', ')}`
     : 'Alcohol: geen in laatste 14 dagen';
 
-  // ADHD pacing context
+  // Pacing
   const adhdOverwhelmed = r14.filter(l => l.adhd_overwhelmed).length;
   const adhdHighLoad    = r14.filter(l => l.adhd_task_load === 2).length;
   const adhdBreaks      = r14.filter(l => l.adhd_break).length;
@@ -438,56 +440,8 @@ Werkingsfase: ${huidigePrik.nr <= 5 ? 'opbouwfase — eetlustremming nog niet op
     adhdOverwhelmed > 0 ? `⚠️ Overprikkeld gemarkeerd: ${adhdOverwhelmed}× (14d)` : '',
     adhdHighLoad > 0    ? `Hoog actie-load (5+): ${adhdHighLoad}× (14d)` : '',
     adhdBreaks > 0      ? `Bewuste pauzes genomen: ${adhdBreaks}× (14d)` : '',
-  ].filter(Boolean).join(' | ') || 'ADHD pacing: nog niet bijgehouden';
+  ].filter(Boolean).join(' | ') || 'Pacing: nog niet bijgehouden';
 
-  const eventsContext = (() => {
-    const EVENTS = [
-      { emoji: '🚴', title: 'Fietsweekend', startDate: '2026-06-12', endDate: '2026-06-13', description: '35–40 km heen + 35–40 km terug met groep', goal: 'Goed presteren en genieten met de groep' },
-      { emoji: '🎉', title: 'Q-music Foute Party', startDate: '2026-06-20', endDate: '2026-06-20', description: 'Avond uit met vrienden', goal: 'Stralend sterk en met glow er staan' },
-      { emoji: '🗼', title: 'Weekend Parijs', startDate: '2026-06-26', endDate: '2026-06-28', description: 'Weekend met vriendinnen', goal: 'Behoorlijke progressie hebben gezien' },
-      { emoji: '🏖️', title: 'Zomervakantie', startDate: '2026-07-27', endDate: '2026-08-14', description: 'Zomervakantie — geen training, eiwitrijk eten als anker', goal: 'In best mogelijke shape vertrekken; zo min mogelijk rebound' },
-      { emoji: '🏝️', title: 'Ameland gezinsvakantie', startDate: '2026-08-21', endDate: '2026-08-28', description: 'Gezinsvakantie Ameland — beperkte training mogelijk (fietsen, wandelen)', goal: 'Mounjaro-herstart verankeren, stabiliseren na zomervakantie' },
-      { emoji: '💍', title: '22 jaar getrouwd — TROUWJURK', startDate: '2026-09-02', endDate: '2026-09-02', description: 'Huwelijksverjaardag — de trouwjurk passen is HET persoonlijke mijlpaal', goal: 'In de trouwjurk passen — emotioneel belangrijkste milestone van het hele traject' },
-      { emoji: '🏃', title: 'Terschelling Bereloop', startDate: '2026-10-30', endDate: '2026-11-02', description: '10 km hardloopevenement op Terschelling — strand + duin, zone B tempo', goal: '10 km finishen in zone B, ~80–90 min — het eerste officiële hardloopevenement ooit' },
-      { emoji: '🥂', title: 'Oud & Nieuw met vrienden', startDate: '2026-12-29', endDate: '2027-01-02', description: 'Oud & nieuw vieren met vrienden', goal: 'Stralend het nieuwe jaar ingaan — ondergrens eigen keuze: nooit onder de ingestelde ondergrens' },
-    ];
-    return EVENTS.map(e => {
-      const days = Math.max(0, Math.floor((new Date(e.startDate) - new Date(today)) / 86400000));
-      const status = e.endDate < today ? '(voorbij)' : e.startDate <= today ? '(NU BEZIG)' : `over ${days} dagen`;
-      return `${e.emoji} ${e.title} ${status}: ${e.startDate}${e.startDate !== e.endDate ? `–${e.endDate}` : ''} — ${e.description} | Doel: "${e.goal}"`;
-    }).join('\n');
-  })();
-
-  // Projecteer gewicht op mijlpalen op basis van huidige trend
-  const milestoneProjection = (() => {
-    const withWeight = allTime.filter(l => l.weight).sort((a, b) => a.date.localeCompare(b.date));
-    if (withWeight.length < 3) return '';
-    const latest = withWeight[withWeight.length - 1];
-    const first  = withWeight[0];
-    const daySpan = Math.max(1, Math.floor((new Date(latest.date) - new Date(first.date)) / 86400000));
-    const weeklyRate = ((first.weight - latest.weight) / daySpan) * 7;
-    if (weeklyRate <= 0) return '';
-    const project = (targetDate) => {
-      const days = Math.floor((new Date(targetDate) - new Date(latest.date)) / 86400000);
-      if (days <= 0) return null;
-      return +(latest.weight - (weeklyRate / 7) * days).toFixed(1);
-    };
-    const MIN_WEIGHT = USER.minWeight;
-    const milestones = [
-      { label: '🏖️ Vakantie (27 jul)', date: '2026-07-27' },
-      { label: '🏝️ Ameland (21 aug)', date: '2026-08-21' },
-      { label: '💍 Trouwjurk (2 sep)', date: '2026-09-02' },
-      { label: '🏃 Bereloop (30 okt)', date: '2026-10-30' },
-      { label: '🥂 Oud & Nieuw (29 dec)', date: '2026-12-29' },
-    ];
-    const lines = milestones.map(m => {
-      const w = project(m.date);
-      if (!w) return null;
-      const floor = w < MIN_WEIGHT ? ` ⚠️ ONDER MINIMUM (${MIN_WEIGHT} kg) — tempo bijstellen` : '';
-      return `${m.label}: ~${w} kg (bij huidig tempo van −${weeklyRate.toFixed(2)} kg/week)${floor}`;
-    }).filter(Boolean);
-    return lines.length ? `GEWICHTSPROJECTIE OP MIJLPALEN (huidig tempo):\n${lines.join('\n')}` : '';
-  })();
 
   // Loopdoelen: de stand zoals de doelenmotor hem berekent.
   //
@@ -541,14 +495,12 @@ Werkingsfase: ${huidigePrik.nr <= 5 ? 'opbouwfase — eetlustremming nog niet op
 ${volledig ? `${volledig}\n` : ''}
 ${dataRange}
 
-GRIETTE — 46 jaar, 163 cm
-Gezondheidsprofiel: long covid herstel, ADHD, waarschijnlijk laat-perimenopauze / vroeg menopauze
-Medicatie: Mounjaro 2.5mg/wk (GLP-1, eetlustremmer + insulinegevoeligheid), Candesartan 12mg/dag (hypertensie), ADHD-meds
-Doel: huidige weging → ${USER.goalWeight} kg (één centrale bron: lichaamsconfig)
+${profielTekst()}
+Doel: huidige weging → ${USER.goalWeight ?? 'niet ingesteld'} kg (één centrale bron: lichaamsconfig)
 
 CANONIEKE VOEDINGS- EN BODY-COMPOSITIELOGICA (leidend — negeer oudere restrictieregels):
 - Voeding ondersteunt: herstel, spiermassa, training, lichaamssamenstelling, energie,
-  gezond ouder worden, hormonale gezondheid en long-covid-herstel.
+  gezond ouder worden, hormonale gezondheid en herstel.
 - Bescherm actief tegen low energy availability: te weinig eten remt herstel, spieropbouw,
   hormonale functie en trainingsadaptatie. Bij twijfel: méér eiwit en voldoende energie.
 - GEEN harde restrictieregels. Niet adviseren: geen koolhydraten na een bepaald tijdstip,
@@ -557,75 +509,8 @@ CANONIEKE VOEDINGS- EN BODY-COMPOSITIELOGICA (leidend — negeer oudere restrict
   kracht, performance en herstel. Stabiel gewicht met een kleinere taille en meer kracht
   is positieve progressie — benoem dat ook zo.
 - Ondergrens ${USER.minWeight} kg is absoluut; bij prognose in die richting altijd tempo bijstellen.
-Gewichtsondergrens (eigen keuze, absoluut): NOOIT onder ${USER.minWeight} kg — als prognose richting 45 kg gaat, altijd signaleren en tempo bijstellen
-Zone B hartslag: 106–132 bpm (alle aerobe training hierin houden)
 
-HORMONALE VOORGESCHIEDENIS (cruciaal voor context):
-- Eerste menstruatie op 12-jarige leeftijd (vroege menarche → geassocieerd met eerder begin perimenopauze)
-- Vanaf ~38e jaar progressief zwaarder + overgangsklachten → nu ~8 jaar in perimenopauze-transitie
-- Waarschijnlijk in late perimenopauze; menopauze (12 mnd geen menstruatie) verwacht tussen ~48–51e jaar
-- Gewichtstoename van 38–46 is hormonaal gedreven: dalend progesteron → slechter slapen → cortisol → insulineresistentie → abdominaal vet — NIET veroorzaakt door meer eten
-- Insulineresistentie en vetopslag rond buik/heupen typisch voor deze fase; Mounjaro adresseert dit direct via GIP/GLP-1
-- Startgewicht sept 2025: ~68–69 kg (voor Mounjaro)
-
-${prikContext}
-
-MOUNJARO PRIKSCHEMA T/M VAKANTIE:
-- vr 5 juni (#5), ma 16 juni (#6), ma 23 juni (#7), ma 30 juni (#8)
-- ma 6 juli (#9), vr 17 juli (#10)
-- vr 25 juli (#11) → LAATSTE VOOR VAKANTIE (vertrekdag — optimale timing)
-- Herstart bij terugkomst ~15 aug zo snel mogelijk
-
-MOUNJARO GESCHIEDENIS:
-- Gebruik sinds sept 2025 — al ~9 maanden ervaring met GLP-1
-- Jan 2026: 3 weken gestopt (Zuid-Amerika) → gewicht bleef stabiel ~60 kg (medicijn werkte nog na)
-- Feb 2026: 2 weken gestopt → lichte toename
-- Apr–mei 2026: ~2,5 week gestopt (vakantie) + 2,5 week geen sport (ooglidcorrectie) → gewicht naar ~64 kg
-- 2026-05-27: herstart; nu opbouwend naar therapeutisch niveau (volle eetlustremming na ~4-5 weken)
-- Laagste gewicht op Mounjaro: ~60 kg (jan 2026, langste ononderbroken periode)
-- Geen dosisverhoging mogelijk (bewuste keuze); 2.5mg werkt aantoonbaar bij consistente inname
-
-RECENTE BELEMMERING (herstel operatie):
-- Ooglid-correctie (blepharoplastiek) uitgevoerd eind mei 2026
-- 2,5 week geen sport mogelijk door herstel
-- Post-operatieve inflammatie + cortisol + immobiliteit verklaren tijdelijke gewichtstoename
-- Nu herstart met zowel Mounjaro als training — lichaam heeft 2–3 weken nodig om te normaliseren
-- Dit is GEEN echte gewichtstoename maar tijdelijk herstelgewicht; beoordeel voortgang pas na normalisatie
-
-PERSOONLIJKE MIJLPALEN (komende weken — coach hierop inspelen):
-${eventsContext}
-${milestoneProjection ? `\n${milestoneProjection}` : ''}
 ${runGoalProjection ? `\n${runGoalProjection}` : ''}
-
-VAKANTIE- EN MIJLPALENPLANNING:
-
-🏖️ Zomervakantie: 27 jul – 14 aug 2026
-- Laatste Mounjaro-prik: 25 juli (#11) — optimale timing (2 dagen voor vertrek, medicijn werkt ~5-7 dagen na)
-- Effectieve sprint vóór vakantie: nu t/m 26 juli
-- Tijdens vakantie: geen gestructureerde training, eiwitrijk eten als anker tegen ghreline-rebound
-- Terugkomst: 14 augustus — direct Mounjaro hervatten
-
-🏝️ Ameland gezinsvakantie: 21–28 aug 2026
-- Slechts 1 week na terugkeer van zomervakantie → Mounjaro-herstart loopt al, maar nog niet op vol effect
-- Positief: Ameland biedt wandelen en fietsen — lichte zone B training mogelijk
-- Doel: stabiliseren wat voor vakantie bereikt was, geen nieuwe terugval
-
-💍 Huwelijksverjaardag — 22 jaar getrouwd: 2 september 2026
-- EMOTIONEEL BELANGRIJKSTE MIJLPAAL: in de trouwjurk passen
-- 5 weken na terugkeer van zomervakantie + 1 week na Ameland
-- Mounjaro loopt dan weer ~3 weken → stijgende eetlustremming
-- Dit is het moment waar alles naartoe werkt na de vakantieonderbreking
-- Verwacht enige tijdelijke terugval tijdens vakantieperiode — dit is ingecalculeerd
-
-LANGE-TERMIJN STRATEGIE (door Griette zelf bepaald):
-- Mounjaro 2.5mg continueren door peri- en menopauze (~5 jaar, tot ~51e jaar)
-- Geen dosisverhoging — bewuste keuze, 2.5mg werkt aantoonbaar (was 60 kg op jan 2026)
-- Doel: ${USER.goalWeight} kg bereiken en minimaal 6 maanden vasthouden VOORDAT gestopt wordt
-- Stoppoging pas realistisch postmenopauze als gewicht gestabiliseerd en eetgewoontes automatisch zijn
-- Pijlers voor "ooit stoppen": spiermassa opbouwen (zone B + core), eiwitgewoontes automatiseren, vetverbrandingscapaciteit trainen
-- Vakantie-pauzes zijn onvermijdelijk maar minimaliseerbaar door timing van laatste/eerste prik
-- Eerstvolgende grote persoonlijke mijlpaal: 2 sept 2026 (22 jaar getrouwd) — trouwjurk passen
-- Hardloopdoel: Terschelling Bereloop 30 okt–2 nov 2026 — 10 km finishen (eerste officiële loopwedstrijd)
 
 GEWICHTVERLOOP:
 ${weights.slice(0, 10).join(' | ') || 'geen data'}
@@ -645,10 +530,10 @@ Gem. stappen: ${stepsAvg ? stepsAvg.toLocaleString('nl') : '?'} per dag
 Gem. rust-HS: ${hrRestAvg ?? '?'} bpm
 ${batteryData.length ? `Body battery (recent):\n${batteryData.join('\n')}` : 'Body battery: nog niet geregistreerd'}
 ${pemDays.length > 0 ? `⚠️ PEM-crashes geregistreerd op: ${pemDays.join(', ')}` : 'Geen PEM-crashes geregistreerd'}
-${overdriveDays > 0 ? `⚠️ Overdrive/ADHD-hyper: ${overdriveDays}x in laatste ${recent.length} dagen` : ''}
+${overdriveDays > 0 ? `⚠️ Overdrive/hyper: ${overdriveDays}x in laatste ${recent.length} dagen` : ''}
 ${hayfeverDays > 0 ? `Hooikoorts actief: ${hayfeverDays}x (verhoogt inflammatoire belasting)` : ''}
 
-LONG COVID SYMPTOMEN (afgelopen ${recent.length} dagen):
+KLACHTEN (afgelopen ${recent.length} dagen):
 ${symptomSummary || 'geen klachten geregistreerd'}
 
 GEWOONTES SCORE: ${habitPct.join(' · ')}
@@ -673,11 +558,11 @@ ${(() => {
   };
   try {
     const p = JSON.parse(localStorage.getItem('gc_food_prefs') || '{}');
-    const excl = (p.excluded  || ['bonen', 'banaan', 'ei_veel']).map(k => LABELS[k] || k);
-    const pref = (p.preferred || ['smoothies', 'shakes', 'soep', 'salades']).map(k => LABELS[k] || k);
-    return `VERMIJDEN: ${excl.join(', ')}
-GRAAG MEER: ${pref.join(', ')}${p.notes ? '\nExtra: ' + p.notes : ''}`;
-  } catch { return 'VERMIJDEN: bonen, banaan, veel eieren\nGRAAG MEER: smoothies, soep, salades'; }
+    const excl = (p.excluded  || []).map(k => LABELS[k] || k);
+    const pref = (p.preferred || []).map(k => LABELS[k] || k);
+    return `VERMIJDEN: ${excl.join(', ') || 'niet ingesteld'}
+GRAAG MEER: ${pref.join(', ') || 'niet ingesteld'}${p.notes ? '\nExtra: ' + p.notes : ''}`;
+  } catch { return 'Voedingsvoorkeuren: niet ingesteld'; }
 })()}
 
 MIGRAINE & AJOVI:
@@ -686,7 +571,7 @@ ${migraineContext}
 SUPPLEMENTEN (afgelopen 14 dagen): ${suppContext}
 ZO-NODIG MEDICATIE (afgelopen 14 dagen): ${prnContext}
 ${alcoholContext}
-ADHD PACING: ${adhdContext}
+PACING: ${adhdContext}
 
 ${historicalPatterns ? `HISTORISCHE PATRONEN (alle gelogde data inclusief retroactief ingevoerd):\n${historicalPatterns}\n` : ''}
 ${recentReports ? `RECENTE COACH-RAPPORTEN (patroonherkenning — gebruik voor trends):\n${recentReports}\n` : ''}
@@ -766,12 +651,11 @@ Geen medische diagnoses. Direct en concreet.`;
 
 Je bent de persoonlijke coach van Griette. Jouw taak is PATROONHERKENNING — niet generieke gezondheidsadviezen.
 
-Analyseer de data als een detective: welke combinaties van slaap, training, voeding, energie en gewicht laten een patroon zien dat SPECIFIEK geldt voor haar lichaam? Wat werkt voor háár unieke combinatie van long covid + ADHD + perimenopauze + Mounjaro?
+Analyseer de data als een detective: welke combinaties van slaap, training, voeding, energie en gewicht laten een patroon zien dat SPECIFIEK geldt voor haar lichaam? Wat werkt voor háár lichaam, met het profiel dat bovenaan staat?
 
 AANPAK:
 - Als iets goed gaat (gewichtsdaling, energie hoog, goede training): benoem PRECIES wat er die dag(en) anders was. Rem niet af — verklaar wat werkt zodat ze het kan herhalen.
 - Zoek correlaties: sliep ze goed → meer energie de dag erna? Training gedaan → gewicht de volgende dag lager? Eiwitdoel gehaald → energie beter?
-- Kijk naar de events: fietsweekend 12-13 jun, Q-music Foute Party 20 jun, Parijs 26-28 jun. Is ze op koers?
 - Gebruik de recente coach-rapporten om trends te spotten die je nu bevestigt of ontkracht.
 
 Structuur (gebruik exact deze kopjes):
@@ -804,9 +688,9 @@ Toon: direct, nieuwsgierig, data-gedreven. Behandel haar als iemand die haar eig
   async quarterReview(dossierTekst, { context = '' } = {}) {
     const prompt = `${context ? context + '\n\n' : ''}${dossierTekst}
 
-Je bent de hardloop- en gezondheidscoach van Griëtte: long COVID in de
-voorgeschiedenis, perimenopauze, Mounjaro, traint naar een 5 km. Hierboven
-staat haar kwartaaldossier. Alle getallen daarin zijn berekend uit haar eigen
+Je bent de hardloop- en gezondheidscoach van Griëtte.
+${profielTekst()}
+Hierboven staat haar kwartaaldossier. Alle getallen daarin zijn berekend uit haar eigen
 metingen.
 
 JOUW TAAK: patroonherkenning over dat dossier. Verbanden tussen domeinen die
@@ -1040,7 +924,7 @@ Vergelijk met recente sessies (zie boven). Gaat het vooruit, stabiel of terugval
 Één concrete aanbeveling: meer/minder intensiteit, anders qua duur, focus op zone B of juist interval?
 
 ⚡ HERSTEL
-Hoe zwaar was dit voor haar lichaam (long covid, energiestatus)? Hoeveel rust vóór volgende sessie?`;
+Hoe zwaar was dit voor haar lichaam (zie haar profiel en energiestatus)? Hoeveel rust vóór volgende sessie?`;
 
     return callClaude([
       { role: 'user', content: [
