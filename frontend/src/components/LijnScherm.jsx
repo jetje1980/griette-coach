@@ -893,7 +893,7 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
           is hij wat hij is: een project dat loopt. */}
       <button type="button" onClick={() => setChallenge(v => !v)}
         data-lijn-challenge={challenge ? 'open' : 'dicht'}
-        style={{ background: 'none', border: 'none', padding: 0, marginBottom: 10,
+        style={{ display: 'block', background: 'none', border: 'none', padding: '6px 0', marginBottom: 6,
           color: 'var(--sage)', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
         {challenge ? '▾ je 75 dagen' : '▸ je 75 dagen'}
       </button>
@@ -917,7 +917,7 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
           nergens meer. */}
       <button type="button" onClick={() => setRaces(v => !v)}
         data-lijn-races={races ? 'open' : 'dicht'}
-        style={{ background: 'none', border: 'none', padding: 0, marginBottom: 10,
+        style={{ display: 'block', background: 'none', border: 'none', padding: '6px 0', marginBottom: 6,
           color: 'var(--sage)', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
         {races ? '▾ je races' : '▸ je races'}
       </button>
@@ -930,7 +930,7 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
           het deel dat blijft. */}
       <button type="button" onClick={() => setFotos(v => !v)}
         data-lijn-fotos={fotos ? 'open' : 'dicht'}
-        style={{ background: 'none', border: 'none', padding: 0, marginBottom: 10,
+        style={{ display: 'block', background: 'none', border: 'none', padding: '6px 0', marginBottom: 6,
           color: 'var(--sage)', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
         {fotos ? '▾ je foto\u2019s naast elkaar' : '▸ je foto\u2019s naast elkaar'}
       </button>
@@ -941,7 +941,7 @@ export default function LijnScherm({ logs = {}, currentDate = todayLocal(),
           dagelijkse vraag. */}
       <button type="button" onClick={() => setMetingen(v => !v)}
         data-lijn-metingen={metingen ? 'open' : 'dicht'}
-        style={{ background: 'none', border: 'none', padding: 0, marginBottom: 10,
+        style={{ display: 'block', background: 'none', border: 'none', padding: '6px 0', marginBottom: 6,
           color: 'var(--sage)', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
         {metingen ? '▾ metingen, foto’s en trainingen corrigeren'
           : '▸ metingen, foto’s en trainingen corrigeren'}

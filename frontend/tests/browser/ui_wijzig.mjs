@@ -87,6 +87,17 @@ await p.waitForTimeout(900);
 await p.locator('[data-subtab="training"]').click();
 await p.waitForTimeout(900);
 
+// Dit paneel heet "corrigeren" en geeft geen trainingsadvies. Er stonden
+// een herstelstatus, een eigen looptraining, een sessiebibliotheek en een
+// roadmap met blokken, naast het schema op Plan: twee voorstellen voor
+// één vraag. Komt een ervan terug, dan valt deze toets om.
+const paneelTekst = await p.evaluate(() => document.body.innerText);
+const advies = ['Herstelstatus vandaag', 'Volgende looptraining', 'Je volgende training',
+  'Roadmap', 'Komende 4 weken', 'Sessiebibliotheek']
+  .filter(t => paneelTekst.toLowerCase().includes(t.toLowerCase()));
+ok('het corrigeerpaneel geeft geen eigen trainingsadvies', advies.length === 0,
+  `gevonden: ${advies.join(', ')}`);
+
 const kop = p.locator('text=/Gegevens van een training wijzigen/');
 ok('de lijst heet naar wat hij doet', await kop.count() === 1,
   String(await kop.count()));

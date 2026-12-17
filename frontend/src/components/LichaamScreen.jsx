@@ -1,10 +1,8 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import SubTabs from './SubTabs';
-import { computeHeadCoach, computeNextSession } from './CoachAdvice';
+import { computeNextSession } from './CoachAdvice';
 import { USER, MEDS, SUPPLEMENTS, PRN_MEDS } from '../config';
 import { coachPlan } from '../coachPlan';
-import { formatTime } from '../raceGoals';
-import { planWeek } from '../science2move';
 import {
   PROGRAMS, PROGRAM_ORDER, PROGRAM_SIDE, estimatedMinutes,
   blockPosition, phaseTarget, adjustedPhase, BLOCK_WEEKS,
@@ -13,12 +11,8 @@ import {
   upsertStrengthSession, getSessionFor, loadStrengthSessions, exerciseHistory,
   saveStrengthSessions,
 } from '../data/strengthSchema';
-import { TRAINING_BLOCKS, getCurrentBlock, upcomingWeekFoci, blockExpectation } from '../data/trainingBlocks';
-import RunCoach from './RunCoach';
-import SessionLibrary from './SessionLibrary';
 import WorkoutForm from './WorkoutForm';
 import StrengthModes from './StrengthModes';
-import RecoveryCheck from './RecoveryCheck';
 import CycleHistory from './CycleHistory';
 import { workoutOn, loadWorkouts, computePace } from '../workouts';
 import { strava } from '../integrations';
@@ -27,8 +21,7 @@ import { weightNear } from '../bodyProgress';
 import { peseState } from '../pese';
 import { DAY_CONDITIONS, sessionMeta, saveSessionMeta, conditionsOf } from '../photoAnalysis';
 import { cycleDayOf } from '../bodyReview';
-import { todayLocal, startOfWeek, formatNLLong } from '../datetime';
-import { weekTrainingRows, nextOfferDate, STATUS_META } from '../trainingDay';
+import { todayLocal, formatNLLong } from '../datetime';
 import { ingestStravaWorkouts } from '../stravaIngest';
 import ExerciseTechnique from './ExerciseTechnique';
 import ActivityList from './ActivityList';
@@ -87,13 +80,6 @@ const CYCLUS_OPTS = [
   { id: 'luteaal',     label: 'Luteaal' },
   { id: 'weet-niet',   label: 'Weet niet' },
 ];
-
-const READINESS_MAP = {
-  GREEN: { word: 'Goed',  cls: 'good', sub: 'Klaar voor training vandaag' },
-  AMBER: { word: 'Matig', cls: '',     sub: 'Voorzichtig bewegen' },
-  BLUE:  { word: 'Rust',  cls: 'rest', sub: 'Herstel staat voorop' },
-  RED:   { word: 'Laag',  cls: 'low',  sub: 'Volledige rust vandaag' },
-};
 
 // Lichaam is de detailhub voor alles fysiek. Training staat vooraan omdat
 // dat het vaakst gebruikt wordt; de dagelijkse check-in zit in Body samen
@@ -644,199 +630,6 @@ function KrachtModule({ currentDate, saveFields, isFuture, logs = {} }) {
   );
 }
 
-// ── Hardlooproadmap ──────────────────────────────────────────────
-// A: huidig trainingsblok · B: deze week · C: komende 4 weken · D: 3–6 maanden.
-// De roadmap toont richting; exacte sessies blijven adaptief.
-function RunRoadmap({ logs, currentDate, nextSession }) {
-  const block = getCurrentBlock(currentDate);
-  const foci = upcomingWeekFoci(currentDate, 4);
-  const monday = startOfWeek(currentDate);
-
-  // Eén bron voor de weekstatus. Hiervoor keek dit blok alleen naar
-  // `run_done` in de daglog, waardoor een run die via Strava of als
-  // WorkoutResult bestond onzichtbaar bleef — en een verstreken dinsdag
-  // eindeloos "Gepland" toonde.
-  const week = useMemo(
-    () => weekTrainingRows(monday, { logs, today: currentDate, gate: nextSession?.gate }),
-    [monday, logs, currentDate, nextSession?.gate?.action]);
-
-  // De eerstvolgende dag waarop een sessie mág worden aangeboden. Een
-  // gemiste training verschuift niet vanzelf naar morgen — de herstel- en
-  // frequentiepoort bepaalt wanneer hij terugkomt.
-  const offerDate = nextOfferDate(week, { gate: nextSession?.gate, today: currentDate });
-  // De sessie die op die dag aan de beurt is. `run` is null zolang de poort
-  // vandaag dichtzit; `previewRun` is dezelfde sessie, vooruitgeblikt.
-  const offerRun = nextSession?.run || nextSession?.previewRun || null;
-
-  return (
-    <div style={{ marginTop: 16 }}>
-      {/* A: Huidig trainingsblok */}
-      <SectionLabel style={{ marginTop: 0 }}>Roadmap — huidig blok</SectionLabel>
-      <div className="os-card" style={{ borderLeft: '4px solid var(--sage)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-          <span style={{ fontSize: 20 }}>{block.emoji}</span>
-          <div>
-            <div style={{ fontWeight: 800, fontSize: 15, letterSpacing: '0.5px' }}>{block.name}</div>
-            <div style={{ fontSize: 11, color: 'var(--ghost)' }}>{block.start} → {block.end}</div>
-          </div>
-        </div>
-        <div style={{ fontSize: 13, color: 'var(--sub)', lineHeight: 1.5, marginBottom: 6 }}>
-          <span style={{ fontWeight: 700, color: 'var(--text)' }}>Adaptatie: </span>{block.adaptation}
-        </div>
-        <div style={{ fontSize: 12, color: 'var(--rust)', lineHeight: 1.5 }}>
-          <span style={{ fontWeight: 700 }}>Bewust niet: </span>{block.not}
-        </div>
-        {(() => {
-          const exp = blockExpectation(currentDate);
-          if (!exp || exp.shiftDays === 0) return null;
-          return (
-            <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid var(--divide)',
-              fontSize: 12, lineHeight: 1.5 }}>
-              <div><span style={{ fontWeight: 700 }}>Oorspronkelijk einde:</span> {exp.originalEnd}</div>
-              <div style={{ color: 'var(--gold)', fontWeight: 700 }}>Nieuwe verwachting: {exp.expectedEnd}</div>
-              <div style={{ color: 'var(--sub)' }}>Reden: {exp.reason}</div>
-              {exp.raceNote && <div style={{ color: 'var(--ghost)', marginTop: 3 }}>{exp.raceNote}</div>}
-            </div>
-          );
-        })()}
-      </div>
-
-      {/* B: Deze week */}
-      <SectionLabel>Deze week</SectionLabel>
-      <div className="os-card">
-        {week.length === 0 && (
-          <div style={{ fontSize: 13, color: 'var(--sub)', textAlign: 'center', padding: '6px 0' }}>
-            Nog niets geregistreerd of gepland deze week — plan je trainingen in het Week-tabblad.
-          </div>
-        )}
-        {week.map(r => {
-          const meta = STATUS_META[r.status];
-          const isOffer = r.date === offerDate;
-          return (
-            <div key={r.date} style={{ padding: '8px 0', borderBottom: '1px solid var(--divide)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 12, fontWeight: 700, minWidth: 44,
-                  color: r.isToday ? 'var(--rust)' : 'var(--text)' }}>
-                  {r.dow} {Number(r.date.slice(8))}
-                </span>
-                <span style={{ fontSize: 12, fontWeight: meta.weight, color: meta.color }}>
-                  {meta.label}
-                </span>
-                {r.status === 'DONE' && r.sessionNr && (
-                  <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--sage)',
-                    border: '1px solid var(--sage)', borderRadius: 99, padding: '0 6px' }}>
-                    T{r.sessionNr}
-                  </span>
-                )}
-                {r.status === 'DONE' && r.sources.includes('strava') && (
-                  <span style={{ fontSize: 11, color: 'var(--ghost)' }}>via Strava</span>
-                )}
-              </div>
-
-              {/* Bij een gedane training tellen de werkelijke cijfers,
-                  niet wat het schema voorschreef. */}
-              {r.status === 'DONE' && (
-                <div style={{ fontSize: 12, color: 'var(--sub)', marginTop: 3, paddingLeft: 52 }}>
-                  {r.summary}
-                  {r.tolerance === 'poor' && (
-                    <span style={{ color: 'var(--rust)' }}> · slecht verdragen</span>
-                  )}
-                  {r.tolerance === 'pending' && (
-                    <span style={{ color: 'var(--ghost)' }}> · herstelcheck open</span>
-                  )}
-                </div>
-              )}
-
-              {/* Gemist blijft gemist: de sessie schuift niet vanzelf op. */}
-              {r.status === 'MISSED' && (
-                <div style={{ fontSize: 11, color: 'var(--ghost)', marginTop: 2, paddingLeft: 52, lineHeight: 1.5 }}>
-                  Deze dag is voorbij zonder registratie. De sessie wordt niet
-                  automatisch doorgeschoven — de herstelpoort bepaalt wanneer hij terugkomt.
-                </div>
-              )}
-
-              {r.status === 'RECOVERY' && (
-                <div style={{ fontSize: 11, color: 'var(--blue)', marginTop: 2, paddingLeft: 52, lineHeight: 1.5 }}>
-                  {r.summary}
-                </div>
-              )}
-
-              {/* De concrete sessie hoort maar op één dag: de eerste dag
-                  waarop de poort lopen weer toestaat. Staat lopen vandaag op
-                  slot, dan is dat een vooruitblik — en niet de reden waarom
-                  het vandáág niet mag; die hoort bij vandaag, niet hier. */}
-              {isOffer && offerRun && (
-                <div style={{ fontSize: 12, color: 'var(--sub)', marginTop: 3, paddingLeft: 52, lineHeight: 1.5 }}>
-                  {r.date > currentDate && (
-                    <div style={{ color: 'var(--ghost)' }}>Eerste dag waarop lopen weer vrijkomt.</div>
-                  )}
-                  <div><span style={{ fontWeight: 700 }}>Sessie:</span> T{offerRun.nr} — {offerRun.description}</div>
-                  <div><span style={{ fontWeight: 700 }}>Doel:</span> {offerRun.goal}</div>
-                  <div>{offerRun.duration} min · run/walk · {easyHrLine()}</div>
-                </div>
-              )}
-              {isOffer && !offerRun && nextSession && (
-                <div style={{ fontSize: 12, color: 'var(--blue)', marginTop: 3, paddingLeft: 52 }}>
-                  {nextSession.note}
-                </div>
-              )}
-              {!isOffer && (r.status === 'PLANNED_FUTURE' || r.status === 'PLANNED_TODAY') && (
-                <div style={{ fontSize: 11, color: 'var(--ghost)', marginTop: 2, paddingLeft: 52 }}>
-                  Adaptief — wordt op de dag zelf bepaald op basis van herstel
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* C: Komende 4 weken */}
-      <SectionLabel>Komende 4 weken</SectionLabel>
-      <div className="os-card">
-        {foci.map((f, i) => (
-          <div key={f.monday} style={{ display: 'flex', alignItems: 'center', gap: 10,
-            padding: '7px 0', borderBottom: i < foci.length - 1 ? '1px solid var(--divide)' : 'none' }}>
-            <div style={{ fontSize: 11, color: 'var(--ghost)', minWidth: 78 }}>
-              {f.monday.slice(5)} – {f.sunday.slice(5)}
-            </div>
-            <span style={{ fontSize: 15 }}>{f.block?.emoji}</span>
-            <div>
-              <div style={{ fontSize: 13, fontWeight: 700 }}>{f.block?.name}</div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* D: 3–6 maanden */}
-      <SectionLabel>Blokken — komende maanden</SectionLabel>
-      <div className="os-card">
-        {TRAINING_BLOCKS.map((b, i) => {
-          const isPast = b.end < currentDate;
-          const isCurrent = currentDate >= b.start && currentDate <= b.end;
-          return (
-            <div key={b.id} style={{ display: 'flex', gap: 10, alignItems: 'flex-start',
-              padding: '7px 0', opacity: isPast ? 0.45 : 1,
-              borderBottom: i < TRAINING_BLOCKS.length - 1 ? '1px solid var(--divide)' : 'none' }}>
-              <span style={{ fontSize: 15 }}>{b.emoji}</span>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 13, fontWeight: 700,
-                  color: isCurrent ? 'var(--sage)' : 'var(--text)' }}>
-                  {b.name} {isCurrent ? '← nu' : ''}
-                </div>
-                <div style={{ fontSize: 11, color: 'var(--ghost)' }}>{b.start} → {b.end}</div>
-              </div>
-              {i < TRAINING_BLOCKS.length - 1 && <span style={{ color: 'var(--ghost)', fontSize: 12, alignSelf: 'center' }}>→</span>}
-            </div>
-          );
-        })}
-        <div style={{ fontSize: 11, color: 'var(--ghost)', marginTop: 8, lineHeight: 1.5 }}>
-          De roadmap toont richting — de exacte sessies blijven adaptief op basis van je herstel.
-        </div>
-      </div>
-    </div>
-  );
-}
-
 // ── Main component ───────────────────────────────────────────────
 export default function LichaamScreen({ log, logs, currentDate, setDate, saveField, saveFields, deleteLog, showFlash, isFuture, openTrainingOp = null }) {
   // Komt zij hier binnen via "wijzig" bij een training elders in de app,
@@ -893,8 +686,6 @@ export default function LichaamScreen({ log, logs, currentDate, setDate, saveFie
   const [editingWorkout, setEditingWorkout] = useState(null);
   const [planRefresh, setPlanRefresh] = useState(0);
 
-  const coach = computeHeadCoach(log, logs, currentDate);
-  const r = READINESS_MAP[coach.decision] || READINESS_MAP.AMBER;
   // Adaptieve sessiekeuze — niet simpelweg "eerste niet-gedane sessie"
   const nextSession = computeNextSession(log, logs, currentDate);
   const strategiePlan = coachPlan({ log, logs, currentDate });
@@ -907,9 +698,6 @@ export default function LichaamScreen({ log, logs, currentDate, setDate, saveFie
   // Wat zij gaat doen komt uit haar Science2Move-schema, niet uit het
   // adaptieve model hierboven. Dat model blijft bestaan voor de poort en
   // de weekrij, maar het voorstel zelf heeft één bron.
-  const s2mWeek = useMemo(() => planWeek({ currentDate, dagen: 14 }), [currentDate]);
-  const volgendeUitPlan = useMemo(
-    () => (s2mWeek?.dagen || []).find(d => d.plan) || null, [s2mWeek]);
 
   const yestDate = (() => { const d = new Date(currentDate); d.setDate(d.getDate()-1); return d.toISOString().slice(0,10); })();
   const yestTrained = logs?.[yestDate]?.run_done || logs?.[yestDate]?.core_done;
@@ -1306,71 +1094,14 @@ export default function LichaamScreen({ log, logs, currentDate, setDate, saveFie
         )}
 
         {trainMode === 'run' && (<>
-        {/* Herstelcheck — closed loop: eerst check, dan vrijgave */}
-        {!isFuture && (
-          <RecoveryCheck log={log} logs={logs} currentDate={currentDate} saveField={saveField} />
-        )}
-
-        {/* Adaptive training state */}
-        {coach.adaptive && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10,
-            background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 10,
-            padding: '10px 14px', marginBottom: 10 }}>
-            <span style={{ fontSize: 22 }}>{coach.adaptive.emoji}</span>
-            <div>
-              <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--text)', marginBottom: 2 }}>
-                {coach.adaptive.label}
-              </div>
-              <div style={{ fontSize: 12, color: 'var(--sub)', lineHeight: 1.4 }}>
-                {coach.adaptive.desc}
-              </div>
-              {coach.gateReason && (
-                <div style={{ fontSize: 12, color: 'var(--rust)', fontWeight: 600, lineHeight: 1.4, marginTop: 4 }}>
-                  {coach.gateReason}
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* ── Wat je gaat doen staat op Plan ────────────────────
-            Hier stond een eigen "volgende sessie", door de app zelf
-            bedacht. Die week af van het Science2Move-schema op Plan:
-            twee schermen, twee voorstellen, en zij moest raden welke
-            telde. Dat is precies de losse koppeling waar zij over viel.
-            Het trainingsvoorstel staat nu op één plek; dit kaartje
-            wijst ernaar en verzint niets eigens. */}
-        <div className="os-card" style={{ marginBottom: 12 }} data-lijn-naar-plan>
-          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-            <div style={{ fontSize: 26 }}>📋</div>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 11, color: 'var(--ghost)', fontWeight: 700,
-                textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 4 }}>
-                Je volgende training
-              </div>
-              {volgendeUitPlan ? (
-                <>
-                  <div style={{ fontFamily: 'var(--font-serif)', fontSize: 18,
-                    fontWeight: 700, marginBottom: 4 }} data-plan-titel>
-                    {volgendeUitPlan.plan.titel || volgendeUitPlan.plan.soort}
-                  </div>
-                  <div style={{ fontSize: 13, color: 'var(--sub)' }}>
-                    {volgendeUitPlan.isVandaag ? 'vandaag' : volgendeUitPlan.dagnaam}
-                    {' · '}{volgendeUitPlan.datum}
-                  </div>
-                </>
-              ) : (
-                <div style={{ fontSize: 13, color: 'var(--sub)', lineHeight: 1.45 }}
-                  data-plan-leeg>
-                  {s2mWeek?.rand || 'Geen Science2Move-training in de komende week.'}
-                </div>
-              )}
-              <div style={{ fontSize: 12, color: 'var(--ghost)', marginTop: 6 }}>
-                Het hele schema, met de oefeningen erbij, staat op <strong>Plan</strong>.
-              </div>
-            </div>
-          </div>
-        </div>
+        {/* ── Hier staat alleen wat je vastlegt of rechtzet ──────
+            Hier stonden ook een herstelcheck, een eigen herstelstatus,
+            "je volgende training", een zelfbedachte looptraining
+            (RunCoach), een sessiebibliotheek en een roadmap met blokken.
+            Allemaal advies, en allemaal al op een andere plek: de
+            herstelcheck op Vandaag, de training op Plan. Twee schermen
+            met elk een voorstel is precies waar zij over viel. Dit paneel
+            heet "corrigeren", en meer doet het nu ook niet. */}
 
         {/* Training registreren — handmatig / screenshot / Strava, één WorkoutResult */}
         {!isFuture && (
@@ -1483,23 +1214,6 @@ export default function LichaamScreen({ log, logs, currentDate, setDate, saveFie
           onEdit={(w) => { setEditingWorkout(w); setShowWorkoutForm(true); }}
           onChanged={() => { setPlanRefresh(k => k + 1); saveFields?.({}); }} />
 
-        {/* De dynamische hardloopcoach.
-            Hier stond de oude plankop met een sessieteller en een verplichte
-            volgorde. Dat gaf de indruk dat training zes automatisch na vijf
-            komt, en dat is al een tijd niet meer waar: de sessie komt uit
-            planNextSession(), die naar de poort, je herstel en je doelen
-            kijkt. De nummers bestaan intern nog als sjabloon, maar bepalen
-            niets — en horen dus niet op het scherm. */}
-        <RunCoach key={planRefresh} log={log || {}} logs={logs} currentDate={currentDate} />
-
-        {/* De sessiebibliotheek als naslag, achter een klik en zonder
-            volgordebelofte. */}
-        <SessionLibrary logs={logs}
-          refresh={() => setPlanRefresh(k => k + 1)}
-          onEditWorkout={(w) => { setEditingWorkout(w); setShowWorkoutForm(true); }} />
-
-        {/* Roadmap */}
-        <RunRoadmap logs={logs} currentDate={currentDate} nextSession={nextSession} />
 
         {/* Strava */}
         <SectionLabel>Strava</SectionLabel>
@@ -2182,14 +1896,6 @@ export default function LichaamScreen({ log, logs, currentDate, setDate, saveFie
         />
       )}
 
-      {/* Readiness header */}
-      <div className="os-readiness" style={{ borderRadius: 0, margin: 0, border: 'none', borderBottom: '1px solid var(--divide)' }}>
-        <div className="os-readiness-label" style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.8px', textTransform: 'uppercase', color: 'var(--ghost)', marginBottom: 4 }}>
-          Herstelstatus vandaag
-        </div>
-        <div className={`os-readiness-word ${r.cls}`} style={{ fontSize: 38, marginBottom: 4 }}>{r.word}</div>
-        <div className="os-readiness-sub">{r.sub}</div>
-      </div>
 
       {/* Subtabs */}
       <SubTabs tabs={SUBTABS} active={subTab} onChange={setSubTab} />
