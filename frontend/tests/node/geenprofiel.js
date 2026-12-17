@@ -30,6 +30,21 @@ for (const woord of ['Mounjaro', 'Candesartan', 'ADHD', 'perimenopauze', 'long c
     regels.slice(0, 3).map(([n, r]) => `regel ${n}: ${r.trim().slice(0, 80)}`).join(' | '));
 }
 
+// runningHistory.js had haar ziekteperiodes, het moment van de diagnose
+// en haar oude races met wat er na afloop gebeurde. Zoek naar de vorm,
+// niet naar één getal: een lijst met datums en hartslagen, of een
+// periode die "ziek" heet.
+const rh = readFileSync(fileURLToPath(new URL('../../src/runningHistory.js', import.meta.url)), 'utf8');
+for (const [naam, re] of [
+  ['geen lijst met historische runs', /export const HISTORICAL_RUNS\s*=/],
+  ['geen lijst met ziekteperiodes', /export const PHASES\s*=/],
+  ['geen run met datum en hartslag', /date:\s*'20\d\d-\d\d-\d\d',\s*km:/],
+  ['geen beschrijving van een terugval of diagnose', /ziekteperiode'|Diagnose en stop|instorten,/],
+]) {
+  const m = rh.match(re);
+  ok(`runningHistory.js: ${naam}`, !m, m ? m[0].slice(0, 80) : '');
+}
+
 globalThis.__testStorage.reset({});
 const leeg = profielTekst();
 ok('zonder profiel zegt de context dat het niet is ingesteld', /niet ingesteld/.test(leeg), leeg);

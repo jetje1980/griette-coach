@@ -1,13 +1,9 @@
-// Persoonlijke hardloopgeschiedenis — waarom deze coach anders rekent.
+// Hardloopgeschiedenis — waarom deze coach anders rekent.
 //
-// De kern van deze geschiedenis in één zin:
+// De kern in één zin:
 //
 //   acute output is bij deze loper geen betrouwbare proxy voor duurzame
 //   belastbaarheid.
-//
-// Ze kon in 2024 en begin 2025 nog 21 km lopen en een 5 km in 27 minuten,
-// terwijl haar herstelvermogen al aan het instorten was. Een coach die
-// alleen naar voltooide afstanden kijkt, zou daar opnieuw op afgaan.
 //
 // Daarom staan hier twee dingen strikt uit elkaar:
 //
@@ -15,6 +11,12 @@
 //   VERDRAGEN  de 24-48 uur erna waren normaal
 //
 // Alleen het tweede telt als bewijs van belastbaarheid.
+//
+// Hier stonden ook haar ziekteperiodes met data, het moment van de
+// diagnose, en haar races van 2023 tot 2025 met hartslag en wat er na
+// afloop met haar gebeurde (PHASES, HISTORICAL_RUNS, historicalCapacity).
+// Gezondheidsdata hoort niet in een repository (CLAUDE.md), en niets in de
+// app las het nog. De les die eruit kwam staat in LESSONS hieronder.
 
 import { todayLocal, addDays, daysBetween } from './datetime';
 import { loadWorkouts } from './workouts';
@@ -22,87 +24,6 @@ import { exertionalResponse } from './symptoms';
 import { loadHrSettings, saveHrSettings } from './goals';
 import { paceBreakdown, allBreakdowns, runEconomyTrend } from './pace';
 import { economyReading } from './economyReading';
-
-// ── Trainingsfasen ──────────────────────────────────────────────
-export const PHASES = [
-  { id: 'covid', from: '2022-12-01', to: '2023-02-28',
-    label: 'COVID', note: 'Eind december 2022 besmet.' },
-  { id: 'rebuild23', from: '2023-03-01', to: '2023-12-31',
-    label: 'Opbouw 2023', note: 'Weer opgebouwd; qua training een relatief sterk jaar.',
-    quality: 'strong' },
-  { id: 'peak24', from: '2024-01-01', to: '2024-08-17',
-    label: 'Marathonopbouw 2024', note: 'Veel getraind richting halve en hele marathon.',
-    quality: 'strong' },
-  { id: 'relapse', from: '2024-08-18', to: '2025-02-03',
-    label: 'Nieuwe ziekteperiode', quality: 'declining',
-    note: 'Opnieuw ziek rond augustus 2024. Acute prestaties bleven soms hoog, herstel werd steeds slechter.' },
-  { id: 'diagnosis', from: '2025-02-04', to: '2025-11-30',
-    label: 'Diagnose en stop', quality: 'stopped',
-    note: 'Na de diagnose volledig gestopt met hardlopen. Daarna nog circa negen maanden hoofdpijn bij minimale inspanning.' },
-  { id: 'headacheEase', from: '2025-12-01', to: '2026-02-28',
-    label: 'Hoofdpijn neemt af', quality: 'recovering',
-    note: 'Sinds ongeveer december 2025 duidelijk minder inspanningsgerelateerde hoofdpijn. Dat is de belangrijkste hersteltrend tot nu toe.' },
-  { id: 'rebuild26', from: '2026-03-01', to: '2099-12-31',
-    label: 'Rustige opbouw 2026', quality: 'building',
-    note: 'Opnieuw opbouwen via run/walk, met herstel als stuurvariabele.' },
-];
-
-export const phaseOf = (date) => PHASES.find(p => date >= p.from && date <= p.to) || null;
-
-// ── Historische referentieruns ──────────────────────────────────
-// Bewust met een label erbij. `tolerance` zegt wat de sessie waard was als
-// bewijs — niet hoe indrukwekkend hij was.
-export const HISTORICAL_RUNS = [
-  { date: '2023-12-07', km: 10.02, pace: '6:11', hr: 161, tolerance: 'reference' },
-  { date: '2023-12-09', km: 17.46, pace: '6:50', hr: 157, tolerance: 'reference' },
-  { date: '2023-12-16', km: 21.43, pace: '6:26', hr: 167, tolerance: 'reference' },
-  { date: '2023-12-31', km: 16.05, pace: '6:43', hr: 161, tolerance: 'reference' },
-  { date: '2024-02-04', km: 18.01, pace: '6:56', hr: 161, tolerance: 'reference' },
-  { date: '2024-04-14', km: 10.54, pace: '6:06', hr: 174, tolerance: 'reference' },
-  { date: '2024-05-26', km: 17.99, pace: '7:05', hr: 161, tolerance: 'reference' },
-  { date: '2024-06-15', km: 20.79, pace: '6:33', hr: 167, tolerance: 'reference' },
-
-  // Vlak vóór of rond een nieuwe ziekteperiode. Snel, maar geen gezonde basis.
-  { date: '2024-08-18', km: 5.01, pace: '5:28', hr: 176, tolerance: 'pre_relapse',
-    note: 'Snelle 5 km vlak vóór of rond een nieuwe ziekteperiode. Geen gezonde duurzame basis.' },
-  { date: '2024-09-10', km: 6.15, pace: '6:07', hr: 179, tolerance: 'pre_relapse',
-    note: 'Hoge cardiovasculaire prijs kort na een nieuwe ziekteperiode.' },
-
-  { date: '2024-11-10', km: 21.07, pace: '6:43', hr: 168, tolerance: 'unknown' },
-  { date: '2024-12-14', km: 10.24, pace: '6:29', hr: 171, tolerance: 'unknown' },
-
-  // De sessie die het patroon het scherpst laat zien.
-  { date: '2025-01-12', km: 21.32, pace: '7:06', hr: 163, tolerance: 'failed',
-    postExertional: 'RED',
-    note: 'Voltooid, niet verdragen. Na de finish instorten, koud en klam zweet, verhoging en het gevoel ziek te worden. Een vergelijkbaar patroon deed zich in de twee jaar daarvoor nog twee tot drie keer voor.' },
-];
-
-export const TOLERANCE_LABELS = {
-  reference: { label: 'Referentie', color: 'var(--sage)',
-    meaning: 'Uitgevoerd in een periode waarin het herstel nog meebewoog.' },
-  pre_relapse: { label: 'Pre-relapse output', color: 'var(--gold)',
-    meaning: 'Hoge acute prestatie vlak voor of tijdens een terugval. Geen bewijs van belastbaarheid.' },
-  failed: { label: 'Niet verdragen', color: 'var(--rust)',
-    meaning: 'Fysiek voltooid, maar de respons erna was afwijkend. Telt niet als bewezen afstand.' },
-  unknown: { label: 'Onbekend verdragen', color: 'var(--ghost)',
-    meaning: 'Geen betrouwbare herstelgegevens uit die periode.' },
-};
-
-// De langste afstand die ooit is voltooid, en de langste die is verdragen.
-// Dat verschil is de hele les.
-export function historicalCapacity() {
-  const completed = HISTORICAL_RUNS.reduce((m, r) => r.km > (m?.km || 0) ? r : m, null);
-  const tolerated = HISTORICAL_RUNS
-    .filter(r => r.tolerance === 'reference')
-    .reduce((m, r) => r.km > (m?.km || 0) ? r : m, null);
-  const failed = HISTORICAL_RUNS.filter(r => r.tolerance === 'failed');
-  return {
-    longestCompleted: completed, longestTolerated: tolerated, failed,
-    lesson: completed && tolerated && completed.km > tolerated.km
-      ? `Je langste voltooide afstand is ${completed.km} km, je langste in een gezonde periode gelopen afstand ${tolerated.km} km. Afstand volbrengen en afstand verdragen zijn hier niet hetzelfde.`
-      : 'Afstand volbrengen en afstand verdragen zijn niet hetzelfde.',
-  };
-}
 
 // ── CPET: historische fysiologische baseline ────────────────────
 // Fietsergometrisch, afgenomen tijdens de long-COVID-periode. Hij toont wat
