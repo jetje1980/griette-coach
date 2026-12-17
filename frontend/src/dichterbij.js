@@ -124,9 +124,16 @@ function bewijsVoor(it, currentDate) {
       const helft = Math.floor(hr.length / 2);
       const oud = gem(hr.slice(0, helft));
       const nu = gem(hr.slice(helft));
-      if (nu < oud - 0.5) {
-        return `Je rusthartslag ging van ${Math.round(oud)} naar ${Math.round(nu)}. `
-          + 'Dat gebeurt alleen door dit soort kilometers.';
+      // Twee fouten die hier stonden. De drempel was een halve slag, maar
+      // de getallen worden afgerond, dus las zij "van 60 naar 60". En de
+      // zin erna, "dat gebeurt alleen door dit soort kilometers", wees een
+      // oorzaak aan die de app niet kent: slaap, cyclus en medicatie
+      // verschuiven een rusthartslag net zo goed. Nu alleen een daling die
+      // na afronden zichtbaar is, met de basis erbij en zonder oorzaak.
+      const oudR = Math.round(oud); const nuR = Math.round(nu);
+      if (nuR < oudR) {
+        return `Je rusthartslag ging van ${oudR} naar ${nuR}: `
+          + 'de laatste twee weken tegen de twee weken daarvoor.';
       }
     }
     const w = lees('gc_workouts', [])

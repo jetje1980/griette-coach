@@ -189,8 +189,17 @@ export function photoPath({ prefix, date, type, id, ext }) {
 // Langste naam eerst: anders knabbelt 'dag' aan 'dag2' en moet de regex
 // terugkrabbelen om alsnog te kloppen. Dat werkt, maar het is het soort
 // detail dat bij de volgende soort wél misgaat.
+//
+// De open soorten (koelkast_<id>) horen er ook bij. Zonder die regel zag
+// migratePaths() elke koelkastfoto als "oude indeling" en uploadde hem bij
+// elke start opnieuw: op 16 en 17 december ruim dertig keer per foto, elk
+// met een of twee lijstopvragingen om hem terug te lezen. Dezelfde fout als in
+// herkend() hierboven, op een plek die die lijst niet kende.
 const NEW_LAYOUT = new RegExp(
-  `/\\d{4}-\\d{2}-\\d{2}/(?:${[...ALL_TYPES].sort((a, b) => b.length - a.length).join('|')})/[^/]+\\.[A-Za-z0-9]+$`);
+  `/\\d{4}-\\d{2}-\\d{2}/(?:${[
+    ...[...ALL_TYPES].sort((a, b) => b.length - a.length),
+    ...OPEN_SOORTEN.map(p => `${p}[^/]+`),
+  ].join('|')})/[^/]+\\.[A-Za-z0-9]+$`);
 
 export function isNewLayout(path) {
   return !!path && NEW_LAYOUT.test(path);

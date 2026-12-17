@@ -135,6 +135,37 @@ S('4 · Geen verzonnen vooruitgang');
     `kreeg "${met.bewijs}"`);
 }
 
+// ── 4b · Rusthartslag: zichtbaar verschil, geen oorzaak ─────────
+// Op haar telefoon stond op 17 december "Je rusthartslag ging van 60
+// naar 60. Dat gebeurt alleen door dit soort kilometers." Een daling die
+// na afronden nul is, en een oorzaak die de app niet kent.
+S('4b · Rusthartslag zonder schijnverschil en zonder oorzaak');
+{
+  const logs = (eerst, daarna) => {
+    const uit = {};
+    for (let i = 0; i < 28; i++) {
+      const x = new Date('2026-12-14T12:00:00'); x.setDate(x.getDate() - i);
+      const d = x.toISOString().slice(0, 10);
+      uit[`gc_log_${d}`] = JSON.stringify({ date: d, hr_rest: i >= 14 ? eerst : daarna });
+    }
+    return uit;
+  };
+  zet(logs(60.4, 59.8));
+  const klein = dichterbij({ currentDate: '2026-12-14' });
+  ok('een daling die na afronden nul is, wordt niet genoemd',
+    !/rusthartslag ging van (\d+) naar \1\b/.test(klein.bewijs || ''),
+    `kreeg "${klein.bewijs}"`);
+
+  zet(logs(62, 59));
+  const echt = dichterbij({ currentDate: '2026-12-14' });
+  ok('een echte daling wordt wel genoemd, met beide getallen',
+    /van 62 naar 59/.test(echt.bewijs || ''), `kreeg "${echt.bewijs}"`);
+  ok('zonder een oorzaak aan te wijzen',
+    !/alleen door|komt door|dankzij/i.test(echt.bewijs || ''), `kreeg "${echt.bewijs}"`);
+  ok('en met de basis erbij',
+    /twee weken/.test(echt.bewijs || ''), `kreeg "${echt.bewijs}"`);
+}
+
 // ── 5 · De race komt uit haar doelen ────────────────────────────
 S('5 · De race in de zin is haar eerstvolgende');
 {
