@@ -68,8 +68,10 @@ export const PROFIEL_TEKST_KEY = 'gc_coach_profiel';
 export function profielTekst() {
   let tekst = '';
   try { tekst = (localStorage.getItem(PROFIEL_TEKST_KEY) || '').trim(); } catch { tekst = ''; }
+  // De datum erbij: haar profiel noemt een geboortejaar, geen leeftijd,
+  // zodat het niet veroudert. Dan moet het model wel weten welk jaar het is.
   return tekst
-    ? `PROFIEL (door haar zelf bijgehouden):\n${tekst}`
+    ? `PROFIEL (door haar zelf bijgehouden, vandaag is het ${todayLocal()}):\n${tekst}`
     : 'PROFIEL: niet ingesteld. Ga niet uit van diagnoses, medicatie of gebeurtenissen die hier niet staan.';
 }
 
