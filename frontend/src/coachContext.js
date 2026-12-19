@@ -241,7 +241,9 @@ function fotoBlok(asOf) {
 // ── Hardlopen ───────────────────────────────────────────────────
 function trainingContext(asOf) {
   const runs = timeline({ asOf, domains: DOMAIN.TRAINING })
-    .filter(o => o.meta?.workoutId);
+    .filter(o => o.meta?.workoutId)
+    // Dit is het hardloopblok: kracht en zwemmen uit Strava horen hier niet.
+    .filter(o => ['run', 'walk'].includes(o.meta?.activityType || 'run'));
   const perSessie = new Map();
   for (const o of runs) {
     const id = o.meta.workoutId;

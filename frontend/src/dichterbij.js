@@ -137,7 +137,9 @@ function bewijsVoor(it, currentDate) {
       }
     }
     const w = lees('gc_workouts', [])
-      .filter(x => x?.date > addDays(currentDate, -7) && x?.date <= currentDate);
+      .filter(x => x?.date > addDays(currentDate, -7) && x?.date <= currentDate)
+      // Zwemmeters zijn geen loopkilometers; kracht heeft geen afstand.
+      .filter(x => x?.activityType == null || x.activityType === 'run' || x.activityType === 'walk');
     if (w.length) {
       const km = w.reduce((s, x) => s + (Number(x.distance) || 0), 0);
       if (km > 0) {

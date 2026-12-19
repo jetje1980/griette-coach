@@ -35,7 +35,7 @@
 // staat erbij waar dat getal vandaan komt.
 // ─────────────────────────────────────────────────────────────────
 
-import { loadWorkouts } from './workouts';
+import { loadLoopWorkouts } from './workouts';
 import { todayLocal, daysBetween } from './datetime';
 
 // Hoeveel procent erbij. Niet meer: boven ongeveer 10% kost een hogere
@@ -73,7 +73,7 @@ function loopLaps(w) {
 }
 
 export function cadenceTarget({ currentDate = todayLocal(), workouts = null } = {}) {
-  const alle = (workouts || loadWorkouts())
+  const alle = (workouts || loadLoopWorkouts())
     .filter(w => w?.date && w.date <= currentDate
       && daysBetween(w.date, currentDate) <= VENSTER_DAGEN)
     .sort((a, b) => b.date.localeCompare(a.date));

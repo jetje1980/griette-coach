@@ -57,8 +57,21 @@ export function workoutsForSession(nr) {
   return loadWorkouts().filter(w => Number(w.plannedSessionId) === Number(nr));
 }
 
+// Lopen en wandelen: wat de hardlooplogica telt. Sinds kracht en zwemmen
+// uit Strava ook in gc_workouts staan (zij koos dat op 19 dec), hoort een
+// krachtsessie van 28 minuten niet mee te tellen als "laatste loopduur" of
+// een zwembaan als kilometers. Zonder type is het een oude run.
+export function isLoopOfWandel(w) {
+  const t = w?.activityType;
+  return t == null || t === 'run' || t === 'walk';
+}
+
+export function loadLoopWorkouts() {
+  return loadWorkouts().filter(isLoopOfWandel);
+}
+
 export function workoutOn(date) {
-  return loadWorkouts().find(w => w.date === date) || null;
+  return loadLoopWorkouts().find(w => w.date === date) || null;
 }
 
 export function lastRunWorkout(beforeDate = null) {
