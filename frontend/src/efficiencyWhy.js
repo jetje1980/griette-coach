@@ -35,7 +35,7 @@ import { efficiencyTrend } from './efficiency';
 import { cycleDayOf } from './bodyReview';
 import { phaseOfDay, PHASE } from './cyclePatterns';
 import { todayLocal, daysBetween } from './datetime';
-import { loadWorkouts } from './workouts';
+import { loadLoopWorkouts } from './workouts';
 import { alleKracht } from './krachtBronnen';
 
 // Minder dan dit aan elke kant en er valt niets te vergelijken.
@@ -172,7 +172,7 @@ export function efficiencyFactors({ currentDate = todayLocal(), logs = {},
   const opDatum = [...trend.sessions].sort((a, b) => a.date.localeCompare(b.date));
   const kracht = alleKracht({ currentDate, logs, venster: 365 }).dagen;
   const tc = trainingContext(opDatum.map(s => s.date), kracht);
-  const afstanden = new Map((workouts || loadWorkouts())
+  const afstanden = new Map((workouts || loadLoopWorkouts())
     .filter(w => w?.date).map(w => [w.date, Number(w.distance) || null]));
   const punten = trend.sessions
     .map(s => ({ ...s,

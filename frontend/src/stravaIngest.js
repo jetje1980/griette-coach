@@ -27,10 +27,18 @@ import { strava } from './integrations';
 
 const RUN_TYPES = new Set(['Run', 'TrailRun', 'VirtualRun']);
 const WALK_TYPES = new Set(['Walk', 'Hike']);
+// Kracht en zwemmen komen sinds 19 dec mee: zij wilde dat haar
+// krachtwerk meetelt in herstel en kracht (krachtBronnen leest het al uit
+// gc_workouts). 'Workout' blijft buiten: dat is bij haar een losse
+// registratie zonder inhoud (15 min, 's nachts) en geen training.
+const STRENGTH_TYPES = new Set(['WeightTraining', 'Crossfit']);
+const SWIM_TYPES = new Set(['Swim']);
 
 export function activityKind(type) {
   if (RUN_TYPES.has(type)) return 'run';
   if (WALK_TYPES.has(type)) return 'walk';
+  if (STRENGTH_TYPES.has(type)) return 'strength';
+  if (SWIM_TYPES.has(type)) return 'swim';
   return 'other';
 }
 
@@ -149,8 +157,9 @@ export async function ingestStravaWorkouts({ logs = {}, sinceDays = 180 } = {}) 
   const demoted = [];        // dagen waarvan een 'run' een wandeling bleek
 
   for (const act of res.activities) {
-    // Alleen wat de coach als training telt; ritjes en zwemmen laten we
-    // voorlopig met rust omdat de hardlooplogica er niets mee doet.
+    // Alleen wat de coach als training telt; ritjes en losse 'Workout'-
+    // registraties laten we met rust. Kracht en zwemmen komen wel mee; de
+    // hardlooplogica leest via loadLoopWorkouts en ziet ze niet.
     if (act.activityType === 'other') { skipped++; continue; }
 
     const already = byExternal.get(act.externalId);

@@ -33,7 +33,7 @@ import { series } from './timeline';
 import { peseState, PESE, recentResponses, longCovidRisk } from './pese';
 import { weeklyLimiter, LIMITER } from './limiter';
 import { runEconomyTrend } from './pace';
-import { loadWorkouts } from './workouts';
+import { loadLoopWorkouts } from './workouts';
 import { activeRunGoals } from './runGoalModel';
 
 const rond = (x, n = 1) => (x == null ? null : +Number(x).toFixed(n));
@@ -57,7 +57,7 @@ export function weeklyVolume({ currentDate = todayLocal(), weeks = 6 } = {}) {
   for (let w = 0; w < weeks; w++) {
     const tot = addDays(currentDate, -w * 7);
     const van = addDays(tot, -6);
-    const sessies = loadWorkouts().filter(x => x?.date && x.date >= van && x.date <= tot);
+    const sessies = loadLoopWorkouts().filter(x => x?.date && x.date >= van && x.date <= tot);
     const minuten = sessies.reduce((s, x) => s + (Number(x.duration) || 0), 0);
     const km = sessies.reduce((s, x) => s + (Number(x.distance) || 0), 0);
     rijen.push({ weeksAgo: w, from: van, to: tot,
@@ -242,7 +242,7 @@ export function progressionProposal({ logs = {}, currentDate = todayLocal() } = 
 
   // Duur, tenzij die vorige week al omhoog ging.
   if (!recent.durationIncreased) {
-    const laatsteDuur = loadWorkouts()
+    const laatsteDuur = loadLoopWorkouts()
       .filter(w => w?.date && w.date <= currentDate && w.duration)
       .sort((a, b) => a.date.localeCompare(b.date)).pop();
     const nu = laatsteDuur ? Math.round(Number(laatsteDuur.duration)) : null;

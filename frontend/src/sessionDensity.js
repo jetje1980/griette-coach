@@ -34,7 +34,7 @@
 // ─────────────────────────────────────────────────────────────────
 
 import { todayLocal } from './datetime';
-import { loadWorkouts } from './workouts';
+import { loadLoopWorkouts } from './workouts';
 import { paceBreakdown, SEGMENT } from './pace';
 import { loadHrSettings } from './goals';
 
@@ -112,7 +112,7 @@ export function densityOf(workout, { hrSettings = null } = {}) {
 export function densityByDate({ currentDate = todayLocal() } = {}) {
   const hr = loadHrSettings();
   const uit = {};
-  for (const w of loadWorkouts()) {
+  for (const w of loadLoopWorkouts()) {
     if (w.date > currentDate) continue;
     const d = densityOf(w, { hrSettings: hr });
     if (d.available) uit[w.date] = d;

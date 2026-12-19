@@ -40,7 +40,7 @@
 // weggerekend.
 // ─────────────────────────────────────────────────────────────────
 
-import { loadWorkouts } from './workouts';
+import { loadLoopWorkouts } from './workouts';
 import { todayLocal, daysBetween } from './datetime';
 
 // Korter dan dit meet je de aanlooptijd van je hartslag, niet je
@@ -152,7 +152,7 @@ export function paceAtHr(ef, hr) {
 
 export function efficiencyTrend({ currentDate = todayLocal(), workouts = null,
   targetHr = 132, window = VENSTER_DAGEN } = {}) {
-  const alle = (workouts || loadWorkouts())
+  const alle = (workouts || loadLoopWorkouts())
     .filter(w => w?.date && w.date <= currentDate && daysBetween(w.date, currentDate) <= window)
     .map(efficiencyOf)
     .filter(Boolean)

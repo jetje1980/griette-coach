@@ -223,7 +223,9 @@ export function weeklyLimiter({ logs = {}, currentDate = todayLocal() } = {}) {
   // ── 10. Afstandstolerantie ───────────────────────────────────
   // De langste sessie die schoon verdragen werd, tegenover wat je doel vraagt.
   const runs = series('distance', { asOf, since: addDays(asOf, -42) })
-    .filter(o => typeof o.value === 'number');
+    .filter(o => typeof o.value === 'number')
+    // Een zwemsessie is geen afstandstolerantie voor lopen.
+    .filter(o => ['run', 'walk'].includes(o.meta?.activityType || 'run'));
   const langste = runs.length ? Math.max(...runs.map(o => o.value)) : null;
   if (langste != null && langste < 5 && pese.state === PESE.GREEN) {
     voeg(LIMITER.DISTANCE_TOLERANCE,
